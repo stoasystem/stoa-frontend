@@ -29,7 +29,7 @@ const RIGHT = ['1/2', '1', 'One', 'A mill', 'One half']
 export function installFlow(backend: MockBackend, exercises: number[] = [1, 2, 3, 4, 5]) {
   const lessons = [1, 2, 3].map((n) => ({ id: `reducing-${n}`, title: `Part ${n}`, subjectId: 'math', gradeLevel: '8', unitId: UNIT, topicId: 'fractions', estimatedMinutes: 5 }))
   let done = 1
-  new StudentWorld(backend).install()
+  Object.assign(new StudentWorld(backend), { locale: flowLocale }).install()
   backend.on('GET', '/practice/curriculum/catalog', () => ({
     status: 200,
     body: {
@@ -160,6 +160,19 @@ export function installFlow(backend: MockBackend, exercises: number[] = [1, 2, 3
       }),
     },
   }))
+}
+
+/** The account's language for `installFlowIn` (#975): what is measured there is the labels' width. */
+let flowLocale: StudentWorld['locale'] = 'en'
+
+/** `installFlow` for an account in `locale`. */
+export function installFlowIn(locale: StudentWorld['locale'], backend: MockBackend, exercises?: number[]) {
+  flowLocale = locale
+  try {
+    installFlow(backend, exercises)
+  } finally {
+    flowLocale = 'en'
+  }
 }
 
 export async function openFlow(page: Page, size: { width: number; height: number }, reducedMotion: 'reduce' | 'no-preference' = 'no-preference', path = LESSON_PATH) {

@@ -506,14 +506,17 @@ export function AnswerInput({
 /**
  * Scrolls the stage just enough that the verdict card is whole in it; one
  * taller than the stage starts at its top. Instant under reduced motion.
+ * `also`: what must come into view with it, below it (the action row where
+ * the page scrolls as one, #975), as far as the card's top allows.
  */
-export function revealVerdict(scroller: HTMLElement | null, card: HTMLElement | null, reducedMotion: boolean) {
+export function revealVerdict(scroller: HTMLElement | null, card: HTMLElement | null, reducedMotion: boolean, also?: HTMLElement | null) {
   if (!scroller || !card) return
   const reveal = (place: HTMLElement, share: number, behavior: ScrollBehavior) => {
     const box = scroller.getBoundingClientRect()
     const target = place.getBoundingClientRect()
     const gap = parseFloat(getComputedStyle(scroller).scrollPaddingBottom) || 0
-    const below = target.bottom + gap - box.bottom
+    const end = Math.max(target.bottom, also?.getBoundingClientRect().bottom ?? -Infinity)
+    const below = end + gap - box.bottom
     if (below <= 0) return
     const delta = Math.min(below, target.top - box.top) * share
     if (delta <= 0) return

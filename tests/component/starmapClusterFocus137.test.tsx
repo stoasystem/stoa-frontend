@@ -8,6 +8,7 @@
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { openOnTree } from './openOnTree'
 import userEvent from '@testing-library/user-event'
 import { I18nextProvider } from 'react-i18next'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
@@ -220,10 +221,12 @@ describe('a region on the map route (card 137: no route scene, the same map flow
   it('names every cluster on the whole view; a cluster chosen there is the same map flown to it, with its heading', async () => {
     const { container } = await openAt('/map/math')
     expect(container.querySelector('[data-starmap-stage]')).toHaveAttribute('data-whole-view', 'true')
-    const links = [...container.querySelectorAll<HTMLAnchorElement>('[data-nebula-link]')].map((link) => link.dataset.nebulaLink)
-    expect(links).toEqual(CLUSTERS)
+    // The tree names them (#976): no second set of links under it.
+    expect(container.querySelector('[data-nebula-link]')).toBeNull()
+    const nodes = [...container.querySelectorAll<HTMLElement>('[data-tree-node]:not([data-motion-copy] *)')].map((node) => node.dataset.treeNode)
+    expect([...nodes].sort()).toEqual([...CLUSTERS].sort())
 
-    fireEvent.click(container.querySelector('[data-nebula-link="math-linear-equations"]')!)
+    await openOnTree(container, 'math-linear-equations')
     expect(where()).toBe('/map/math/cluster/math-linear-equations')
     // No route scene: the map itself, at the region's level, not out of reach.
     await waitFor(() => expect(container.querySelector('[data-starmap-stage]')).toHaveAttribute('data-layer', 'nebula'))
@@ -237,7 +240,7 @@ describe('a region on the map route (card 137: no route scene, the same map flow
   it('goes back to the whole view, focus on the cluster it opened', async () => {
     const user = userEvent.setup()
     const { container } = await openAt('/map/math')
-    fireEvent.click(container.querySelector('[data-nebula-link="math-statistics"]')!)
+    await openOnTree(container, 'math-statistics')
     await waitFor(() => expect(container.querySelector('[data-region-heading="math-statistics"]')).not.toBeNull())
     await user.click(container.querySelector<HTMLElement>('[data-starmap-map-link]')!)
     await waitFor(() => expect(where()).toBe('/map/math'))

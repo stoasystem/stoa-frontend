@@ -13,9 +13,14 @@ type ErrorStateProps = {
    * they filled in wrongly, a record they asked for that does not exist.
    */
   reassure?: boolean
+  /**
+   * Murmi beside it. Off on the administrators' pages, which have no Murmi
+   * and no comforting words: a failure there is a fact to act on (#981).
+   */
+  murmi?: boolean
 }
 
-export function ErrorState({ title, message, action, reassure = true }: ErrorStateProps) {
+export function ErrorState({ title, message, action, reassure = true, murmi = true }: ErrorStateProps) {
   const { t } = useTranslation('common')
   // Staff and parents read it with "Sie" / "vous" (#277).
   const context = useAddressContext()
@@ -27,7 +32,7 @@ export function ErrorState({ title, message, action, reassure = true }: ErrorSta
       className="mx-auto flex flex-col items-center text-center"
       style={{ gap: 'var(--state-gap)', maxWidth: 'var(--state-measure)' }}
     >
-      <Murmi mood="thinking" size="var(--murmi-state)" />
+      {murmi && <Murmi mood="thinking" size="var(--murmi-state)" />}
       <div
         className="w-full rounded-[var(--r-card)] px-4 py-3"
         style={{

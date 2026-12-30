@@ -7,7 +7,7 @@ import { RouteArrival } from '@/app/router/RouteArrival'
 import { PassageHost } from '@/motion'
 import { RoleSwitcher } from '@/components/dev/RoleSwitcher'
 import { PageViewTracker } from '@/services/analytics/PageViewTracker'
-import { KnowledgeMapSourceProvider } from '@/features/starmap/readModelSource'
+import { KnowledgeMapSourceProvider } from '@/features/starmap/readModelSourceProvider'
 import { LightingEventsProvider } from '@/features/starmap/lighting/readModelLighting'
 
 // Routes, guards and navigation are all generated from `routeManifest.ts`;

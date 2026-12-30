@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router-dom'
 import { Check, CheckCircle2, Clock, Flag, MessageSquare, UserCheck } from 'lucide-react'
 import { blockedImageLine, ModerationImageCase } from '@/components/admin/ModerationImageCase'
+import { LoadError } from '@/components/common/LoadError'
 import { PageContainer } from '@/components/common/PageContainer'
 import { PageHeader } from '@/components/common/PageHeader'
 import { Badge } from '@/components/ui/badge'
@@ -121,11 +122,14 @@ export function AdminModerationPage() {
               <CardContent className="space-y-2">
                 {casesQuery.isLoading && <p className="text-sm text-muted-foreground">{t('moderation.loading')}</p>}
                 {casesQuery.isError && (
-                  <p role="alert" className="text-sm text-destructive">
-                    {casesQuery.error instanceof ApiError && casesQuery.error.status === 403
-                      ? t('moderation.forbidden')
-                      : t('moderation.loadFailed')}
-                  </p>
+                  <LoadError
+                    message={
+                      casesQuery.error instanceof ApiError && casesQuery.error.status === 403
+                        ? t('moderation.forbidden')
+                        : t('moderation.loadFailed')
+                    }
+                    query={casesQuery}
+                  />
                 )}
                 {casesQuery.isSuccess && cases.length === 0 && (
                   <p className="text-sm text-muted-foreground">{t('moderation.empty')}</p>

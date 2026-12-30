@@ -14,8 +14,11 @@
  * its lesson (#181: the review had drawn outlined buttons and a grey box).
  *
  * Card 136: a queue on the left and one question on the right; on a phone
- * the queue folds into a row across the top. Every card stays mounted and
- * the others are hidden, so moving between them keeps what was answered.
+ * the queue folds into a row across the top. Only the question on screen and
+ * the next one are on the page, and any card holding what cannot be kept
+ * off it (an answer on its way or not recorded, a reading text or drawing
+ * once seen); the others keep what was answered and checked here, and come back
+ * with it (#969: twenty cards on the page made every Next slow on a slow phone).
  *
  * Colour: nothing here names one. The page puts `data-surface="sky"` and
  * `data-review-surface` round this subtree, and the one remap in
@@ -95,6 +98,23 @@ export function ReviewSession({ unitId }: { unitId?: string } = {}) {
   // How the question on screen was come to: with Next it follows the last one, whatever its number; picked, it lies where the queue has it.
   const [came, setCame] = useState<'next' | 'picked'>('picked')
   const [verdicts, setVerdicts] = useState<Record<string, Verdict>>({})
+  // What each card had answered and been told, for when it comes back on the page (#969).
+  const kept = useRef(new Map<string, Kept>())
+  const onKeep = useCallback((challengeId: string, state: Kept) => {
+    kept.current.set(challengeId, state)
+  }, [])
+  // A card holding what `kept` cannot stays on the page (#969 review): an answer on its way (its
+  // verdict), one that could not be recorded (its message), a reading text or drawing once seen (their own state).
+  const [holding, setHolding] = useState<ReadonlySet<string>>(() => new Set())
+  const onHolding = useCallback((challengeId: string, now: boolean) => {
+    setHolding((known) => {
+      if (known.has(challengeId) === now) return known
+      const next = new Set(known)
+      if (now) next.add(challengeId)
+      else next.delete(challengeId)
+      return next
+    })
+  }, [])
   const onVerdict = useCallback((challengeId: string, verdict: Verdict) => {
     setVerdicts((known) => (known[challengeId] === verdict ? known : { ...known, [challengeId]: verdict }))
   }, [])
@@ -198,13 +218,18 @@ export function ReviewSession({ unitId }: { unitId?: string } = {}) {
       <div className={cn('flex min-w-0 flex-col gap-4', queued && 'lg:col-span-2')}>
         {refreshFailed}
         <CardTurn id={current.challengeId} index={currentIndex} next={came === 'next'}>
-        {cards.map((card) => (
+        {cards.map((card, index) => (
+          // On the page: the one on screen, the next (Next shows it at once), and any holding what `kept` cannot.
+          index === currentIndex || index === nextIndex || holding.has(card.challengeId) ? (
           <ReviewQuestion
             key={card.challengeId}
             card={card}
             unitId={unitId}
             hidden={card !== current}
             takesKeyboard={came === 'next'}
+            kept={kept.current.get(card.challengeId)}
+            onKeep={onKeep}
+            onHolding={onHolding}
             onAnswer={onAnswer}
             onVerdict={onVerdict}
             next={
@@ -222,6 +247,7 @@ export function ReviewSession({ unitId }: { unitId?: string } = {}) {
               ) : null
             }
           />
+          ) : null
         ))}
         </CardTurn>
       </div>
@@ -350,11 +376,17 @@ function QueueItem({
   )
 }
 
+/** What a card had answered and been told, kept while it is off the page (#969). */
+type Kept = { value: AnswerValue; result: PracticeAnswerResult | null }
+
 function ReviewQuestion({
   card,
   unitId,
   hidden,
   takesKeyboard,
+  kept,
+  onKeep,
+  onHolding,
   onAnswer,
   onVerdict,
   next,
@@ -365,6 +397,11 @@ function ReviewQuestion({
   hidden: boolean
   /** Shown, it was gone on to with Next, whose button is off the page: the keyboard goes to its question. */
   takesKeyboard: boolean
+  /** What it had when it was last on the page. */
+  kept?: Kept
+  onKeep: (challengeId: string, kept: Kept) => void
+  /** Whether it holds what `kept` cannot, and so must stay on the page. */
+  onHolding: (challengeId: string, holding: boolean) => void
   onAnswer: () => void
   onVerdict: (challengeId: string, verdict: Verdict) => void
   next: ReactNode
@@ -372,8 +409,10 @@ function ReviewQuestion({
   const { t } = useTranslation('practice')
   const { t: tStage } = useTranslation('chapter')
   const promptId = useId()
-  const [answerValue, setAnswerValue] = useState<AnswerValue>(() => emptyAnswer(card.type))
-  const [result, setResult] = useState<PracticeAnswerResult | null>(null)
+  const [answerValue, setAnswerValue] = useState<AnswerValue>(() => kept?.value ?? emptyAnswer(card.type))
+  const [result, setResult] = useState<PracticeAnswerResult | null>(() => kept?.result ?? null)
+  // Back on the page with its verdict: nothing has just been checked, so nothing takes the keyboard or scrolls.
+  const restored = useRef(result !== null)
   // Check goes away with the verdict, and Try again with the next attempt, so
   // the keyboard was left on the page (#342): it goes to what took their
   // place -- Try again, or the verdict -- and back to the answer.
@@ -385,6 +424,10 @@ function ReviewQuestion({
   const feedbackStart = useRef<HTMLDivElement>(null)
   const reducedMotion = usePrefersReducedMotion()
   useEffect(() => {
+    if (restored.current) {
+      restored.current = false
+      return
+    }
     if (result) {
       ;(result.correct ? verdictArea.current : tryAgain.current)?.focus({ preventScroll: true })
       revealAnswered(cardRef.current, feedbackStart.current, reducedMotion)
@@ -408,6 +451,16 @@ function ReviewQuestion({
   }, [hidden, takesKeyboard, reducedMotion])
 
   const answer = useSubmitChallengeAnswerMutation({ unitId, inReview: true })
+  // Kept for when it leaves the page, before it may be let go once its answer has landed.
+  const { challengeId } = card
+  useEffect(() => onKeep(challengeId, { value: answerValue, result }), [challengeId, answerValue, result, onKeep])
+  // A reading text keeps where it was read to and what is folded, a drawing its tools: once seen, they
+  // stay, judged or not (a wrong answer is read again). Few cards have one, so few stay.
+  const [seen, setSeen] = useState(!hidden)
+  if (!hidden && !seen) setSeen(true)
+  const ownState = Boolean(card.passage) || drawnOnGrid(card)
+  const holding = answer.isPending || answer.isError || (seen && ownState)
+  useEffect(() => onHolding(challengeId, holding), [challengeId, holding, onHolding])
   const check = (value: AnswerValue) => {
     // Counted when it is sent, not when it lands: a student who leaves before
     // the reply still moved the schedule.

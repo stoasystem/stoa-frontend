@@ -15,20 +15,17 @@
  * 每一项都能点过去。宽屏上，滚出画面的去路、滚出画面又画在它上方的前置（#870）、另一学科的前置与去路（#868）在画面边缘有带名字的指向（`fold/edgeHints.ts`）；
  * 手机上卡片一直贴着底边、已经全列出来，不再画指向。卡片摆在哪、多高：`fold/cardPlace.ts`（#875）。
  *
- * 2026-12-25（#859，降落到星球）：星座按学习顺序编号，从左下往右上排（`constellation/regions.ts` 的 `progressInOrder`）。
+ * 2026-12-25（#859，降落到星球）：星座按学习顺序编号，从下往上、每圈从左到右排（`constellation/regions.ts` 的 `progressInOrder`）。
  * 2026-12-27（产品负责人）：不把一个学科再分成几条航线。每科一条路，编号从 1 到 n，前置与去路都画成线。
  */
 import { useCallback, useEffect, useId, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type Ref } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ChevronRight } from 'lucide-react'
-import { PlanetGlyph } from '@/features/solarSystem/PlanetGlyph'
-import type { PlanetBody } from '@/features/solarSystem/planetArt'
 import { readTheme } from '@/features/starmap/components/StarMapView'
 import { subjectPlanet } from '@/features/starmap/components/PlanetSwitcher'
 import { EdgeHint, HINT_HEIGHT, HINT_ROOM, HintLines, LinkHeading, LinkLine, WayOut, type TreeHint, type TreeLink } from '@/features/starmap/components/TreeLinks'
-import { inRegion, membersOf, nextStepOf, progressInOrder, regionById, regionProgress, regionsOf, type RegionProgress } from '@/features/starmap/constellation/regions'
+import { inRegion, membersOf, nextStepOf, progressInOrder, regionById, regionProgress, type RegionProgress } from '@/features/starmap/constellation/regions'
 import { CARD_COST, cardHeight, inSight, placeCard, scrollStops, type Tied } from '@/features/starmap/fold/cardPlace'
-import { regionPlanets } from '@/features/starmap/constellation/regionPlanets'
 import { foldConstellations, prerequisiteFarAhead, type ConstellationBand } from '@/features/starmap/fold/constellationFold'
 import { dependencyRoutes, directNeeds } from '@/features/starmap/fold/dependencies'
 import { hintLine, placeHints, type Box, type HintWant } from '@/features/starmap/fold/edgeHints'
@@ -44,6 +41,7 @@ import { allBefore, tableNeeds } from '@/features/starmap/routes/routeOrder'
 import type { StarOnScreen } from '@/features/starmap/engine/starMapEngine'
 import { GLOW_REACH, usePlanetGlow } from '@/features/starmap/lighting/usePlanetGlow'
 import { shortNameOf, type StarMap } from '@/features/starmap/model/starMap'
+import { RegionPlanetGlyph } from '@/features/starmap/regionPlanet/RegionPlanetGlyph'
 import { CLOUD_REACH, paintNebulaCloud } from '@/features/starmap/render/galaxy'
 import { watchLabelFont } from '@/features/starmap/render/labelType'
 import type { SceneData, StarMapTheme } from '@/features/starmap/render/types'
@@ -65,7 +63,7 @@ export const TREE = {
   /** 进度圈在星球外多远，圈外再留多少。 */
   orbit: 4,
   ring: 2.5,
-  /** `PlanetGlyph` 的画框是星球半径的几倍。 */
+  /** `RegionPlanetGlyph` 的画框是星球半径的几倍。 */
   art: 3.6,
   /** 根基那座小站：半径、离地多高。 */
   station: { r: 17, up: 28 },
@@ -132,7 +130,7 @@ function treeLook(p: RegionProgress, next: boolean): TreeLook {
 }
 
 /** 树上的一座：一颗星球，外圈是进度。 */
-function TreePlanet({ p, r, body }: { p: RegionProgress; r: number; body: PlanetBody }) {
+function TreePlanet({ p, r }: { p: RegionProgress; r: number }) {
   const orbit = r + TREE.orbit
   const side = 2 * (orbit + TREE.ring)
   const len = 2 * Math.PI * orbit
@@ -145,7 +143,7 @@ function TreePlanet({ p, r, body }: { p: RegionProgress; r: number; body: Planet
         {share > 0 && <circle r={orbit} className="starmap-tree-planet-fill" strokeDasharray={`${len * share} ${len}`} transform="rotate(-90)" />}
       </svg>
       <span className="starmap-tree-planet-body absolute top-1/2 left-1/2 block -translate-x-1/2 -translate-y-1/2" style={{ width: r * TREE.art, height: r * TREE.art }}>
-        <PlanetGlyph body={body} size={`${r * TREE.art}px`} />
+        <RegionPlanetGlyph regionId={p.region.regionId} size={`${r * TREE.art}px`} />
       </span>
     </span>
   )
@@ -321,6 +319,7 @@ export function ConstellationTree({
   width,
   top,
   bottom,
+  aside = 0,
   reducedMotion,
   onOpen,
   corner,
@@ -341,6 +340,8 @@ export function ConstellationTree({
   /** 树占的竖向范围，舞台 CSS px。 */
   top: number
   bottom: number
+  /** Kept free of planets at the right besides the zoom pair's lane: the view toggle stands there where there is no room over the pair. */
+  aside?: number
   reducedMotion: boolean
   onOpen: (regionId: string) => void
   /** The map's corner column, for Murmi's lighthouse button. */
@@ -379,7 +380,8 @@ export function ConstellationTree({
   const byId = new Map(progress.map((p) => [p.region.regionId, p]))
   // The subject's next step. The one with the recommendation is always drawn (`foldConstellation`); without a
   // recommendation it may be folded away, and then there is no ship until Foundations is opened.
-  const step = nextStepOf(map, subjectId)?.region?.regionId ?? null
+  const nextStep = nextStepOf(map, subjectId)
+  const step = nextStep?.region?.regionId ?? null
   /** What a constellation straight needs, by the table; of a horizon chapter, its constellations. */
   const needsOf = useCallback(
     (id: string): readonly string[] => {
@@ -465,8 +467,6 @@ export function ConstellationTree({
   }))
   const onRoute = new Set(ways.flatMap((way) => way.steps.map((step) => step.to)))
   const height = Math.max(0, bottom - top)
-  // 每座是哪颗星球：按重组表里的次序定（小学档也是），折叠、换语言都不变。
-  const bodyOf = regionPlanets(regionsOf(subjectId).map((region) => region.regionId).filter((id) => treeIds.has(id)), subjectPlanet(subjectId, subjectName))
   const planetR = (id: string): number => {
     const p = byId.get(id)
     if (!p) return TREE.horizon
@@ -484,13 +484,13 @@ export function ConstellationTree({
   const station = hasFoundations
     ? { up: TREE.station.up + TREE.station.r, r: TREE.station.r, left: TREE.station.r, right: TREE.station.r + TREE.name.padX + textWidth(foundationsName, fontFamily) }
     : null
-  const layoutKey = JSON.stringify([orbitNodes, width, height, wide, station])
+  const layoutKey = JSON.stringify([orbitNodes, width, height, wide, aside, station])
   // 挑航线要比对每一座的位置；只在排法真的变了时重算（指到、选中不算）。
   const sky = useMemo(
-    () => orbitLayout(orbitNodes, { width, height, left: c.left, right: c.right, station }),
+    () => orbitLayout(orbitNodes, { width, height, left: c.left, right: c.right + aside, station }),
     [layoutKey],
   )
-  const flights = useMemo(() => flightPaths(orbitNodes, sky.at, { width, height: sky.height, left: c.left, right: c.right, station }), [sky])
+  const flights = useMemo(() => flightPaths(orbitNodes, sky.at, { width, height: sky.height, left: c.left, right: c.right + aside, station }), [sky])
   const centre = (id: string): Point => sky.at.get(id) ?? { x: 0, y: 0 }
   const stationAt: Point = { x: width / 2, y: sky.height - TREE.station.up }
 
@@ -615,10 +615,28 @@ export function ConstellationTree({
     lookAt !== null && lighthouses.includes(lookAt) && nodeOf.has(lookAt)
       ? lighthouseScroll(centre(lookAt).y - planetR(lookAt) - TREE.orbit - TREE.ring - TREE.lighthouseTop, height, sky.height)
       : null
+  const stood = useRef({ sky, aside, subjectId })
   useLayoutEffect(() => {
+    const before = stood.current
+    const element = scroller.current
+    // The orbits gave way to the view toggle, or took its room back: the next one, or else what was at the top of the
+    // view, stays where it was. A glide to a lighthouse just set goes on to where that is now.
+    if (element && before.aside !== aside && before.subjectId === subjectId) {
+      const from = element.scrollTop
+      const off = (id: string) => Math.abs(before.sky.at.get(id)!.y - from - TREE.hit)
+      const both = [...before.sky.at.keys()].filter((id) => sky.at.has(id))
+      const seen = home !== null && both.includes(home) && off(home) < height - TREE.hit
+      const kept = seen ? home : both.sort((a, b) => off(a) - off(b))[0]
+      if (kept) element.scrollTop = Math.max(0, Math.min(sky.height - height, from + sky.at.get(kept)!.y - before.sky.at.get(kept)!.y))
+      if (lookAtScroll.current !== null) element.scrollTo?.({ top: lookAtScroll.current, behavior: glide() })
+      return
+    }
     // Once a lighthouse is set, it is what the tree keeps in sight when the stage changes size.
-    if (scroller.current) scroller.current.scrollTop = lookAtScroll.current ?? Math.min(sky.height - height, Math.max(0, homeY - height * 0.4))
-  }, [subjectId, sky.height, height, homeY])
+    if (element) element.scrollTop = lookAtScroll.current ?? Math.min(sky.height - height, Math.max(0, homeY - height * 0.4))
+  }, [subjectId, sky.height, height, homeY, aside])
+  useLayoutEffect(() => {
+    stood.current = { sky, aside, subjectId }
+  })
   // Just set: the tree scrolls to it, with as much of the way there as fits below.
   useEffect(() => {
     const element = scroller.current
@@ -1109,7 +1127,9 @@ export function ConstellationTree({
                     : n.band === 'folded'
                       ? `${t('tree.presumed', { name: label })}, ${lit}`
                       : `${label}, ${lit}`
-              const aria = p ? `${said}, ${t('tree.number', { number, count: layout.length })}` : said
+              // The suggested star is said on the tree's own button (#976): the old links under the tree are gone.
+              const suggested = next && nextStep ? `, ${t(nextStep.star.recommendation ? 'marker.recommended' : 'marker.next')}: ${nextStep.star.name}` : ''
+              const aria = p ? `${said}, ${t('tree.number', { number, count: layout.length })}${suggested}` : said
               return (
                 <li
                   key={n.id}
@@ -1140,7 +1160,7 @@ export function ConstellationTree({
                   >
                     {next && <span aria-hidden="true" className={cn('starmap-tree-next absolute', !reducedMotion && 'starmap-tree-next-live')} style={{ inset: ringInset }} />}
                     {n.band === 'gap' && <span aria-hidden="true" data-tree-gap className="starmap-tree-gap absolute" style={{ inset: ringInset }} />}
-                    {p ? <TreePlanet p={p} r={r} body={bodyOf.get(n.id) ?? 'moon'} /> : <HorizonGlyph size={side} r={r} />}
+                    {p ? <TreePlanet p={p} r={r} /> : <HorizonGlyph size={side} r={r} />}
                     {p && (
                       <span aria-hidden="true" data-tree-number={number} className="starmap-tree-number absolute grid place-items-center" style={{ width: TREE.number, height: TREE.number, left: side / 2 - r - TREE.orbit - TREE.number * 0.55, top: side / 2 - r - TREE.orbit - TREE.number * 0.3 }}>
                         {number}

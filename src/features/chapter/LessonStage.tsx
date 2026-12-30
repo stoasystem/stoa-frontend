@@ -34,7 +34,7 @@ import { AnswerInput, BankText, revealVerdict, bodyOnSky, drawnOnGrid, FeedbackC
 import { ExerciseFigure } from '@/features/chapter/ExerciseFigure'
 import { ExercisePassage } from '@/features/chapter/ExercisePassage'
 import type { PassagePlace } from '@/features/chapter/passage'
-import { StageWithAsk, STAGE_SIDE_QUERY } from '@/features/chapter/StageAsk'
+import { StageWithAsk, STAGE_PAGE_QUERY, STAGE_SHORT_QUERY, STAGE_SIDE_QUERY } from '@/features/chapter/StageAsk'
 import type { StuckCue } from '@/features/chapter/StageAskTip'
 import { quizTroubleIsRestartable, quizTroubleKey } from '@/features/chapter/quiz'
 import { chapterPath, coreLessonsOf, isOpenLesson, lessonAfter, QUIZ_MODE, useChapter, type Chapter } from '@/features/chapter/useChapter'
@@ -294,8 +294,8 @@ function stageView(run: LessonRun): string {
 function StageShow({ view, children }: { view: string; children: ReactNode }) {
   const order = useOnward(view)
   return (
-    <div data-stage-show className="relative flex min-h-0 flex-1 flex-col overflow-x-clip">
-      <MotionTurn id={view} role="step" order={order} className="relative flex min-h-0 flex-1 flex-col">
+    <div data-stage-show data-stage-fill className="relative flex min-h-0 flex-1 flex-col overflow-x-clip">
+      <MotionTurn id={view} role="step" order={order} data-stage-fill className="relative flex min-h-0 flex-1 flex-col">
         {children}
       </MotionTurn>
     </div>
@@ -341,7 +341,7 @@ function LessonCards({
   )
   return (
     <>
-      <div className="relative min-h-0 flex-1 overflow-y-auto">
+      <div data-stage-fill className="relative min-h-0 flex-1 overflow-y-auto">
         <div className="relative flex min-h-full justify-center" style={{ padding: side ? '40px 48px' : '22px 16px 16px' }}>
           <section
             aria-labelledby="stage-cards-title"
@@ -383,7 +383,11 @@ function LessonCards({
           </section>
         </div>
       </div>
-      {!side && <div className="shrink-0 px-4 pt-2.5">{button}</div>}
+      {!side && (
+        <div data-stage-cards-action className="shrink-0 px-4 pt-2.5">
+          {button}
+        </div>
+      )}
     </>
   )
 }
@@ -583,12 +587,16 @@ function Exercise({
   const passagePlace = useRef<PassagePlace | null>(null)
   const hasPassage = Boolean(challenge.passage)
   const scroll = useRef<HTMLDivElement>(null)
+  // Under about 500 px the page scrolls as one, not the exercise alone (#975): what is scrolled is that.
+  const pageScrolls = useMediaQuery(STAGE_PAGE_QUERY)
+  const scroller = () => (pageScrolls ? (scroll.current?.closest<HTMLElement>('[data-stage-page]') ?? scroll.current) : scroll.current)
   // The next question always comes from the same side: also a skipped one come round again, and the quiz's.
   const question = `${mode}:${challenge.challengeId}`
   const order = useOnward(question)
   // It starts at its top, from the first frame of its way in, wherever the last one was left.
   useLayoutEffect(() => {
-    if (scroll.current) scroll.current.scrollTop = 0
+    const box = scroller()
+    if (box) box.scrollTop = 0
   }, [question])
 
   // A new exercise, the quiz begun, or back from it: the keyboard and the
@@ -601,7 +609,8 @@ function Exercise({
     // The question of a reading text stands under it: focusing it must not scroll
     // the text's title away, so the stage starts at its top (stoa-backend#807).
     prompt.current?.focus({ preventScroll: hasPassage })
-    if (hasPassage && scroll.current) scroll.current.scrollTop = 0
+    const box = scroller()
+    if (hasPassage && box) box.scrollTop = 0
   }, [arrived, challenge.challengeId, mode, hasPassage])
 
   // "Try again" clears the answer and goes away with its button, which left the
@@ -647,7 +656,10 @@ function Exercise({
     if (!verdict) return
     document.querySelector<HTMLElement>('[data-stage-primary]')?.focus({ preventScroll: true })
     // The verdict is brought up over the docked action bar, never past the question's top.
-    revealVerdict(scroll.current, verdictCard.current, reducedMotion)
+    // Where the page scrolls the bar is not docked but follows the verdict: it comes up too (#975).
+    const box = scroller()
+    const bar = pageScrolls ? box?.querySelector<HTMLElement>('[data-stage-action-bar]:not([data-motion-copy] *)') : null
+    revealVerdict(box, verdictCard.current, reducedMotion, bar)
   }, [verdict, reducedMotion])
 
   const long = challenge.prompt.length > 48
@@ -663,9 +675,9 @@ function Exercise({
 
   return (
     <>
-      <div className="relative flex min-h-0 flex-1 flex-col overflow-x-clip">
+      <div data-stage-fill className="relative flex min-h-0 flex-1 flex-col overflow-x-clip">
       {/* What goes is a still copy of all that scrolled, as far as it was scrolled; the action row stays. */}
-      <MotionTurn id={question} role="step" order={order} ref={scroll} data-stage-scroll className="relative min-h-0 flex-1 overflow-y-auto">
+      <MotionTurn id={question} role="step" order={order} ref={scroll} data-stage-scroll data-stage-fill className="relative min-h-0 flex-1 overflow-y-auto">
         {/* The question has the whole stage: "You are here" is in the strip (chapter.css, #735). */}
         <div data-stage-center={side ? 'side' : 'phone'} className="relative flex min-h-full items-center justify-center">
           <div
@@ -818,6 +830,8 @@ function Feedback({ run, challenge, anchor }: { run: LessonRun; challenge: Pract
  */
 function ActionRow({ run, side }: { run: LessonRun; side: boolean }) {
   const { t } = useTranslation('chapter')
+  // A short window has no height for Skip under Check (#975): on a phone it goes beside it.
+  const short = useMediaQuery(STAGE_SHORT_QUERY)
   const feedback = run.feedback
   const quiz = run.quiz
   const finishLabel = quiz ? t('quiz.finish') : t('stage.finish')
@@ -834,6 +848,43 @@ function ActionRow({ run, side }: { run: LessonRun; side: boolean }) {
       ? { label: t('quiz.offer.action'), onClick: run.startQuiz, disabled: run.checking, offer: true }
       : { label: t('stage.skip'), onClick: run.skip, disabled: run.checking, offer: false }
 
+  // Beside each other only where both labels fit, in this language, beside Ask's button; else Skip goes under (#975).
+  // By the longest label the lit button has while Skip is there, so Check turning to "Checking…" does not move it.
+  const rowRef = useRef<HTMLDivElement>(null)
+  const [cramped, setCramped] = useState(false)
+  const inline = side || (short && !cramped)
+  const tight = !side && short
+  const lit = (secondary ? [t('stage.check'), t('stage.checking'), t('stage.tryAgain')] : [primary.label]).join('\n')
+  useLayoutEffect(() => {
+    const row = rowRef.current
+    if (side || !short || !row) {
+      setCramped(false)
+      return
+    }
+    const measure = () => setCramped(!rowFits(row, lit.split('\n'), secondary?.label ?? null))
+    // Measured again as the Ask button comes back (its panel closed, perhaps on a phone turned meanwhile).
+    const page = row.closest('[data-stage-page]')
+    const sizes = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure)
+    let ask: Element | null = null
+    const follow = () => {
+      const now = page?.querySelector('[data-ask-compact] button') ?? null
+      if (now !== ask) {
+        if (ask) sizes?.unobserve(ask)
+        if (now) sizes?.observe(now)
+        ask = now
+      }
+      measure()
+    }
+    follow()
+    sizes?.observe(row)
+    const comes = page && typeof MutationObserver !== 'undefined' ? new MutationObserver(follow) : null
+    if (page) comes?.observe(page, { childList: true })
+    return () => {
+      sizes?.disconnect()
+      comes?.disconnect()
+    }
+  }, [side, short, lit, secondary?.label])
+
   const plain = secondary && (
     <Button
       variant="onSkyPlain"
@@ -848,23 +899,27 @@ function ActionRow({ run, side }: { run: LessonRun; side: boolean }) {
 
   const row = (
     <div
-      data-stage-actions
-      className={cn('flex', side ? 'items-center gap-5' : 'w-full flex-col items-center gap-1')}
+      ref={rowRef}
+      // Stacked in a short window, the Ask button stands beside Skip only, not the lit button (chapter.css).
+      data-stage-actions={!side && short && cramped ? 'stacked' : 'row'}
+      className={cn('flex', side ? 'items-center gap-5' : inline ? 'w-full items-center gap-3' : 'w-full flex-col items-center gap-1')}
     >
       <Button
         lift
         data-stage-primary
         variant="onSky"
         size="large"
-        fullWidth={!side}
+        fullWidth={!inline}
+        // Beside Skip on a short phone it takes what Skip leaves (#975).
+        className={!side && inline ? 'min-w-0 flex-1' : undefined}
         onClick={primary.onClick}
         disabled={primary.disabled}
-        style={side ? { minWidth: 200 } : undefined}
+        style={side ? { minWidth: 200 } : tight ? { paddingInline: ROW_PADDING } : undefined}
       >
         <MotionLabel id={primary.label}>{primary.label}</MotionLabel>
       </Button>
       {/* Beside the lit button it comes and goes in its place; under it, on a phone, room is made, and the lit button moves with it. */}
-      {side ? (
+      {inline ? (
         plain && <MotionFade name="plain">{plain}</MotionFade>
       ) : (
         <MotionUnfold open={Boolean(plain)} role="control" gone>
@@ -880,7 +935,7 @@ function ActionRow({ run, side }: { run: LessonRun; side: boolean }) {
     </div>
   )
   return (
-    <div className={cn('flex flex-col gap-2', !side && 'items-center')}>
+    <div className={cn('flex flex-col gap-2', !inline && 'items-center')}>
       <MotionUnfold open={Boolean(secondary?.offer)} role="control" gone>
         {secondary?.offer && (
           <p id="stage-quiz-offer" data-quiz-offer className={cn('m-0 text-[15px]', bodyOnSky, !side && 'text-center')}>
@@ -891,6 +946,42 @@ function ActionRow({ run, side }: { run: LessonRun; side: boolean }) {
       {row}
     </div>
   )
+}
+
+/** The lit button's side padding beside Skip in a short window: half its own, for the label's room (#975). */
+const ROW_PADDING = 16
+/** Between the lit button and Skip beside it (`gap-3`). */
+const ROW_GAP = 12
+
+/**
+ * Whether the lit button and Skip fit side by side in the action row, with
+ * their labels whole: measured from the labels in the buttons' own font, not
+ * from where they stand now, so it does not flip as the row changes.
+ */
+function rowFits(row: HTMLElement, primaries: string[], secondary: string | null): boolean {
+  const lit = row.querySelector<HTMLElement>('[data-stage-primary]')
+  // Not laid out (a test's page): nothing to measure by.
+  if (!lit || row.clientWidth === 0) return true
+  const other = row.querySelector<HTMLElement>('button:not([data-stage-primary])') ?? lit
+  // Out of the row: there the stacked row's rules would pad it (chapter.css), and stacked it would stay.
+  const width = (text: string, of: HTMLElement) => {
+    const probe = document.createElement('span')
+    const style = getComputedStyle(of)
+    probe.textContent = text
+    probe.style.cssText = 'position:absolute;top:0;left:0;visibility:hidden;white-space:nowrap;pointer-events:none;padding:0'
+    for (const key of ['fontFamily', 'fontSize', 'fontWeight', 'fontStyle', 'fontStretch', 'letterSpacing'] as const) probe.style[key] = style[key]
+    document.body.append(probe)
+    const measured = probe.getBoundingClientRect().width
+    probe.remove()
+    return measured
+  }
+  // The Ask button where it stands over the row's end (a short phone, StageAsk), and its gap: not the
+  // row's own padding, which the stacked row gives up (chapter.css), so the answer does not flip.
+  const ask = row.closest('[data-stage-page]')?.querySelector<HTMLElement>('[data-ask-compact] button')
+  const beside = ask && getComputedStyle(ask.closest('[data-ask-compact]')!).position === 'absolute' ? ask.offsetWidth + ROW_GAP : 0
+  const room = row.clientWidth - (parseFloat(getComputedStyle(row).paddingLeft) || 0) - beside
+  const need = Math.max(...primaries.map((label) => width(label, lit))) + 2 * ROW_PADDING + (secondary ? ROW_GAP + width(secondary, other) : 0)
+  return need <= room
 }
 
 /**
@@ -1029,7 +1120,7 @@ function LessonDone({
   const starProgress = useRising(share, chapter?.total && doneBefore !== undefined ? doneBefore / chapter.total : share)
 
   return (
-    <div className="relative flex min-h-0 flex-1 items-center justify-center overflow-y-auto p-6">
+    <div data-stage-done-page className="relative flex min-h-0 flex-1 items-center justify-center overflow-y-auto p-6">
       <section aria-labelledby="stage-done-title" data-stage-done className="flex max-w-[520px] flex-col items-center gap-4 text-center">
         {chapter && (
           <StarGlyph state="in_progress" size={96} progress={starProgress} />

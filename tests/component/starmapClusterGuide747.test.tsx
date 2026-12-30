@@ -14,6 +14,7 @@
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { openOnTree } from './openOnTree'
 import userEvent from '@testing-library/user-event'
 import { I18nextProvider } from 'react-i18next'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
@@ -293,7 +294,7 @@ describe("B. a newcomer's first landing (#769)", () => {
     expect(where()).toBe('/map/math')
     expect(sessionStorage.getItem(`stoa.starmap.firstLanding.dismissed.${OWNER}`)).toBe('1')
     // The recommended cluster now opens as any other.
-    fireEvent.click(container.querySelector(`[data-nebula-link="${HOME}"]`)!)
+    await openOnTree(container, HOME)
     await waitFor(() => expect(where()).toBe(`/map/math/cluster/${HOME}`))
     unmount()
     const again = await openAt('/map/math', newcomerSky())
