@@ -17,6 +17,9 @@
     "sent": "Done! Go back to your computer: your photo is waiting there for you to add it.",
     "retry": "Try again",
     "cancel": "Cancel",
+    "stopping": "Stopping…",
+    "finishing": "Finishing…",
+    "cancelledChoose": "Stopped. You can choose another photo.",
     "stops": {
       "codeInvalid": "This code has expired or has already been used. Make a new one on your computer.",
       "rateLimited": "Too many tries right now. Wait a moment, then try again.",

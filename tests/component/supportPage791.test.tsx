@@ -71,6 +71,14 @@ describe.each([true, false])('Help (signed in: %s)', (signedIn) => {
     expect(topics.querySelector('.rounded-md, button')).toBeNull()
   })
 
+  // The page spaces its blocks with space-y-6, a margin below each: a margin
+  // reset on the list took that away and the line touched the first card.
+  it('keeps the page’s gap under the topics line', () => {
+    renderSupport(signedIn)
+    const topics = document.querySelector('[data-support-topics]')!
+    expect(topics.className).not.toMatch(/(^|\s)(m|my|mb)-0(\s|$)/)
+  })
+
   it('draws the one contact card without an empty column beside it', () => {
     renderSupport(signedIn)
     const card = screen.getByText('support:contact').closest('section')!

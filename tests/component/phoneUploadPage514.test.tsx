@@ -49,6 +49,17 @@ let instead: Map<string, Array<() => never>>
 /** Paths whose next call waits until its signal aborts, and the signals they waited on. */
 let holdNext: Set<string>
 let held: AbortSignal[]
+/** Paths whose next call waits until the test opens its gate, whatever its signal does. */
+let gates: Map<string, Promise<void>>
+/** Codes the mock backend has spent: a second redemption is refused, as the backend refuses it. */
+let spent: Set<string>
+
+/** Holds the next call to `url` until the returned function is called. */
+function gate(url: string) {
+  let open = () => {}
+  gates.set(url, new Promise<void>((resolve) => { open = resolve }))
+  return () => open()
+}
 const s3 = vi.fn<(url: string, init: RequestInit) => Promise<Response>>()
 
 function refuse(url: string, error: ApiError) {
@@ -68,6 +79,8 @@ beforeEach(async () => {
   instead = new Map()
   holdNext = new Set()
   held = []
+  gates = new Map()
+  spent = new Set()
   post.mockImplementation(async (url: string, body?: unknown, config?: { signal?: unknown }) => {
     sent.push({ url, body: body as Record<string, unknown> })
     if (holdNext.delete(url)) {
@@ -77,9 +90,19 @@ beforeEach(async () => {
         signal.addEventListener('abort', () => reject(new DOMException('aborted', 'AbortError')), { once: true }),
       )
     }
+    const waiting = gates.get(url)
+    if (waiting) {
+      gates.delete(url)
+      await waiting
+    }
     const override = instead.get(url)?.shift()
     if (override) override()
     if (url === '/upload-codes/redeem') {
+      const code = (body as { code: string }).code
+      if (spent.has(code)) {
+        throw apiErrorFromBody({ detail: { code: 'upload_code_invalid', message: 'The code is not valid.' } }, { status: 404, fallback: 'x' })
+      }
+      spent.add(code)
       return {
         data: {
           uploadToken: TOKEN,
@@ -359,29 +382,81 @@ describe('cancelling a photo on its way (#791)', () => {
     expect(cancelButton()).toBeNull()
   })
 
-  it('aborts the redemption, goes back to choosing without the photo, and sends another with the same code', async () => {
-    holdNext.add('/upload-codes/redeem')
+  // The backend spends the code as it answers `redeem`: aborting the request
+  // lost the token it had already handed out, and the next photo was refused
+  // as "code invalid" (review of #794).
+  it('lets a redemption on its way finish, keeps its token, sends no bytes, and can send that photo again', async () => {
+    const open = gate('/upload-codes/redeem')
     openPage()
 
     await user().upload(picker(), photo())
-    await waitFor(() => expect(held).toHaveLength(1))
-    expect(held[0].aborted).toBe(false)
-    expect(document.querySelector('img[data-phone-preview]')).not.toBeNull()
+    await waitFor(() => expect(redemptions()).toHaveLength(1))
 
     await user().click(cancelButton()!)
 
-    expect(held[0].aborted).toBe(true)
-    expect(offersChoice()).toBe(true)
     expect(cancelButton()).toBeNull()
-    expect(screen.queryByText('Sending your photo…')).toBeNull()
-    expect(document.querySelector('img[data-phone-preview]')).toBeNull()
-    expect(screen.queryByRole('alert')).toBeNull()
+    expect(screen.getByText('Stopping…')).toBeInTheDocument()
 
-    await user().upload(picker(), photo('IMG_0002.HEIC'))
+    open()
+
+    expect(
+      await screen.findByText(
+        'Stopped. This code now belongs to this photo: send it again, or make a new code on your computer to send a different one.',
+      ),
+    ).toBeInTheDocument()
+    expect(urls()).toEqual(['/upload-codes/redeem'])
+    expect(s3).not.toHaveBeenCalled()
+
+    await user().click(screen.getByRole('button', { name: 'Try again' }))
     await screen.findByText(/Done! Go back to your computer/)
-    expect(redemptions()).toHaveLength(2)
-    expect(redemptions().map((call) => call.body.code)).toEqual([CODE, CODE])
-    expect(urls().slice(1)).toEqual(['/upload-codes/redeem', '/upload-codes/parts/1', '/upload-codes/complete'])
+    expect(redemptions()).toHaveLength(1)
+    expect(sent.filter((call) => call.url === '/upload-codes/complete')[0].body.uploadToken).toBe(TOKEN)
+  })
+
+  // Once the bytes are sent and `complete` is asked for, the photo arrives
+  // whatever the phone does: Cancel said "Stopped" and Try again then failed.
+  it('offers no Cancel once the photo is finishing, and says it is finishing', async () => {
+    const open = gate('/upload-codes/complete')
+    openPage()
+
+    await user().upload(picker(), photo())
+    await waitFor(() => expect(urls()).toContain('/upload-codes/complete'))
+
+    expect(await screen.findByText('Finishing…')).toBeInTheDocument()
+    expect(cancelButton()).toBeNull()
+
+    open()
+    await screen.findByText(/Done! Go back to your computer/)
+  })
+
+  it('puts focus on what to do next and says it stopped', async () => {
+    let prepared!: () => void
+    prepareMock.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          prepared = () => resolve(new File([new Uint8Array(4096)], 'IMG_0001.jpg', { type: 'image/jpeg' }))
+        }),
+    )
+    openPage()
+
+    await user().upload(picker(), photo())
+    await user().click(await screen.findByRole('button', { name: 'Cancel' }))
+    prepared()
+
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Take a photo' })))
+    expect(screen.getByRole('status')).toHaveTextContent('Stopped. You can choose another photo.')
+  })
+
+  it('puts focus on the message once the code is spent', async () => {
+    const signals = holdS3()
+    openPage()
+
+    await user().upload(picker(), photo())
+    await waitFor(() => expect(signals).toHaveLength(1))
+    await user().click(cancelButton()!)
+
+    const message = await screen.findByRole('alert')
+    await waitFor(() => expect(document.activeElement).toBe(message))
   })
 
   it('sends nothing of a photo still being prepared when cancelled, and takes another', async () => {
@@ -438,7 +513,7 @@ describe('cancelling a photo on its way (#791)', () => {
     ['it', 'Annulla'],
   ])('says Cancel in %s', async (language, label) => {
     await i18n.changeLanguage(language)
-    holdNext.add('/upload-codes/redeem')
+    gate('/upload-codes/redeem')
     openPage()
 
     await user().upload(picker(), photo())

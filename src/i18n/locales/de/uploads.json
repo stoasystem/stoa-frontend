@@ -17,6 +17,9 @@
     "sent": "Fertig! Geh zurück zu deinem Computer: Dort wartet dein Foto, bis du es hinzufügst.",
     "retry": "Noch einmal versuchen",
     "cancel": "Abbrechen",
+    "stopping": "Wird gestoppt…",
+    "finishing": "Wird abgeschlossen…",
+    "cancelledChoose": "Gestoppt. Du kannst ein anderes Foto wählen.",
     "stops": {
       "codeInvalid": "Dieser Code ist abgelaufen oder wurde schon benutzt. Erstell auf deinem Computer einen neuen.",
       "rateLimited": "Gerade zu viele Versuche. Warte einen Moment und versuch es dann noch einmal.",

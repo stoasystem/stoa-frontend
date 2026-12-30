@@ -65,7 +65,7 @@ export function SupportPage() {
 
         {/* What the page covers, as a plain line: drawn as chips, these read
             as filters that did nothing when pressed (#791). */}
-        <ul className="m-0 flex list-none flex-wrap gap-x-2 gap-y-1 p-0 text-sm text-muted-foreground" data-support-topics>
+        <ul className="flex list-none flex-wrap gap-x-2 gap-y-1 p-0 text-sm text-muted-foreground" data-support-topics>
           {tagKeys.map((key, index) => (
             <li key={key} className="flex items-center gap-2">
               {index > 0 && <span aria-hidden="true">·</span>}

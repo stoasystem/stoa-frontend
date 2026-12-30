@@ -17,6 +17,9 @@
     "sent": "C’est fait ! Retourne sur ton ordinateur : ta photo t’y attend pour que tu l’ajoutes.",
     "retry": "Réessayer",
     "cancel": "Annuler",
+    "stopping": "Arrêt en cours…",
+    "finishing": "Finalisation…",
+    "cancelledChoose": "Arrêté. Tu peux choisir une autre photo.",
     "stops": {
       "codeInvalid": "Ce code a expiré ou a déjà été utilisé. Crées-en un nouveau sur ton ordinateur.",
       "rateLimited": "Trop d’essais pour le moment. Attends un moment, puis réessaie.",
