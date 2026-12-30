@@ -10,14 +10,14 @@ import { ConstellationNav } from '@/features/starmap/components/ConstellationNav
 import { dotLook } from '@/features/starmap/components/constellationDots'
 import { regionMembers } from '@/features/starmap/components/RegionShell'
 import { StarMapView } from '@/features/starmap/components/StarMapView'
-import { glowingNext, regionProgress, subjectRegionProgress } from '@/features/starmap/constellation/regions'
+import { nextStarOf, progressInOrder } from '@/features/starmap/constellation/regions'
 import type { StarMap } from '@/features/starmap/model/starMap'
 import { projectStarMap } from '@/features/starmap/readModelSource'
 import i18n from '@/i18n'
 import { fakeClock, recordingRenderer } from './starmapHarness'
 
 const skyMap = () => projectStarMap(demoKnowledgeMap(1000), { subjectId: 'math', language: 'en' })
-const inOrder = (map: StarMap) => subjectRegionProgress(map, 'math').filter((p) => p.total > 0)
+const inOrder = (map: StarMap) => progressInOrder(map, 'math')
 
 beforeEach(async () => {
   await i18n.changeLanguage('en')
@@ -88,19 +88,17 @@ describe('the bar to other constellations', () => {
 describe('the star that glows', () => {
   const fresh = (map: StarMap): StarMap => ({ ...map, stars: map.stars.map((s) => ({ ...s, state: 'ready' as const, progress: 0, recommendation: null, unlitPrerequisiteIds: [] })) })
 
-  it('is the starting star of a constellation not begun, none of one begun or collected', () => {
+  it('is the first star not lit, waiting on others or not; none of one collected', () => {
     const map = fresh(skyMap())
     const id = inOrder(map)[0].region.regionId
     const members = regionMembers(map, id)
-    const progress = regionProgress(map, id)!
-    // Nothing rests on lit stars, so only the start can say where to begin.
     const waiting = members.map((s) => ({ ...s, unlitPrerequisiteIds: ['another-star'] }))
-    expect(glowingNext(waiting, { ...progress, state: 'untouched' })?.unitId).toBe(progress.startUnitId)
-    expect(glowingNext(waiting, { ...progress, state: 'started' })).toBeNull()
-    expect(glowingNext(members.map((s) => ({ ...s, state: 'lit' as const })), { ...progress, state: 'done' })).toBeNull()
+    expect(nextStarOf(waiting)?.unitId).toBe(members[0].unitId)
+    expect(nextStarOf(waiting.map((s, i) => (i === 0 ? { ...s, state: 'lit' as const } : s)))?.unitId).toBe(members[1].unitId)
+    expect(nextStarOf(members.map((s) => ({ ...s, state: 'lit' as const })))).toBeNull()
   })
 
-  it('is said as "Next" to a screen reader, once, with the stars listed in learning order', () => {
+  it('is the current step to a screen reader, once, with the places listed in learning order (#859)', () => {
     vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({ x: 0, y: 0, left: 0, top: 0, width: 1280, height: 800, right: 1280, bottom: 800, toJSON: () => ({}) } as DOMRect)
     const map = fresh(skyMap())
     const id = 'math-linear-equations'
@@ -120,12 +118,12 @@ describe('the star that glows', () => {
     })
     const members = regionMembers(map, id)
     const ids = members.map((s) => s.unitId)
-    const links = [...container.querySelectorAll<HTMLElement>('a[data-unit]')].filter((a) => ids.includes(a.dataset.unit!))
+    const links = [...container.querySelectorAll<HTMLElement>('.planet-surface__place')].filter((a) => ids.includes(a.dataset.unit!))
     expect(links.map((a) => a.dataset.unit)).toEqual(ids)
-    const said = links.filter((a) => a.textContent!.includes(`, ${i18n.t('starmap:marker.next')}`))
-    expect(said.map((a) => a.dataset.unit)).toEqual([glowingNext(members, regionProgress(map, id))!.unitId])
-    fireEvent.click(links[2])
-    act(() => clock.advance(50))
-    expect(onNavigate.mock.calls[0]?.[0]).toEqual({ layer: 'star', nebulaId: id, unitId: ids[2] })
+    const said = links.filter((a) => a.getAttribute('aria-current') === 'step')
+    expect(said.map((a) => a.dataset.unit)).toEqual([nextStarOf(members)!.unitId])
+    // On the planet's map a place leads right into its chapter.
+    expect(links[2]).toHaveAttribute('href', `/chapter/${ids[2]}`)
+    expect(onNavigate).not.toHaveBeenCalled()
   })
 })

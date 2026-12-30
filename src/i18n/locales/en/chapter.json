@@ -1,6 +1,5 @@
 {
   "chapter": {
-    "again": "Practise again",
     "allDone": "Every lesson is done.",
     "backToMap": "Star map",
     "continue": "Continue: {{title}}",
@@ -12,12 +11,12 @@
     "lessonNumber": "Lesson {{number}}",
     "lessons": "{{done}} of {{total}} lessons done",
     "listLabel": "Lessons",
-    "lit": "This knowledge point is lit.",
+    "lit": "This star is lit.",
     "loading": "Loading the chapter…",
     "missing": "This chapter could not be found.",
     "progress": "Chapter progress",
-    "unmet_one": "{{count}} more exercise to answer right before this point lights.",
-    "unmet_other": "{{count}} more exercises to answer right before this point lights.",
+    "unmet_one": "{{count}} more exercise to answer right before this star lights up.",
+    "unmet_other": "{{count}} more exercises to answer right before this star lights up.",
     "toGo_one": "{{count}} lesson to go.",
     "toGo_other": "{{count}} lessons to go.",
     "retry": "Try again",
@@ -65,6 +64,8 @@
     "backToChapter": "Back to {{chapter}}",
     "backToLessons": "Back to the chapter",
     "cards": {
+      "back": "Back to the exercises",
+      "review": "Read the explanation again",
       "start": "Start the exercises",
       "title": "Explanation"
     },
@@ -97,6 +98,10 @@
     "missing": "This lesson could not be found.",
     "next": "Next question",
     "notQuite": "Not quite",
+    "passage": {
+      "hide": "Hide text",
+      "show": "Show text"
+    },
     "order": {
       "available": "Tap them in the right order",
       "chosen": "Your order",
@@ -211,5 +216,12 @@
   },
   "stage136": {
     "halo": "{{right}} of {{count}} questions right"
+  },
+  "island859": {
+    "more": "More about this",
+    "backToMap": "Back to the map",
+    "skip": "Already know a lesson? Show it in a short quiz.",
+    "stop": "Lesson {{number}}, {{status}}",
+    "stopExtra": "Extension, {{status}}"
   }
 }

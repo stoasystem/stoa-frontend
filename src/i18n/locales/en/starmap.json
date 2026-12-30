@@ -16,7 +16,7 @@
     "retry": "Try again"
   },
   "firstLanding": {
-    "carousel": "Each constellation is a chapter, and its stars are what you’ll learn. Start with the first one.",
+    "carousel": "Every planet has islands. Do an island’s lessons and its star lights up. Start with the first planet.",
     "later": "Look around first",
     "findOwn": "Find my own star"
   },
@@ -66,7 +66,7 @@
   },
   "firstReveal": {
     "title": "Your first star is lit!",
-    "body": "When a whole constellation is lit, it goes into your collection. Next: {{name}}",
+    "body": "When every star on a planet is lit, the planet goes into your collection. Next: {{name}}",
     "show": "Show me the next star",
     "later": "Got it"
   },
@@ -93,7 +93,7 @@
     "keys": "Keys: arrows go to the nearest one that way, Tab follows the course, + and − zoom.",
     "label": "What the stars mean",
     "pointer": "Drag to move, scroll or pinch to zoom. Pick a star to see its chapter; press and drag it (on touch, hold it first) to see what it connects to.",
-    "choose": "On the whole view, tap a constellation to bring it close; scroll or pinch further until you can read every star. Open any star you like – the gold path is only a suggestion.",
+    "choose": "On the whole view, tap a planet to bring it close; scroll or pinch further until you can read every star. Open any star you like – the gold path is only a suggestion.",
     "reviewDue": "Due for review",
     "waiting": "Builds on stars not lit yet"
   },
@@ -122,7 +122,7 @@
   },
   "stage": {
     "label": "Star map: {{subject}}",
-    "nebulae": "Nebulae"
+    "nebulae": "Planets"
   },
   "star": {
     "progress": "{{percent}}% of lessons done",
@@ -177,24 +177,12 @@
   "zoom": {
     "group": "Zoom",
     "in": "Zoom in",
-    "out": "Zoom out"
-  },
-  "zoomHint": {
-    "cluster": "Click a constellation to bring it close – or scroll to zoom in.",
-    "clusterTouch": "Tap a constellation to bring it close – or pinch to zoom in.",
-    "far": "Click a constellation to fly into it – or scroll to zoom in.",
-    "farTouch": "Tap a constellation to fly into it – or pinch to zoom in.",
-    "near": "Click any star to open it · scroll out for the whole sky.",
-    "nearTouch": "Tap any star to open it · pinch out for the whole sky."
+    "out": "Zoom out",
+    "whole": "Back to the whole planet"
   },
   "clusterGuide": {
-    "hintTitle": "Each area is a constellation",
-    "hintTitleChanged": "The star map now shows real constellations",
-    "hintBody": "Each area of the subject is a real constellation. Zoom in with the scroll wheel or two fingers – or tap a constellation to see it up close.",
-    "hintBodyChanged": "Each area of the subject is now a real constellation. Zoom in with the scroll wheel or two fingers – or tap a constellation to see it up close.",
     "gotIt": "Got it",
-    "close": "Close",
-    "more": "More"
+    "close": "Close"
   },
   "shell136": {
     "galaxy": "Galaxy",
@@ -210,7 +198,6 @@
     "swipeHint": "Swipe sideways to switch subjects",
     "subjectAnnounce": "{{name}}, subject {{index}} of {{count}}",
     "learnFirst": "Recommended first: {{region}}",
-    "level": "Level {{level}}",
     "startHere": "Start here: {{region}} · {{star}}",
     "close": "Close",
     "practiseAgain": "Practise again",
@@ -227,9 +214,33 @@
     "reviewDue_other": "{{count}} cards due",
     "reveal": {
       "title": "This is your galaxy.",
-      "body": "Each planet is a subject; the sun shows how many stars you’ve lit in total."
+      "body": "Your subjects circle the sun. It shows how many stars you’ve lit in total."
     },
-    "brighter": "Your galaxy got a little brighter. Next time, pick up from ‘Continue learning’."
+    "brighter": "Your galaxy got a little brighter. Next time, pick up from ‘Continue learning’.",
+    "junior": {
+      "hello": "Hi {{name}}!",
+      "helloNoName": "Hi!",
+      "nextUp": "Next up: {{star}}",
+      "underWay": "You’re working on: {{star}}",
+      "start": "Let’s go",
+      "goOn": "Keep going",
+      "reveal": "Here are your subjects. Let’s start with {{subject}}.",
+      "brighter": "Your galaxy shines brighter!",
+      "again": "Do you still know this? {{star}}",
+      "repeat": "Practise again",
+      "pick": "Pick a subject.",
+      "look": "Take a look at your planet collection.",
+      "album": "Collection",
+      "retry": "Try again",
+      "failed": {
+        "title": "I can’t see the stars right now.",
+        "line": "Try again in a moment."
+      },
+      "empty": {
+        "title": "There’s nothing here yet.",
+        "line": "Come back later."
+      }
+    }
   },
   "regions137": {
     "regions": {
@@ -248,6 +259,7 @@
       "math-calculus": "Derivatives",
       "math-trig-functions": "Trigonometric functions",
       "math-sequences": "Sequences",
+      "math-integral": "Integral calculus",
       "math-plane-shapes": "Shapes and position",
       "math-angles-area": "Angles and area",
       "math-symmetry": "Symmetry and turns",
@@ -271,7 +283,7 @@
       "english-school": "At school",
       "english-jobs": "Jobs and plans",
       "english-me-health": "Me, family and health",
-      "english-nature-science": "Animals and weather",
+      "english-nature-science": "Animals and the farm",
       "english-environment": "Protecting nature",
       "english-space-inventions": "Space and inventions",
       "english-travel": "Getting around and travel",
@@ -303,102 +315,12 @@
       "physics-magnets": "Magnets and motors",
       "physics-ac-radio": "Alternating current and radio waves",
       "physics-fields-modern": "Electric fields and modern physics"
-    },
-    "sectors": {
-      "math-numbers": "Numbers and operations",
-      "math-algebra": "Algebra",
-      "math-geometry": "Geometry",
-      "math-data": "Data and probability",
-      "english-language": "Sounds and grammar",
-      "english-everyday": "Me and my day",
-      "english-out": "Free time and travel",
-      "english-world": "Nature and the world",
-      "german-words": "Words and forms",
-      "german-sentences-spelling": "Sentences and spelling",
-      "german-reading-literature": "Reading and literature",
-      "german-vocabulary": "Vocabulary and language",
-      "physics-mechanics": "Mechanics",
-      "physics-heat": "Heat",
-      "physics-waves": "Waves, sound and light",
-      "physics-electricity": "Electricity and magnetism"
-    },
-    "constellations": {
-      "Gem": "Gemini",
-      "Lep": "Lepus",
-      "Mon": "Monoceros",
-      "Vul": "Vulpecula",
-      "Vir": "Virgo",
-      "Tau": "Taurus",
-      "Crt": "Crater",
-      "LMi": "Leo Minor",
-      "CMa": "Canis Major",
-      "Lyn": "Lynx",
-      "CVn": "Canes Venatici",
-      "CMi": "Canis Minor",
-      "Tri": "Triangulum",
-      "Cam": "Camelopardalis",
-      "For": "Fornax",
-      "Cnc": "Cancer",
-      "Ari": "Aries",
-      "Scl": "Sculptor",
-      "Lac": "Lacerta",
-      "Cep": "Cepheus",
-      "PsA": "Piscis Austrinus",
-      "Cas": "Cassiopeia",
-      "Peg": "Pegasus",
-      "Aur": "Auriga",
-      "UMi": "Ursa Minor",
-      "Cap": "Capricornus",
-      "Equ": "Equuleus",
-      "CrB": "Corona Borealis",
-      "Sex": "Sextans",
-      "Leo": "Leo",
-      "Crv": "Corvus",
-      "Com": "Coma Berenices",
-      "Lib": "Libra",
-      "Boo": "Boötes",
-      "Ser": "Serpens",
-      "Aql": "Aquila",
-      "Sge": "Sagitta",
-      "Sct": "Scutum",
-      "Lyr": "Lyra",
-      "Cyg": "Cygnus",
-      "Del": "Delphinus",
-      "Ant": "Antlia",
-      "Aqr": "Aquarius",
-      "Cet": "Cetus",
-      "Dra": "Draco",
-      "Hya": "Hydra",
-      "Oph": "Ophiuchus",
-      "Pyx": "Pyxis",
-      "And": "Andromeda",
-      "UMa": "Ursa Major",
-      "Ori": "Orion",
-      "Per": "Perseus",
-      "Psc": "Pisces",
-      "Her": "Hercules",
-      "Oct": "Octans",
-      "Lup": "Lupus",
-      "Nor": "Norma",
-      "TrA": "Triangulum Australe",
-      "Sco": "Scorpius",
-      "Cir": "Circinus",
-      "Eri": "Eridanus",
-      "Pup": "Puppis",
-      "Gru": "Grus",
-      "Cen": "Centaurus",
-      "CrA": "Corona Australis",
-      "Tel": "Telescopium",
-      "Sgr": "Sagittarius",
-      "Mic": "Microscopium",
-      "Pic": "Pictor",
-      "Cae": "Caelum"
     }
   },
   "collection137": {
-    "title": "Constellation collection",
+    "title": "Planet collection",
     "collectedUnit": "collected",
-    "count": "{{done}} of {{total}} constellations collected",
+    "count": "{{done}} of {{total}} planets collected",
     "summaryLit_one": "{{count}} star lit in all",
     "summaryLit_other": "{{count}} stars lit in all",
     "next_one": "Next: {{name}} · {{count}} star to go",
@@ -410,12 +332,11 @@
     "left_other": "{{count}} stars to go",
     "light": "Light it up",
     "startAt": "Start at {{star}}",
-    "firstLearn": "First {{name}}",
-    "all": "All {{count}} constellations",
+    "all": "All {{count}} planets",
     "badge": "{{name}}, {{lit}} of {{total}} stars lit",
     "badgeDone": "{{name}}, collected",
-    "subject": "{{subject}}: {{done}} of {{total}} constellations collected",
-    "none": "Your subjects have no constellations yet."
+    "subject": "{{subject}}: {{done}} of {{total}} planets collected",
+    "none": "Your subjects have no planets yet."
   },
   "collection138": {
     "notTaken": "Not taken"
@@ -425,7 +346,6 @@
   },
   "canvas137": {
     "collected": "Collected",
-    "locked": "Locked",
     "state": {
       "lit": "Lit",
       "inProgress": "In progress",
@@ -435,9 +355,9 @@
   },
   "search138": {
     "open": "Search",
-    "label": "Search constellations and knowledge points",
-    "placeholder": "Constellation or knowledge point",
-    "groupRegions": "Constellations",
+    "label": "Search planets and knowledge points",
+    "placeholder": "Planet or knowledge point",
+    "groupRegions": "Planets",
     "groupUnits": "Knowledge points",
     "empty": "No results for “{{query}}”.",
     "count_one": "{{count}} result",
@@ -447,18 +367,18 @@
     "keys": "↑ ↓ to choose · Enter to go there"
   },
   "index138": {
-    "trigger": "{{name}} – all constellations",
-    "label": "{{subject}}: constellations"
+    "trigger": "{{name}} – all planets",
+    "label": "{{subject}}: planets"
   },
   "carousel138": {
-    "position": "{{sector}} · {{index}} / {{count}}",
-    "prevRegion": "Previous constellation: {{name}}",
-    "nextRegion": "Next constellation: {{name}}",
+    "position": "{{subject}} · {{index}} / {{count}}",
+    "prevRegion": "Previous planet: {{name}}",
+    "nextRegion": "Next planet: {{name}}",
     "zoomIn": "See all stars",
     "notEnrolled": "Not taken"
   },
   "constellationNav": {
-    "label": "Switch constellation"
+    "label": "Switch planet"
   },
   "contextTips": {
     "prerequisites": "The stars under ‘{{first}}’ prepare you for this one.",
@@ -468,8 +388,8 @@
   },
   "emptyStates": {
     "album": {
-      "closest": "Your first constellation is close",
-      "start": "Collect your first constellation",
+      "closest": "Your first planet is almost complete",
+      "start": "Collect your first planet",
       "toGo_one": "{{count}} star to go",
       "toGo_other": "{{count}} stars to go",
       "startAt": "Start with {{star}}",
@@ -484,21 +404,22 @@
     }
   },
   "tree": {
-    "label": "Constellations of {{subject}}",
-    "showCarousel": "One constellation at a time",
+    "label": "Planets in {{subject}}",
+    "number": "number {{number}} of {{count}}",
+    "showCarousel": "One planet at a time",
     "foundations": "Foundations ({{count}})",
     "buildsOn": "Builds on",
     "leadsTo": "Leads to",
     "inSubject": "{{name}}, {{subject}}",
     "acrossSeveral": "{{relation}} · {{subject}} ({{count}})",
-    "acrossSeveralLabel": "{{count}} constellations in {{subject}}",
-    "foundationsOpen": "Show the foundations: {{count}} constellations below your school year",
+    "acrossSeveralLabel": "{{count}} planets in {{subject}}",
+    "foundationsOpen": "Show the foundations: {{count}} planets below your school year",
     "foundationsClose": "Fold the foundations back",
     "presumed": "{{name}}, below your school year",
     "gap": "{{name}}, gap in the foundations: {{lit}} of {{total}} stars lit",
     "fog": "Far ahead, in the fog: {{name}}",
     "lighthouse": "Lighthouse: {{name}}",
-    "horizon": "Horizon chapter: {{name}}"
+    "horizon": "Faraway planet: {{name}}"
   },
   "lighthouse": {
     "toggle": "My lighthouses",
@@ -509,7 +430,7 @@
     "remove": "Remove",
     "removeLabel": "Remove lighthouse: {{name}}",
     "log": "Chat with Murmi",
-    "opener": "Hi, I’m Murmi. What do you like doing, and what have you been curious about lately? I’ll help you find a lighthouse far out in the nebula.",
+    "opener": "Hi, I’m Murmi. What do you like doing, and what have you been curious about lately? I’ll help you find a lighthouse far out in space.",
     "openerHas": "You already have lighthouses: {{names}}. Want to swap one, add one, or talk about something else?",
     "inputLabel": "Tell Murmi what you like",
     "send": "Send",
@@ -518,7 +439,7 @@
     "setLabel": "Set as lighthouse: {{name}}",
     "isSet": "Lighthouse",
     "isSetLabel": "Already a lighthouse: {{name}}",
-    "horizon": "Horizon chapter",
+    "horizon": "Faraway planet",
     "limit": "You can have two lighthouses at most. Remove one above first.",
     "lit": "The {{name}} lighthouse is lit! Want another one, or a different one?",
     "announceSet": "Lighthouse set: {{name}}. Its route now shows on the map.",
@@ -528,5 +449,191 @@
     "retry": "Try again",
     "saveFailed": "That lighthouse wasn’t saved. Please try again.",
     "unknownTarget": "That place can’t be a lighthouse any more. Ask Murmi for another one."
+  },
+  "guide": {
+    "next": "Next",
+    "back": "Back",
+    "skip": "Skip",
+    "step": "{{step}} of {{count}}",
+    "announce": "Step {{step}} of {{count}}: {{title}}. {{body}}",
+    "tab": "First tap “{{tab}}”.",
+    "openChat": "First open the chat with the button at the top.",
+    "ask": {
+      "title": "Continue with the next part?",
+      "body": "Next: {{stage}}.",
+      "yes": "Yes",
+      "no": "Not now"
+    },
+    "later": {
+      "title": "Come back any time",
+      "body": "You can carry on any time from the star at the bottom left.",
+      "ok": "OK",
+      "bodyAway": "You can carry on any time from the star at the bottom left of the star map.",
+      "doneTitle": "You have seen the whole guide!",
+      "done": "You can see every part again from the star at the bottom left of the star map."
+    },
+    "menu": {
+      "title": "Murmi’s guide",
+      "continue": "Continue where I left off",
+      "start": "Start",
+      "replay": "Replay",
+      "done": "done"
+    },
+    "stages": {
+      "map": "The star map",
+      "ask": "Asking a question",
+      "classroom": "A teacher and the classroom",
+      "advanced": "Whiteboard and reviews"
+    },
+    "steps": {
+      "map": {
+        "tree": {
+          "title": "These are your planets",
+          "body": "The ones closest to the ground come first."
+        },
+        "next": {
+          "title": "Your next planet",
+          "body": "The little ship is flying to it. Tap the planet."
+        },
+        "card": {
+          "title": "A planet, up close",
+          "body": "Open it to see its islands.",
+          "bodyNeeds": "“{{needs}}” is good to know first. Open it to see its islands.",
+          "bodyLeads": "“{{leads}}” shows where it takes you. Open it to see its islands.",
+          "bodyNeedsLeads": "“{{needs}}” is good to know first, “{{leads}}” shows where it takes you. Now open it."
+        },
+        "light": {
+          "title": "Follow the road",
+          "body": "Go from place to place. Tap one to open it."
+        },
+        "star": {
+          "title": "Learning starts here",
+          "body": "Press this button whenever you’re ready. Or carry on with me first."
+        },
+        "back": {
+          "title": "Back to the star map",
+          "body": "“{{subject}}” takes you back to all the planets."
+        },
+        "lighthouse": {
+          "title": "Pick a far-off goal",
+          "body": "Choose something far away and I’ll draw the way to it."
+        }
+      },
+      "ask": {
+        "field": {
+          "title": "Ask your question",
+          "body": "Click here and type your question. You send it yourself with the arrow.",
+          "bodyTouch": "Tap here and type your question. You send it yourself with the arrow."
+        },
+        "mic": {
+          "title": "Ask by voice",
+          "body": "Press the microphone and say your question. It appears in the field."
+        },
+        "add": {
+          "title": "Add a picture",
+          "body": "Press + to add a picture of your task."
+        },
+        "sources": {
+          "title": "Photo, file or phone",
+          "body": "Take a photo, choose a file, or send one from your phone."
+        }
+      },
+      "classroom": {
+        "teacher": {
+          "title": "Ask a teacher",
+          "body": "Under my answer you can ask a real teacher."
+        },
+        "ways": {
+          "title": "Text or classroom",
+          "body": "The teacher answers in writing, or meets you in an online classroom."
+        },
+        "try": {
+          "title": "Try the classroom",
+          "body": "Next opens a demo classroom. No teacher is there and nothing is sent."
+        },
+        "chat": {
+          "title": "Write to the teacher",
+          "body": "Send any message. The demo teacher answers."
+        },
+        "board": {
+          "title": "The whiteboard",
+          "body": "You and the teacher draw here. Try a line."
+        },
+        "leave": {
+          "title": "Leave the classroom",
+          "body": "“{{leave}}” takes you back to the star map."
+        }
+      },
+      "advanced": {
+        "review": {
+          "title": "Reviews",
+          "body": "When reviews are due, I sit at the top of the map. Tap me there."
+        },
+        "mistakes": {
+          "title": "Your mistakes",
+          "body": "Questions you got wrong come back. Open them with “Review” on a star’s card."
+        },
+        "open": {
+          "title": "Whiteboard tools",
+          "body": "Next opens the demo classroom for the drawing tools."
+        },
+        "pen": {
+          "title": "Pen and colour",
+          "body": "Pick a colour and draw a line."
+        },
+        "eraser": {
+          "title": "Eraser",
+          "body": "Pick the eraser and rub something out."
+        },
+        "clear": {
+          "title": "Clear the board",
+          "body": "This wipes the whole board."
+        },
+        "photo": {
+          "title": "Photo of a task",
+          "body": "Put a photo of your task on the board."
+        },
+        "mark": {
+          "title": "Mark it",
+          "body": "Pick the pen and circle what you need help with."
+        }
+      }
+    }
+  },
+  "junior": {
+    "path": "Your path in {{subject}}",
+    "starsLeft_one": "{{count}} star left on this planet.",
+    "starsLeft_other": "{{count}} stars left on this planet.",
+    "tricky": "This one was tricky. Let’s try it again.",
+    "allLit": "You’ve lit every star here!",
+    "lookAround": "Take a look at the whole sky.",
+    "wholeSky": "See the whole sky",
+    "myPath": "My path",
+    "backToPath": "Back to my path",
+    "learnedOf_one": "{{done}} of {{count}} planet learned",
+    "learnedOf_other": "{{done}} of {{count}} planets learned",
+    "learned": "{{name}}: learned",
+    "current": "{{name}}: you are here, {{lit}} of {{total}} stars lit",
+    "started": "{{name}}: started, {{lit}} of {{total}} stars lit",
+    "again": "{{name}}: practise this again",
+    "ahead": "{{name}}: still to come",
+    "review_one": "Practise {{count}} card",
+    "review_other": "Practise {{count}} cards"
+  },
+  "ground": {
+    "anywhere": "These topics don’t build on one another. Start wherever you like.",
+    "map": {
+      "buildsOn": "builds on {{name}}",
+      "chosen": "card open",
+      "backToMurmi": "Back to Murmi",
+      "legend": {
+        "islands": "Every island is one topic. Its button shows one bar for each lesson.",
+        "learned": "Gold with a tick: you have learned it. The way behind you is gold too.",
+        "now": "The gold button with the arrow is where you go on. Murmi waits there.",
+        "ahead": "Grey islands and dots are still ahead. The order is a suggestion.",
+        "free": "You can go into any island, whenever you like.",
+        "keys": "Keys: Tab and the arrows go from island to island, Enter goes in."
+      }
+    }
   }
 }

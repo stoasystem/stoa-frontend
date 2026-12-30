@@ -3,19 +3,26 @@
  * user, 2026-12-22: the tree looked like a big brace; knowledge is planets,
  * and what joins them is space routes). Pure; `ConstellationTree.tsx` draws it.
  *
- *   - The ground is the subject's planet at the foot of the stage. The further
- *     a constellation builds on others, the higher its orbit; those in the fog
- *     are above all the others, the horizon chapters above everything.
- *   - A planet's name stands under it. An orbit whose names do not fit side by
- *     side becomes two or more, taken in turns, so nothing runs sideways out of
- *     the stage; a stage too low for its orbits scrolls up.
+ *   - The ground is the subject's planet at the foot of the stage. The route
+ *     climbs from it in the order it is learnt (#859): of any two, the later
+ *     one stands on a higher orbit, or further right on the same one. What
+ *     builds on another is always on a higher orbit; the horizon chapters are
+ *     above everything. The school year moves nothing.
+ *   - Across, an orbit knows only itself: spread evenly about the middle, so
+ *     the climb never becomes one slope from corner to corner (the user,
+ *     2026-12-29). One or two alone stand a little off the middle, now left, now
+ *     right, so a chain of them is no pole; the horizon is across from what it
+ *     builds on.
+ *   - A planet's name stands under it. An orbit takes only as many as fit side
+ *     by side, so nothing runs sideways out of the stage; a stage too low for
+ *     its orbits scrolls up.
  *   - The routes between them are `flightPaths.ts`'s.
  */
 import type { PlacedNode } from '@/features/starmap/fold/foldTree'
 
 export type Point = { x: number; y: number }
 
-export type OrbitNode = Pick<PlacedNode, 'id' | 'x' | 'y' | 'from' | 'band'> & {
+export type OrbitNode = Pick<PlacedNode, 'id' | 'from' | 'band'> & {
   /** The planet's radius with its progress ring. */
   r: number
   /** The box its name takes under it. */
@@ -56,6 +63,12 @@ export const ORBIT = {
   fallMax: 84,
   /** Over the highest planet: room for a way out to pass above it. */
   top: 34,
+  /** How far across from one to the next at most: a few on an orbit stand together in the middle. */
+  step: 190,
+  /** How far off the middle an orbit of one or two stands at most, and as a share of the room; what each such orbit in turn has of it. */
+  swing: 110,
+  swingShare: 0.14,
+  sway: [-1, 0.7, -0.85, 1, -0.7, 0.85],
   /** A route stops this far from a planet. */
   clear: 5,
 } as const
@@ -63,66 +76,30 @@ export const ORBIT = {
 const f = (v: number) => Math.round(v * 10) / 10
 const lineOf = (points: readonly Point[]) => `M${points.map((p) => `${f(p.x)} ${f(p.y)}`).join('L')}`
 
-/**
- * What each node stands over: what it hangs from, and everything else it builds on.
- *
- * Left out: one in the fog under one in view (its school year places it, and its route is drawn dash-dotted),
- * and one that itself builds on this node (the courses hold a few such loops): what a node hangs from wins,
- * then the order given.
- */
-function lowerOf(nodes: readonly OrbitNode[]): Map<string, string[]> {
-  const byId = new Map(nodes.map((node) => [node.id, node]))
-  const far = (id: string) => ['fog', 'horizon'].includes(byId.get(id)!.band)
-  const lower = new Map(nodes.map((node) => [node.id, node.from && byId.has(node.from) ? [node.from] : []]))
-  const standsOver = (id: string, other: string): boolean => {
-    const seen = new Set<string>()
-    const open = [id]
-    while (open.length > 0) {
-      const at = open.pop()!
-      if (at === other) return true
-      if (seen.has(at)) continue
-      seen.add(at)
-      open.push(...lower.get(at)!)
-    }
-    return false
-  }
+/** What each node stands over: what it hangs from, and everything else it builds on, of those that come before it. */
+function lowerOf(nodes: readonly OrbitNode[]): Map<string, Set<string>> {
+  const before = new Set<string>()
+  const lower = new Map<string, Set<string>>()
   for (const node of nodes) {
-    for (const need of node.needs ?? []) {
-      if (!byId.has(need) || lower.get(node.id)!.includes(need)) continue
-      if (far(need) && !far(node.id)) continue
-      if (!standsOver(need, node.id)) lower.get(node.id)!.push(need)
-    }
+    lower.set(node.id, new Set([node.from, ...(node.needs ?? [])].filter((id): id is string => id !== null && before.has(id))))
+    before.add(node.id)
   }
   return lower
 }
 
-/** Each node's orbit level, from 1: over all it builds on; the fog over all in view, the horizon over all. */
-function levelsOf(nodes: readonly OrbitNode[], lower: ReadonlyMap<string, readonly string[]>): Map<string, number> {
-  const byId = new Map(nodes.map((node) => [node.id, node]))
-  const climb = (fogFloor: number) => {
-    const level = new Map<string, number>()
-    const of = (id: string): number => {
-      const known = level.get(id)
-      if (known !== undefined) return known
-      const own = Math.max(byId.get(id)!.band === 'fog' ? fogFloor : 1, ...lower.get(id)!.map((below) => of(below) + 1))
-      level.set(id, own)
-      return own
-    }
-    for (const node of nodes) of(node.id)
-    return level
-  }
-  // The fog starts over the highest in view that does not itself stand over the fog.
-  const overFog = (id: string): boolean => byId.get(id)!.band === 'fog' || lower.get(id)!.some(overFog)
-  const flat = climb(1)
-  const near = Math.max(0, ...nodes.filter((node) => node.band !== 'horizon' && !overFog(node.id)).map((node) => flat.get(node.id)!))
-  const level = climb(near + 1)
-  const top = Math.max(0, ...nodes.filter((node) => node.band !== 'horizon').map((node) => level.get(node.id)!))
-  for (const node of nodes) if (node.band === 'horizon') level.set(node.id, top + 1)
-  return level
-}
-
 const roomOf = (node: OrbitNode) => Math.max(node.name.width, node.r * 2) + ORBIT.aside
 const widthOf = (nodes: readonly OrbitNode[]) => nodes.reduce((sum, node) => sum + roomOf(node), 0)
+
+/** The orbits of nodes in order: each goes on beside the one before it until it builds on one there, or there is no room. */
+function orbitsOf(nodes: readonly OrbitNode[], lower: ReadonlyMap<string, ReadonlySet<string>>, room: number): OrbitNode[][] {
+  const orbits: OrbitNode[][] = []
+  for (const node of nodes) {
+    const on = orbits[orbits.length - 1]
+    if (on && !on.some((other) => lower.get(node.id)!.has(other.id)) && widthOf([...on, node]) <= room) on.push(node)
+    else orbits.push([node])
+  }
+  return orbits
+}
 
 /** Neighbours as near to where they want to be as their names allow, inside `lo`..`hi`. */
 function spread(nodes: readonly OrbitNode[], want: readonly number[], lo: number, hi: number): number[] {
@@ -143,37 +120,65 @@ function spread(nodes: readonly OrbitNode[], want: readonly number[], lo: number
   return x
 }
 
+/** Each of these orbits in its own order, its names evenly apart about the middle of `lo`..`hi`; one or two alone a little to the side. */
+function centred(orbits: readonly OrbitNode[][], lo: number, hi: number): Map<string, number> {
+  const x = new Map<string, number>()
+  let few = 0
+  for (const orbit of orbits) {
+    const swing = orbit.length < 3 && orbits.length > 1 ? Math.min(ORBIT.swing, (hi - lo) * ORBIT.swingShare) : 0
+    const names = widthOf(orbit)
+    const between = orbit.length - 1
+    const gap = between > 0 ? Math.max(0, Math.min(ORBIT.step - names / orbit.length, (hi - lo - 2 * swing - names) / between)) : 0
+    const width = names + gap * between
+    const off = swing > 0 ? swing * ORBIT.sway[few++ % ORBIT.sway.length] : 0
+    let left = Math.max(lo, Math.min(hi - width, (lo + hi - width) / 2 + off))
+    for (const node of orbit) {
+      x.set(node.id, left + roomOf(node) / 2)
+      left += roomOf(node) + gap
+    }
+  }
+  return x
+}
+
+/** What a planet takes with its name, standing at `at`. */
+export function boxOfNode(node: OrbitNode, at: Point): { left: number; top: number; width: number; height: number } {
+  const half = Math.max(node.r, node.name.width / 2)
+  return { left: at.x - half, top: at.y - node.r, width: 2 * half, height: 2 * node.r + ORBIT.nameGap + node.name.height }
+}
+
+/** How far an orbit has fallen from its middle at `x`. */
+export function sagAt(x: number, width: number): number {
+  const middle = width / 2
+  // The first drawing comes before the stage is measured: no width, no fall.
+  return middle > 0 ? Math.min(ORBIT.fallMax, width * ORBIT.fall) * ((x - middle) / middle) ** 2 : 0
+}
+
 export function orbitLayout(nodes: readonly OrbitNode[], stage: OrbitStage): OrbitLayout {
   const lo = stage.left
   const hi = stage.width - stage.right
   const lower = lowerOf(nodes)
-  const level = levelsOf(nodes, lower)
-  // In the order the tree is read, so what builds on a planet stands a little further on, not straight over its
-  // name; the horizon chapters across from what they build on.
-  const [first, last] = [Math.min(...nodes.map((node) => node.x)), Math.max(...nodes.map((node) => node.x))]
   const near = nodes.filter((node) => node.band !== 'horizon')
-  const share = new Map(near.map((node, i) => [node.id, near.length > 1 ? i / (near.length - 1) : 0.5]))
-  for (const node of nodes) if (node.band === 'horizon') share.set(node.id, last > first ? (node.x - first) / (last - first) : 0.5)
-  let orbits: OrbitNode[][] = []
-  for (let l = 1; l <= Math.max(0, ...level.values()); l += 1) {
-    const on = nodes.filter((node) => level.get(node.id) === l).sort((a, b) => share.get(a.id)! - share.get(b.id)!)
-    if (on.length === 0) continue
-    let turns = 1
-    const split = () => Array.from({ length: turns }, (_, k) => on.filter((_, i) => i % turns === k))
-    while (turns < on.length && split().some((part) => widthOf(part) > hi - lo)) turns += 1
-    orbits.push(...split())
+  const nearOrbits = orbitsOf(near, lower, hi - lo)
+  // Where each would like to be across: the horizon chapters across from what they build on.
+  const want = centred(nearOrbits, lo, hi)
+  const horizons = nodes.filter((node) => node.band === 'horizon')
+  for (const node of horizons) {
+    const under = [...lower.get(node.id)!].map((id) => want.get(id)!)
+    want.set(node.id, under.length > 0 ? under.reduce((sum, at) => sum + at, 0) / under.length : (lo + hi) / 2)
   }
+  const across = (a: OrbitNode, b: OrbitNode) => want.get(a.id)! - want.get(b.id)!
+  horizons.sort(across)
+  let orbits: OrbitNode[][] = [...nearOrbits, ...orbitsOf(horizons, lower, hi - lo)]
 
   // How high each orbit stands over the ground: enough that no name comes down on a planet below it, more when the
   // stage is high.
   const middle = stage.width / 2
-  const fall = Math.min(ORBIT.fallMax, stage.width * ORBIT.fall)
-  const sag = (x: number) => fall * ((x - middle) / middle) ** 2
+  const sag = (x: number) => sagAt(x, stage.width)
   const under = (node: OrbitNode) => node.r + ORBIT.nameGap + node.name.height + ORBIT.above
   const half = (node: OrbitNode) => Math.max(node.name.width / 2, node.r)
   const stack = (all: readonly OrbitNode[][]) => {
-    const x = new Map<string, number>()
-    for (const orbit of all) spread(orbit, orbit.map((node) => lo + 40 + (hi - lo - 80) * share.get(node.id)!), lo, hi).forEach((at, k) => x.set(orbit[k].id, at))
+    const x = centred(all.filter((orbit) => orbit.some((node) => node.band !== 'horizon')), lo, hi)
+    for (const orbit of all) if (!x.has(orbit[0].id)) spread(orbit, orbit.map((node) => want.get(node.id)!), lo, hi).forEach((at, k) => x.set(orbit[k].id, at))
     const ups: number[] = []
     all.forEach((orbit, i) => {
       let up = i === 0 ? 0 : ups[i - 1] + ORBIT.least
@@ -186,7 +191,7 @@ export function orbitLayout(nodes: readonly OrbitNode[], stage: OrbitStage): Orb
           for (const other of all[below]) {
             const at = x.get(other.id)!
             // An orbit falls toward the sides: what it builds on stays lower all the same.
-            if (lower.get(node.id)!.includes(other.id)) up = Math.max(up, ups[below] - sag(at) + sag(own) + other.r)
+            if (lower.get(node.id)!.has(other.id)) up = Math.max(up, ups[below] - sag(at) + sag(own) + other.r)
             if (Math.abs(at - own) < half(node) + half(other)) up = Math.max(up, ups[below] - sag(at) + other.r + sag(own) + under(node))
           }
         }
@@ -197,11 +202,11 @@ export function orbitLayout(nodes: readonly OrbitNode[], stage: OrbitStage): Orb
     return { x, ups, need }
   }
   let stacked = stack(orbits)
-  // A stage a little too low: the horizon chapters join the highest orbit of the fog where they fit, unless one builds on what is there (#870).
+  // A stage a little too low: the horizon chapters join the highest orbit where they fit, unless one builds on what is there (#870).
   if (stacked.need > stage.height && orbits.length > 1 && orbits[orbits.length - 1].every((node) => node.band === 'horizon')) {
-    const joined = [...orbits[orbits.length - 2], ...orbits[orbits.length - 1]].sort((a, b) => share.get(a.id)! - share.get(b.id)!)
+    const joined = [...orbits[orbits.length - 2], ...orbits[orbits.length - 1]].sort(across)
     const beside = new Set(orbits[orbits.length - 2].map((node) => node.id))
-    if (widthOf(joined) <= hi - lo && !orbits[orbits.length - 1].some((node) => lower.get(node.id)!.some((id) => beside.has(id)))) {
+    if (widthOf(joined) <= hi - lo && !orbits[orbits.length - 1].some((node) => [...lower.get(node.id)!].some((id) => beside.has(id)))) {
       orbits = [...orbits.slice(0, -2), joined]
       stacked = stack(orbits)
     }

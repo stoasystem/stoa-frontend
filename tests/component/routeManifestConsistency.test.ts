@@ -268,6 +268,8 @@ const PARAMETER_NAMES = [
   'userId',
   // A feature of the system health page (card 134): a fixed key such as `practice`, not a record id.
   'feature',
+  // A weekly report's week, by its Monday (`YYYY-MM-DD`), in the report email's link (#790).
+  'week',
 ]
 
 const allPatterns = [...pageRoutes.map((route) => route.path), ...legacyRedirects.map((redirect) => redirect.from)]

@@ -1,5 +1,5 @@
 /*
- * The route a chapter is (card 136): a column of stops on a phone, a climb
+ * The route a small star's practice sets are (card 136): a column of stops on a phone, a climb
  * from stop to stop towards the star on a wide screen.
  */
 .flight {
@@ -65,6 +65,12 @@
   bottom: calc((var(--constellation-gap) + var(--constellation-slot) / 2) * -1);
   width: var(--constellation-line);
   --flight-dash-angle: 180deg;
+  overflow: hidden;
+}
+
+.flight-leg-line {
+  position: absolute;
+  inset: 0;
 }
 
 .flight-card {
@@ -170,13 +176,16 @@
     top: calc(var(--constellation-slot) / 2 - var(--flight-rise) - var(--constellation-line) / 2);
     bottom: auto;
     height: calc(var(--flight-rise) + var(--constellation-line));
+    --flight-dash-angle: 90deg;
+  }
+
+  .flight[data-flight-layout='climb'] .flight-leg-line {
     clip-path: polygon(
       0 calc(100% - var(--constellation-line)),
       100% 0,
       100% var(--constellation-line),
       0 100%
     );
-    --flight-dash-angle: 90deg;
   }
 
   .flight[data-flight-layout='climb'] .flight-destination {
@@ -196,9 +205,8 @@
 }
 
 /*
- * The chapter page's blocks (the way back and the heading, Murmi's line and
- * the stars to learn first, the route) a section apart: 24 on a phone, 32 on
- * a wide screen. Inside a group it stays tight (8). Fixed tokens, nothing
+ * The page's blocks (the way back and the heading, Murmi's line, the route) a
+ * section apart: 24 on a phone, 32 on a wide screen. Inside a group it stays tight (8). Fixed tokens, nothing
  * from the viewport or the container's width, so no zoom or width closes them.
  */
 .chapter-page {
@@ -217,23 +225,4 @@
   min-width: 0;
   flex-direction: column;
   gap: var(--space-8);
-}
-
-.chapter-standing {
-  column-gap: var(--space-32);
-  row-gap: var(--chapter-section);
-}
-
-/* Which stars to learn first: one light capsule beside Murmi's line, wrapping on a phone. */
-.chapter-first-learn {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0 var(--space-12);
-  max-width: 100%;
-  padding: 0 var(--space-12) 0 var(--space-16);
-  border: var(--constellation-hairline) solid var(--constellation-card-edge);
-  border-radius: var(--r-control);
-  background: var(--sky-2);
-  box-shadow: var(--constellation-cast);
 }

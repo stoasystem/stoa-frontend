@@ -1,5 +1,7 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type SyntheticEvent } from 'react'
+import { createElement, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type SyntheticEvent } from 'react'
 import { useMediaQuery } from '@/hooks/layout/useMediaQuery'
+import { BeforeChange } from './BeforeChange'
+import { takeCopy } from './copy'
 import type { MotionRole } from './roles'
 import { createSurfaceEngine, type CloseReason, type EngineOptions, type Levels, type MotionTarget } from './surfaceEngine'
 import './motion.css'
@@ -14,9 +16,12 @@ export type MotionSurfaceOptions = {
    * What it opens from and goes back into. Gone, off screen or left out: a
    * fade and a small drift instead. `bottom`: out of its own bottom edge, for a
    * sheet that nothing on the page opens; its bottom has to stay put, and what
-   * is in it be cut off, when its height changes.
+   * is in it be cut off, when its height changes. `top`: down from
+   * its own top edge, and back up into it: for one that takes the place of what
+   * stood there. Nothing in it moves: its title is there from the first, and
+   * more and more shows under it.
    */
-  origin?: MotionTarget | 'bottom'
+  origin?: MotionTarget | 'bottom' | 'top'
   /**
    * A selector: the element in the surface that is the origin's twin, held
    * over the origin so the two read as one. What moves is its nearest
@@ -34,12 +39,25 @@ export type MotionSurfaceOptions = {
   backdrop?: MotionTarget | readonly MotionTarget[]
   /** The page behind it, for a role that steps it back. */
   behind?: MotionTarget
-  /** False for a surface with an entrance of its own in CSS: only the way out is this one's. */
+  /**
+   * False for one that is simply there when it opens: it was open from the
+   * start, or it has an entrance of its own in CSS, which is let run. Its way
+   * out is this one's all the same.
+   */
   entrance?: boolean
   /** Dragged down, it stops here first instead of closing: `fraction` of its height lower. The parent then lays it out so. */
   detent?: { fraction: number; onReach: () => void }
   /** A sheet that rests at two heights, dragged from one to the other and closed from the lower one. Not with `detent`. */
   levels?: Levels
+  /**
+   * Which of its places it is laid out in: over the page, over the whole
+   * window, beside the page. Laid out in another while it is open, it goes
+   * there from where it is seen (`places.ts` says what to mark in it); render
+   * the returned `beforePlace` beside it. Under reduced motion it is there.
+   */
+  place?: string
+  /** Its name, for the surface that takes its place when it goes with its page in the same moment: that one, given the same name, goes on from where this was. */
+  passes?: string
   /** Something else puts it in its place just before the first paint (a menu's popper): it is measured only then. */
   placedLate?: boolean
   /**
@@ -68,7 +86,7 @@ export type MotionSurfaceOptions = {
  * way home while `present` stays true.
  */
 export function useMotionSurface({ entrance = true, linger = false, placedLate = false, surface: given, ...options }: MotionSurfaceOptions) {
-  const { role, open, levels } = options
+  const { role, open, levels, place } = options
   const own = useRef<HTMLElement | null>(null)
   const surface = given ?? own
   const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)')
@@ -104,7 +122,11 @@ export function useMotionSurface({ entrance = true, linger = false, placedLate =
         }
       }
       if (before?.open && !other) return
-      const enter = () => engine.enter(!other)
+      const enter = () => {
+        if (!other && place !== undefined && engine.takesOver(place)) return
+        engine.stands(place ?? '')
+        engine.enter(!other)
+      }
       const element = typeof surface === 'function' ? surface() : surface.current
       // In a portal it is on the page a moment later, still before paint.
       if (placedLate && !document.hidden) {
@@ -126,7 +148,13 @@ export function useMotionSurface({ entrance = true, linger = false, placedLate =
       else if (held) engine.leave()
       else engine.reset()
     }
-  }, [open, role, engine, held, surface, linger, placedLate])
+  }, [open, role, engine, held, surface, linger, placedLate, place])
+  const placed = useRef(place)
+  useLayoutEffect(() => {
+    if (placed.current === place) return
+    placed.current = place
+    if (open && place !== undefined) engine.place(place)
+  }, [engine, open, place])
   useLayoutEffect(() => engine.level(), [engine, open, levels?.at, levels?.low, levels?.high])
   useLayoutEffect(() => {
     if (!present && linger !== 'copy') engine.reset()
@@ -152,6 +180,20 @@ export function useMotionSurface({ entrance = true, linger = false, placedLate =
     [engine],
   )
   const requestClose = useCallback(() => engine.requestClose(), [engine])
+  const seeOut = useCallback(() => {
+    const element = own.current ?? (typeof surface === 'function' ? surface() : surface.current)
+    const copy = element && takeCopy(element, [])
+    if (!copy?.place(document.body)) return
+    const settings: EngineOptions = { ...latest.current, open: false, surface: () => copy.surface, backdrop: undefined, behind: undefined, detent: undefined, levels: undefined, place: undefined, passes: undefined, linger: false }
+    const engine = createSurfaceEngine(() => settings, {
+      closing: () => {},
+      gone: () => {
+        engine.reset()
+        copy.remove()
+      },
+    })
+    engine.leave()
+  }, [surface])
   const { dragHandle, surfaceProps } = useMemo(() => {
     const hold = (event: SyntheticEvent) => {
       if (!engine.isClosing()) return
@@ -182,6 +224,17 @@ export function useMotionSurface({ entrance = true, linger = false, placedLate =
     /** On its way home: put the origin back under it, if opening took it away. */
     closing,
     requestClose,
+    /**
+     * For a surface that is a page of its own: called as that page is left, a
+     * still copy goes home over whatever comes. Nothing waits for it.
+     */
+    seeOut,
+    /** Rendered beside the surface, with `place`: it looks at it just before that changes. */
+    beforePlace: createElement(BeforeChange, {
+      take: () => {
+        if (open && place !== undefined && engine.standsIn !== place && latest.current.open) engine.beforePlace(place)
+      },
+    }),
     /** For the surface, in place of a `surface` of your own. */
     surfaceRef,
     /** Spread on what a finger may drag it by. */

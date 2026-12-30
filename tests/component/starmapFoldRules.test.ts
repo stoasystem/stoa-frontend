@@ -42,6 +42,15 @@ describe('a constellation’s band', () => {
     expect(foldConstellation('a', [star(12)], 9).band).toBe('fog')
   })
 
+  it('keeps the constellation holding the recommendation in view, whatever its year; a gap stays a gap (#908)', () => {
+    const recommendation = { source: 'system' }
+    expect(foldConstellation('a', [star(5), star(5, { recommendation })], 9).band).toBe('view')
+    expect(foldConstellation('a', [star(12, { recommendation })], 9).band).toBe('view')
+    expect(foldConstellation('a', [star(5, { recommendation, wrongAnswers: 1 })], 9).band).toBe('gap')
+    // On a lit star it says nothing.
+    expect(foldConstellation('a', [star(5, { recommendation, state: 'lit' })], 9).band).toBe('folded')
+  })
+
   it('leaves the map as it was without years (a backend before stoa-backend#760) or without the student’s year', () => {
     expect(foldConstellation('a', [star(null)], 9).band).toBe('view')
     expect(foldConstellation('a', [star(3)], null).band).toBe('view')
@@ -68,38 +77,24 @@ describe('the folded tree', () => {
     const folded = foldTree(tree, band, false)
     expect(folded.folded).toBe(2)
     expect(folded.nodes.map((node) => node.id)).toEqual(['kid', 'far'])
-    expect(folded.nodes.find((node) => node.id === 'kid')).toMatchObject({ from: FOUNDATIONS, y: 0 })
-    expect(folded.nodes.find((node) => node.id === 'far')).toMatchObject({ from: FOUNDATIONS, y: 0, band: 'fog' })
+    expect(folded.nodes.find((node) => node.id === 'kid')).toMatchObject({ from: FOUNDATIONS })
+    expect(folded.nodes.find((node) => node.id === 'far')).toMatchObject({ from: FOUNDATIONS, band: 'fog' })
   })
 
-  it('draws the whole tree as it was once opened', () => {
+  it('draws all of it in the order given once opened', () => {
     const open = foldTree(tree, band, true)
-    expect(open.nodes.map((node) => [node.id, node.y, node.from])).toEqual([
-      ['root', 0, null],
-      ['old', 1, 'root'],
-      ['kid', 2, 'old'],
-      ['far', 1, 'root'],
-    ])
+    expect(open.nodes.map((node) => [node.id, node.from])).toEqual(tree.map((node) => [node.id, node.parent]))
   })
 
-  it('gives each leaf a line of its own and a parent the middle of its children', () => {
-    const open = foldTree(tree, band, true)
-    const x = (id: string) => open.nodes.find((node) => node.id === id)!.x
-    expect(x('kid')).not.toBe(x('far'))
-    expect(x('old')).toBe(x('kid'))
-    expect(x('root')).toBe((x('old') + x('far')) / 2)
-  })
-
-  it('puts horizon chapters on a row past the furthest constellation, a column apart', () => {
-    const placed = foldTree(tree, () => 'view', false, [
+  it('puts the horizon chapters last, those with a constellation drawn', () => {
+    const placed = foldTree(tree, (id) => (id === 'missing' ? 'folded' : 'view'), false, [
       { id: 'horizon-a', zoneIds: ['far'] },
       { id: 'horizon-b', zoneIds: ['far', 'missing'] },
       { id: 'horizon-none', zoneIds: ['missing'] },
     ])
-    const horizons = placed.nodes.filter((node) => node.band === 'horizon')
-    expect(horizons.map((node) => [node.id, node.x, node.y])).toEqual([
-      ['horizon-a', 1, 3],
-      ['horizon-b', 2, 3],
+    expect(placed.nodes.slice(tree.length).map((node) => [node.id, node.band])).toEqual([
+      ['horizon-a', 'horizon'],
+      ['horizon-b', 'horizon'],
     ])
   })
 })

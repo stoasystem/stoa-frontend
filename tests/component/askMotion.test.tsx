@@ -7,7 +7,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, cleanup, fireEvent, render, within } from '@testing-library/react'
 import { I18nextProvider } from 'react-i18next'
-import { MemoryRouter } from 'react-router-dom'
+import { Link, MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AskHost } from '@/features/ask/AskHost'
 import { AskServerProvider } from '@/features/ask/server/askServer'
@@ -264,28 +264,19 @@ describe('closing Ask over the star map', () => {
     expect(document.querySelector<HTMLElement>('[data-ask-page]')!.style.transform).toBe('')
   })
 
-  it('on a desktop goes back into the docked composer as well', async () => {
-    width = 1280
-    layout.boxes['[data-composer-place]'] = [75, 732, 640, 46]
-    await open(hosts['the star map'])
-    // Risen as it always was: its way up is CSS.
-    expect(surface()).toHaveAttribute('data-ask-motion', 'rise')
-    expect(surface()!.style.clipPath).toBe('')
-    fireEvent.keyDown(document, { key: 'Escape' })
-    await pass(80)
-    expect(top()).toBeGreaterThan(50)
-    expect(docked()).not.toBeNull()
-    expect(close).not.toHaveBeenCalled()
-    await pass(400)
-    expect(surface()).toBeNull()
-    expect(field(docked()!)).toHaveFocus()
-  })
-
   it('from full screen on a phone, a drag down goes to 72% first', async () => {
     await open(hosts['the star map'])
     await pass(800)
+    const low = layout.boxes['[data-ask-surface]']
+    delete layout.boxes['[data-ask-surface]']
+    Object.assign(layout.boxes, { '[data-ask-surface][style*="height: 100%"]': [0, 0, 390, 844], '[data-ask-surface]': low })
     fireEvent.click(within(surface()!).getByLabelText('Full screen'))
-    layout.boxes['[data-ask-surface]'] = [0, 0, 390, 844]
+    // Taller from where it was, not all at once.
+    await pass(50)
+    expect(Number.parseFloat(surface()!.style.height)).toBeGreaterThan(608)
+    expect(Number.parseFloat(surface()!.style.height)).toBeLessThan(844)
+    await pass(800)
+    expect(surface()!.style.height).toBe('100%')
     const handle = surface()!.firstElementChild!
     fireEvent.pointerDown(handle, { pointerId: 1, clientY: 10 })
     fireEvent.pointerMove(handle, { pointerId: 1, clientY: 310 })
@@ -298,5 +289,161 @@ describe('closing Ask over the star map', () => {
     expect(surface()!.style.height).toBe('72%')
     expect(surface()!.style.clipPath).toBe('')
     expect(close).not.toHaveBeenCalled()
+  })
+})
+
+describe('Ask risen over the star map on a desktop', () => {
+  beforeEach(() => {
+    width = 1280
+    layout.boxes['[data-ask-surface="panel"]'] = [860, 0, 420, 800]
+    layout.boxes['[data-composer-place]'] = [75, 732, 640, 46]
+  })
+  const dim = () => Number(document.querySelector<HTMLElement>('[data-ask-backdrop]')!.style.opacity || 1)
+  const atRest = () => {
+    expect(surface()!.style.clipPath).toBe('')
+    expect(surface()!.style.opacity).toBe('')
+    expect(surface()!.querySelector<HTMLElement>('[data-ask-composer-area]')!.style.transform).toBe('')
+    expect(dim()).toBe(1)
+  }
+
+  it('opens out of the docked composer, the dim with it, what was typed and the cursor in it', async () => {
+    await open(hosts['the star map'])
+    expect(surface()).toHaveAttribute('data-ask-surface', 'rise')
+    expect(top()).toBeGreaterThan(600)
+    expect(dim()).toBe(0)
+    expect(field(surface()!)).toHaveValue('Why')
+    expect(field(surface()!)).toHaveFocus()
+    await pass(100)
+    expect(top()).toBeGreaterThan(50)
+    expect(top()).toBeLessThan(600)
+    await pass(800)
+    atRest()
+  })
+
+  it('goes back into it, and closed halfway up turns round there', async () => {
+    await open(hosts['the star map'])
+    await pass(100)
+    const at = top()
+    fireEvent.keyDown(document, { key: 'Escape' })
+    await pass(80)
+    expect(top()).toBeGreaterThan(at)
+    expect(docked()).not.toBeNull()
+    expect(close).not.toHaveBeenCalled()
+    await pass(400)
+    expect(close).toHaveBeenCalledTimes(1)
+    expect(surface()).toBeNull()
+    expect(field(docked()!)).toHaveFocus()
+    expect(field(docked()!)).toHaveValue('Why')
+  })
+
+  it('fades both ways under reduced motion', async () => {
+    reduced = true
+    await open(hosts['the star map'])
+    await pass(100)
+    expect(surface()!.style.clipPath).toBe('')
+    expect(Number(surface()!.style.opacity)).toBeGreaterThan(0.2)
+    expect(Number(surface()!.style.opacity)).toBeLessThan(0.8)
+    await pass(200)
+    atRest()
+    fireEvent.keyDown(document, { key: 'Escape' })
+    await pass(100)
+    expect(Number(surface()!.style.opacity)).toBeLessThan(0.8)
+    await pass(200)
+    expect(surface()).toBeNull()
+  })
+
+  it('is simply there at /ask, and goes home from there', async () => {
+    render(
+      <I18nextProvider i18n={i18n}>
+        <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+          <MemoryRouter initialEntries={['/ask']}>
+            <AskServerProvider value={server}><AskHost route={{ conversationId: null }}><p>Planet</p></AskHost></AskServerProvider>
+          </MemoryRouter>
+        </QueryClientProvider>
+      </I18nextProvider>,
+    )
+    atRest()
+    await pass(40)
+    atRest()
+    fireEvent.keyDown(document, { key: 'Escape' })
+    await pass(60)
+    expect(top()).toBeGreaterThan(20)
+  })
+
+  it('moved beside the map on its way up it is the panel at once, and goes there from where it was seen; raised again, back', async () => {
+    const { ['[data-ask-surface]']: any, ['[data-ask-surface="panel"]']: panel } = layout.boxes
+    delete layout.boxes['[data-ask-surface]']
+    delete layout.boxes['[data-ask-surface="panel"]']
+    Object.assign(layout.boxes, { '[data-ask-surface="panel"]': panel, '[data-ask-surface]': any })
+    const left = () => Number.parseFloat(surface()!.style.left)
+    await open(hosts['the star map'])
+    await pass(60)
+    const same = surface()
+    act(() => useAskStore.getState().moveBeside('u-1', null))
+    expect(surface()).toBe(same)
+    expect(surface()).toHaveAttribute('data-ask-surface', 'panel')
+    expect(left()).toBe(75)
+    await pass(80)
+    expect(left()).toBeGreaterThan(100)
+    expect(left()).toBeLessThan(860)
+    // Turned round: on from there.
+    const there = left()
+    act(() => useAskStore.getState().expand())
+    expect(surface()).toBe(same)
+    expect(left()).toBeCloseTo(there, 0)
+    act(() => useAskStore.getState().moveBeside('u-1', null))
+    await pass(1200)
+    expect(surface()!.style.position).toBe('')
+    expect(surface()!.style.width).toBe('420px')
+    expect(surface()!.style.clipPath).toBe('')
+    expect(surface()).not.toHaveAttribute('data-motion-moving')
+    act(() => useAskStore.getState().expand())
+    expect(left()).toBe(860)
+    await pass(1200)
+    expect(document.querySelector('[data-motion-copy]')).toBeNull()
+    atRest()
+    expect(field(surface()!)).toHaveValue('Why')
+  })
+})
+
+describe('/ask on a phone, a page of its own', () => {
+  const show = async (from: string) => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    render(
+      <I18nextProvider i18n={i18n}>
+        <QueryClientProvider client={client}>
+          <MemoryRouter initialEntries={[from]}>
+            <AskServerProvider value={server}>
+              <Routes>
+                <Route path="/" element={<Link to="/ask">Go</Link>} />
+                <Route path="/ask" element={<AskHost route={{ conversationId: null }}><p>Planet</p></AskHost>} />
+              </Routes>
+            </AskServerProvider>
+          </MemoryRouter>
+        </QueryClientProvider>
+      </I18nextProvider>,
+    )
+    await pass(10)
+  }
+
+  it('is simply there from an address', async () => {
+    await show('/ask')
+    expect(surface()).not.toBeNull()
+    expect(top()).toBe(0)
+    expect(surface()).not.toHaveAttribute('data-motion-moving')
+  })
+
+  it('comes up where a link in the app leads to it, and a copy goes down over the page that is there at once', async () => {
+    await show('/')
+    fireEvent.click(document.querySelector('a')!)
+    expect(surface()).toHaveAttribute('data-motion-moving')
+    await pass(900)
+    expect(surface()).not.toHaveAttribute('data-motion-moving')
+    fireEvent.click(within(surface()!).getByLabelText('Close'))
+    await pass(0)
+    expect(document.querySelector('[data-ask-surface]:not([data-motion-copy])')).toBeNull()
+    expect(document.querySelector('[data-ask-surface][data-motion-copy]')).not.toBeNull()
+    await pass(900)
+    expect(document.querySelector('[data-motion-copy]')).toBeNull()
   })
 })

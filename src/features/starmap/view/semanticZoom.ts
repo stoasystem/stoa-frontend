@@ -107,8 +107,14 @@ export const LEVELS = {
   wheelSwipe: { px: 120, quietMs: 260 },
   /** 滚轮放大时光标离最近的星座超过这么多 px，就朝那个星座放大。 */
   wheelSnap: { nearPx: 24 },
+  /** 倍率不超过取景处的这么多倍，就算整座看得全：拖动是换星座或归位，不是平移。 */
+  whole: 1.1,
+  /** 放大后拖动，那座星座至少留在离画面边这么远之内，CSS px。 */
+  keepPx: 48,
   /** 选中一颗星飞到的倍率：第 3 级，比门槛多留一点回差。 */
   star: 1.6,
+  /** 放大停下时有星被浮层或画布边遮住一部分，就把画面挪开至多 most px 让出来；按 step px 试，星外再留 pad px。 */
+  clear: { most: 160, step: 8, pad: 4 },
 } as const
 
 export type ZoomLevel = 1 | 2 | 3
@@ -139,9 +145,27 @@ export const CLUSTER_FRAME = {
     /** 顶部控件下的路径行，第 2 级再加星座页头。 */
     crumbPx: 36,
     headingPx: 80,
+    /** #873：量到页头下沿时，第一行的星在它下面这么远，星名写在星上方也不碰页头。 */
+    headPadPx: 44,
+    /** #873：路线占满页头与星座导航之间，行距最多拉到这么高，两行的路线才还读得出是一条。 */
+    rowPx: 240,
+    /**
+     * 页头与底部之间只剩 tight[0] px 时，上下只留 tightTop、tightBottom（名字改写在星的另一侧）；到 tight[1] px 留足 headPadPx 与 padBottom。
+     */
+    tight: [180, 280] as Ramp,
+    tightTop: 30,
+    tightBottom: 42,
+    /** 高不够时行距最多压到布局的这一份，不靠缩窄整座来省高：横向窄了名字更没处放。 */
+    leastRow: 0.7,
+    /** #787：Murmi 的引导气泡停靠时，离页头、星卡或输入框这么远。 */
+    guideGapPx: 10,
+    /** 画布比这矮：三行排不开，改成两行、每行最多四颗（`compactConstellationSky`）。 */
+    compactBelowPx: 640,
   },
   /** 星座最长边在屏上最多 basePx + perStarPx × 星数：两三颗星的小星座也读得出是星座，不是几个散点。 */
   span: { basePx: 260, perStarPx: 48 },
+  /** #873：舞台比这矮（手机横放）就用页头旁边那一块，四边各让出 pad。 */
+  aside: { belowPx: 440, padX: 48, padTop: 32, padBottom: 24 },
   /** 可用区域再挤也至少留这么宽、高。 */
   leastPx: 120,
 } as const

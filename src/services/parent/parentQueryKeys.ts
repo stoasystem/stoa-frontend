@@ -4,6 +4,7 @@ export const parentQueryKeys = {
   childSummary: (childId: string) => [...parentQueryKeys.children(), childId, 'summary'] as const,
   childHistory: (childId: string) => [...parentQueryKeys.children(), childId, 'history'] as const,
   childReport: (childId: string) => [...parentQueryKeys.children(), childId, 'report'] as const,
+  childReportWeek: (childId: string, week: string) => [...parentQueryKeys.childReport(childId), 'week', week] as const,
   childLearningProfile: (childId: string) => [...parentQueryKeys.children(), childId, 'learning-profile'] as const,
   childVoiceQuestions: (childId: string) => [...parentQueryKeys.children(), childId, 'voice-questions'] as const,
   subscription: () => [...parentQueryKeys.all, 'subscription'] as const,

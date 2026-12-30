@@ -20,7 +20,7 @@ export function MarketingHeader() {
   const signedIn = useAuthStore((state) => state.isAuthenticated && state.user !== null)
 
   return (
-    <header className="sticky top-0 z-30 border-b border-[hsl(var(--border)/0.9)] bg-[hsl(35_25%_91%/0.96)] shadow-[0_1px_0_hsl(42_35%_98%/0.65)] backdrop-blur">
+    <header className="sticky top-0 z-30 border-b border-separator bg-[color:var(--bar)] backdrop-blur-[var(--bar-blur)]">
       <div className="mx-auto flex min-h-16 max-w-6xl flex-wrap items-center justify-between gap-3 px-5 py-3 sm:px-6">
         <Link to="/" className="min-w-0 font-semibold">
           <AppLogo />
@@ -70,7 +70,7 @@ export function MarketingLayout({
   footerBottomStyle?: CSSProperties
 }) {
   return (
-    <div className={cn('premium-shell min-h-screen text-foreground', className)}>
+    <div className={cn('premium-shell min-h-dvh text-foreground', className)}>
       {hideHeader ? null : <MarketingHeader />}
       <main>{children}</main>
       <MarketingFooter

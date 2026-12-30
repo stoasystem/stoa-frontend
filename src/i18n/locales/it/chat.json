@@ -62,7 +62,7 @@
     "listSubtitle": "Le tue conversazioni",
     "composerLabel": "La tua domanda",
     "placeholder": "Messaggio…",
-    "dockedPlaceholder": "Chiedi qualsiasi cosa sul pianeta…",
+    "dockedPlaceholder": "Chiedi qualsiasi cosa sulla mappa stellare…",
     "dockedPlaceholderPhone": "Chiedi quello che vuoi…",
     "pausedPlaceholder": "Le domande sono in pausa",
     "grabber": "Trascina in basso per chiudere",
@@ -124,9 +124,20 @@
       "stop": "Smetti di aspettare",
       "starting": "Avvio della conversazione…",
       "startFailed": "Non è stato possibile avviare la conversazione. Riprova.",
-      "answerFailed": "Al momento non è stato possibile preparare la spiegazione. Riprova o chiedi a un docente.",
-      "dailyLimit": "Hai usato tutti i tuoi messaggi di oggi. Torna domani, oppure chiedi a un docente se hai bisogno di aiuto adesso.",
-      "weeklyAllowance": "La tua quota di IA per questa settimana è esaurita. Torna lunedì prossimo (ora di Zurigo). Chiedi a un docente se hai bisogno di aiuto adesso."
+      "answerFailed": "Al momento non è stato possibile preparare la spiegazione. Riprova o chiedi a un insegnante.",
+      "dailyLimit": "Hai usato tutti i tuoi messaggi di oggi. Torna domani, oppure chiedi a un insegnante se hai bisogno di aiuto adesso.",
+      "weeklyAllowance": "La tua quota di IA per questa settimana è esaurita. Torna lunedì prossimo (ora di Zurigo). Chiedi a un insegnante se hai bisogno di aiuto adesso.",
+      "unreadablePlaceholder": "Ricarica la conversazione per continuare a fare domande"
+    },
+    "junior": {
+      "step": "Passaggio {{n}} di {{total}}",
+      "gotIt": "Ho capito!",
+      "again": "Spiega ancora",
+      "backToStep": "Torna al passaggio {{n}}",
+      "showMistake": "Dove si sbaglia spesso",
+      "nextMistake": "Un altro errore",
+      "more": "Puoi anche mandarmi una foto.",
+      "moreVoice": "Puoi anche mandarmi una foto o parlarmi."
     },
     "answer": {
       "steps": "Passaggi",
@@ -208,7 +219,7 @@
         "status": "Richiesta",
         "body": "Le risposte di un insegnante appaiono in questa conversazione."
       },
-      "usagePeriodPaused": "Il tuo periodo di utilizzo è terminato, quindi per ora non puoi chiedere a un docente.",
+      "usagePeriodPaused": "Il tuo periodo di utilizzo è terminato, quindi per ora non puoi chiedere a un insegnante.",
       "mode": {
         "choose": "Come deve aiutarti l’insegnante?",
         "text": "Risposta scritta",
@@ -241,7 +252,10 @@
           "continue": "Continua",
           "withoutMic": "Entra senza microfono",
           "cancel": "Non ora"
-        }
+        },
+        "offline": "La tua richiesta resta aperta. Appena un insegnante torna e la accetta, puoi entrare da qui nella classe online.",
+        "assignedTitle": "La tua richiesta è stata inviata a {{name}}",
+        "assigned": "Appena {{name}} la accetta, puoi entrare da qui nella classe online."
       },
       "remainingByMode": {
         "line": "Questa settimana: {{list}}",
@@ -250,6 +264,7 @@
         "upgrade": "{{mode}}: con l’opzione Classe online",
         "left_many": "{{mode}}: ancora {{count}}"
       },
+      "offlineTitle": "Al momento nessun insegnante è online",
       "waitingNote": "Ti avvisiamo appena un insegnante prende la tua richiesta – nel frattempo puoi continuare a lavorare."
     },
     "practice": {
@@ -318,10 +333,12 @@
       "failed": "La foto non è arrivata. Crea un nuovo codice e riprova.",
       "expired": "Questo codice è scaduto. Creane uno nuovo.",
       "newCode": "Nuovo codice",
-      "tryAgain": "Riprova"
+      "tryAgain": "Riprova",
+      "noRoom": "Non c’è più posto per questa foto: una domanda prende al massimo {{count}} file. Togline uno qui sotto, poi aggiungi la foto.",
+      "lost": "Al momento non si riesce a controllare se il tuo telefono ha inviato la foto. Controlla la connessione a internet, poi riprova."
     },
     "teacherImages": {
-      "label": "Immagini del docente",
+      "label": "Immagini dell’insegnante",
       "alt": "Immagine di {{teacher}}: {{name}}",
       "open": "Ingrandisci immagine: {{name}}",
       "loading": "Caricamento immagine…",
@@ -395,6 +412,52 @@
       "replies": "Risposte",
       "readOnly": "La conversazione dello studente con l’assistente, in sola lettura.",
       "empty": "Ancora nessun messaggio."
+    },
+    "demo": {
+      "title": "Classe dimostrativa",
+      "badge": "Demo · nessun insegnante collegato",
+      "notice": "Una classe per esercitarsi: nessun insegnante è collegato, non consuma nulla della tua quota, il microfono non viene usato e niente di ciò che disegni o scrivi lascia questo dispositivo.",
+      "leave": "Esci dalla demo",
+      "tabs": "Lavagna o chat",
+      "teacherName": "Insegnante demo",
+      "chat": {
+        "title": "Chat con l’insegnante demo",
+        "tab": "Messaggi",
+        "log": "Conversazione",
+        "you": "Tu",
+        "inputLabel": "Messaggio all’insegnante demo",
+        "placeholder": "Scrivi un messaggio…",
+        "send": "Invia",
+        "typing": "{{name}} sta scrivendo…"
+      },
+      "teacher": {
+        "greeting": "Ciao! Sono l’insegnante demo. Oggi: perché sin 30° vale esattamente 1/2? Scrivimi cosa ne pensi, oppure disegna sulla lavagna.",
+        "triangle": "Buon inizio! Disegna sulla lavagna un triangolo rettangolo con un angolo di 30°. Confronta il lato opposto all’angolo di 30° con il lato più lungo. Cosa noti?",
+        "half": "Unisci due di questi triangoli e ottieni un triangolo equilatero. Il lato opposto è quindi la metà del lato più lungo: sin 30° = 1/2. Ora tocca a te: quanto fa 10 · sin 30°?",
+        "right": "Esatto, 5! 10 · 1/2 = 5. Ottimo lavoro.",
+        "notQuite": "Non proprio: 10 · 1/2 = 5. Prova a segnare la metà sul tuo triangolo.",
+        "onlyDemo": "Sono solo una demo e conosco solo queste poche frasi. In una vera classe ti risponde un insegnante, e puoi anche parlarci."
+      },
+      "board": {
+        "tools": "Strumenti della lavagna",
+        "pen": "Penna",
+        "eraser": "Gomma",
+        "colors": "Colore della penna",
+        "color": {
+          "ink": "Nero",
+          "blue": "Blu",
+          "red": "Rosso",
+          "green": "Verde"
+        },
+        "photo": "Metti una foto sulla lavagna",
+        "photoAlt": "La tua foto sulla lavagna",
+        "photoPlaced": "La tua foto è sulla lavagna. Puoi disegnarci sopra.",
+        "undo": "Annulla",
+        "clear": "Cancella la lavagna",
+        "cleared": "La lavagna è vuota.",
+        "canvas": "Lavagna: disegna con il mouse, con un dito o con una penna",
+        "empty": "Disegna qui, oppure metti sulla lavagna la foto di un esercizio."
+      }
     }
   },
   "ask136": {

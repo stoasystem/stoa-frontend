@@ -11,32 +11,29 @@
  * frame from an input on the map until the star has stopped moving, then
  * waits for the next one (#330 M4). It arrives once the star is on screen and
  * the camera has come to rest there -- never mid-flight, where it would chase
- * its star across the sky -- and goes with a short fade when waved away; with
- * reduced motion it fades in and out, nothing moves. Narrower than
- * `DOCK_BELOW_PX` it does not fit beside its star and docks across the map.
+ * its star across the sky. How it comes, goes and changes sides is
+ * `src/motion`'s, as the guide's bubble (role `companion`): out of its star, or
+ * what the caller says it is about (`from`), and back into it when waved away;
+ * under a moving map one to one with its star; quickly off where it is while
+ * the star is out of sight. Narrower than `DOCK_BELOW_PX` it does not fit
+ * beside its star and docks across the map.
  *
  * Waved away by its own "later" (the caller's, through `leave`), by Escape
  * wherever focus is on the map, and -- where the caller asks -- by a ✕ and by
  * a tap on the map that is not a drag.
  */
 import { X } from 'lucide-react'
-import { useEffect, useId, useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { Murmi } from '@/components/brand/Murmi'
 import { cn } from '@/lib/utils'
-import type { JumpState } from '@/features/chapter/jump'
 import { animationFrameScheduler, type FrameScheduler, type StarOnScreen } from '@/features/starmap/engine/starMapEngine'
 import { placeBesideStar, type LabelSide, type Rect } from '@/features/starmap/lighting/labelPlace'
-import { usePrefersReducedMotion } from '@/features/starmap/motion/usePrefersReducedMotion'
+import { settledBox, useTravellingSurface, type Spot } from '@/motion'
 
 /** Frames the star must stay put before the bubble stops following it. */
 const STILL_FRAMES = 12
 /** Frames the star must stay put before the bubble first arrives: the camera has landed. */
 const SETTLE_FRAMES = 4
-/** The fade out when waved away, ms (`starmap.css`; reduced motion: `--motion-reduced`). */
-export const BUBBLE_EXIT_MS = 160
-/** The same, with reduced motion: `--motion-reduced`. */
-export const REDUCED_EXIT_MS = 200
 /** Narrower than this, the bubble does not fit beside its star: it docks across the map instead. */
 export const DOCK_BELOW_PX = 560
 /** The gutter a docked bubble keeps from the map's edges and its controls, CSS px. */
@@ -203,21 +200,26 @@ function controlsOver(root: HTMLElement, own: HTMLElement, skip: string | null =
   for (const control of controls) {
     if (control === own || own.contains(control) || control.contains(own)) continue
     if (skip && control.matches(skip)) continue
-    const box = control.getBoundingClientRect()
-    if (box.width === 0 || box.height === 0) continue
+    // What only fades any more is in nobody's way (null).
+    const box = settledBox(control)
+    if (!box || box.width === 0 || box.height === 0) continue
     rects.push({ x0: box.left - origin.left, y0: box.top - origin.top, x1: box.right - origin.left, y1: box.bottom - origin.top })
   }
   return rects
 }
 
+/** The star itself, as the bubble comes out of it: its glyph, at least as large as can be seen. */
+function starSpot({ x, y, size }: StarOnScreen): Spot {
+  const across = Math.max(size, 12)
+  return { left: x - across / 2, top: y - across / 2, width: across, height: across, radius: across / 2 }
+}
+
 /** What the bubble hands its ways on. */
 export type MurmiBubbleWays = {
-  /** Wave Murmi away: a short fade, then `onDismiss`. */
+  /** Wave Murmi away: back into the star, then `onDismiss`. */
   leave: () => void
   /** Docked across the map (a phone): ways on stack. */
   docked: boolean
-  /** A link's click that goes to `to` by the jump from where `unitId` is drawn (#50 point 5), as the star's card does. */
-  jumpFrom: (unitId: string, to: string) => (event: MouseEvent<HTMLAnchorElement>) => void
 }
 
 export type MurmiBubbleProps = {
@@ -254,6 +256,8 @@ export type MurmiBubbleProps = {
    * `width`, the bubble is that wide.
    */
   place?: (spot: StarOnScreen, size: { width: number; height: number }, layer: { width: number; height: number }, docked: boolean) => { x: number; y: number; side: string; width?: number }
+  /** What it comes out of and goes back into, where that is not its star: a control of the map's. */
+  from?: () => Element | null
   /** Calls `listener` when the map comes to rest; returns the way to stop. */
   watch?: (listener: () => void) => () => void
   onDismiss: () => void
@@ -276,19 +280,32 @@ export function MurmiBubble({
   widthClass = 'w-[min(320px,calc(100%-32px))]',
   locate,
   place,
+  from,
   watch,
   onDismiss,
   scheduler = animationFrameScheduler,
 }: MurmiBubbleProps) {
-  const navigate = useNavigate()
   const titleId = useId()
   const rootRef = useRef<HTMLDivElement>(null)
-  const boxRef = useRef<HTMLElement>(null)
+  const boxRef = useRef<HTMLElement | null>(null)
+  const { surfaceRef, traveller } = useTravellingSurface({ role: 'companion', linger: 'copy' })
+  const attach = useCallback(
+    (element: HTMLElement | null) => {
+      boxRef.current = element
+      surfaceRef(element)
+    },
+    [surfaceRef],
+  )
   const [placed, setPlaced] = useState(false)
   const [leaving, setLeaving] = useState(false)
   const [docked, setDocked] = useState(false)
   const [facing, setFacing] = useState<'left' | 'right'>('right')
-  const reducedMotion = usePrefersReducedMotion()
+  const latest = useRef({ locate, from, onDismiss })
+  useLayoutEffect(() => {
+    latest.current = { locate, from, onDismiss }
+  })
+  /** On its way back into its star: nothing places it any more. */
+  const going = useRef(false)
   // The stars to keep clear, by value: a new array of the same stars does not restart the following.
   const avoidKey = (avoid ?? []).join('\n')
 
@@ -302,6 +319,7 @@ export function MurmiBubble({
     let last: StarOnScreen | null = null
     let side: LabelSide | undefined
     let arrived = false
+    let came = false
 
     const frame = () => {
       handle = null
@@ -310,12 +328,17 @@ export function MurmiBubble({
       const height = root.clientHeight
       const inside = spot !== null && spot.x >= 0 && spot.x <= width && spot.y >= 0 && spot.y <= height
       still = last && spot && last.x === spot.x && last.y === spot.y ? still + 1 : 0
+      const by = last && spot ? { x: spot.x - last.x, y: spot.y - last.y, size: spot.size - last.size } : { x: 0, y: 0, size: 0 }
       last = spot
+      const isDocked = width < DOCK_BELOW_PX
+      // Before it is seen: its ways stack, and its height is another.
+      setDocked(isDocked)
       // The first time, only once the camera has landed: the bubble does not chase a flight.
       arrived ||= inside && still >= SETTLE_FRAMES
-      box.style.visibility = inside && arrived ? 'visible' : 'hidden'
-      if (spot && inside && arrived) {
-        const isDocked = width < DOCK_BELOW_PX
+      if (!inside || going.current) {
+        traveller.shift(by.x, by.y)
+        if (!going.current) traveller.vanish()
+      } else if (spot && arrived) {
         // 卡 138 补：贴边时不躲转盘的标题：标题跟着贴在上边的气泡往下让（setCarouselBubble），两边互相躲会来回推。
         const controls = controlsOver(root, box, isDocked ? '[data-carousel-title]' : null)
         // Other stars on screen, glyph and name; the first named is kept clear before the rest.
@@ -329,24 +352,32 @@ export function MurmiBubble({
           .map((other) => (other === unitId ? undefined : locate(other)?.name))
           .filter((name): name is Rect => name !== undefined && name.x1 >= 0 && name.x0 <= width && name.y1 >= 0 && name.y0 <= height)
         const others = [...rest.filter((other): other is Rect => other !== null), ...names]
-        setDocked(isDocked)
+        const wide = box.style.width
         if (!isDocked) box.style.width = ''
-        const size = { width: box.offsetWidth, height: box.offsetHeight }
-        let at: { x: number; y: number; side: string; width?: number }
-        if (place) {
-          at = place(spot, size, { width, height }, isDocked)
-          if (at.width !== undefined) box.style.width = `${at.width}px`
-        } else if (isDocked) {
-          // Its height follows its width, so the next frame settles what this one measures.
-          const dock = dockedPlace(spot, size, { width, height }, controls, strict, others)
-          box.style.width = `${dock.width}px`
-          at = dock
-        } else {
+        const stand = (): { x: number; y: number; side: string; width?: number } => {
+          const size = { width: box.offsetWidth, height: box.offsetHeight }
+          if (place) return place(spot, size, { width, height }, isDocked)
+          if (isDocked) return dockedPlace(spot, size, { width, height }, controls, strict, others)
           const beside = placeAvoiding(spot, size, { width, height }, controls, strict, others, side)
           side = beside.side
-          at = beside
+          return beside
         }
-        box.style.transform = `translate(${at.x}px, ${at.y}px)`
+        let at = stand()
+        if (at.width !== undefined && box.style.width !== `${at.width}px`) {
+          // Its height follows its width.
+          box.style.width = `${at.width}px`
+          at = stand()
+          box.style.width = `${at.width}px`
+        }
+        if (box.style.width !== wide) traveller.refresh()
+        const spotNow = { left: at.x, top: at.y }
+        // Standing over something, it is its lower edge that stays.
+        const up = at.side.startsWith('above') || at.side === 'docked-bottom'
+        if (!traveller.place) traveller.to(spotNow, came ? { back: true, up } : { origin: latest.current.from?.() ?? starSpot(spot), up })
+        // With its star, one to one; round to its other side, or across to the other dock, it goes.
+        else if (box.dataset.side === at.side) traveller.follow(spotNow, { by: Math.hypot(by.x, by.y) + Math.abs(by.size) / 2, up })
+        else traveller.to(spotNow, { up })
+        came = true
         box.dataset.side = at.side
         setFacing(murmiFacing(spot.x, at.x))
         setPlaced(true)
@@ -370,40 +401,27 @@ export function MurmiBubble({
       window.removeEventListener('resize', follow)
       unwatch?.()
     }
-  }, [unitId, avoidKey, locate, place, watch, scheduler])
+  }, [unitId, avoidKey, locate, place, watch, scheduler, traveller])
 
-  // Into a chapter by the jump, from where a star is drawn (#50 point 5), as the star's card does.
-  const jumpFrom = (from: string, to: string) => (event: MouseEvent<HTMLAnchorElement>) => {
-    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-    const spot = locate(from)
-    const rect = rootRef.current?.getBoundingClientRect()
-    if (!spot || !rect) return
-    event.preventDefault()
-    const state: JumpState = { jump: { x: rect.left + spot.x, y: rect.top + spot.y } }
-    navigate(to, { state })
-  }
-
-  // Waved away: a short fade, then gone.
-  const dismissRef = useRef(onDismiss)
-  useEffect(() => {
-    dismissRef.current = onDismiss
-  }, [onDismiss])
-  useEffect(() => {
-    if (!leaving) return
-    const timer = window.setTimeout(() => {
+  // Waved away: back into its star, then gone.
+  useLayoutEffect(() => {
+    if (!leaving || going.current) return
+    going.current = true
+    const { locate, from } = latest.current
+    const spot = locate(unitId)
+    traveller.home((spot && from?.()) ?? (spot && starSpot(spot)), () => {
       // Focus was on the bubble, or nowhere: hand it to the star the bubble pointed at, or the map.
       const root = rootRef.current
       const active = document.activeElement
       const lost = !active || active === document.body || (root !== null && root.contains(active))
       if (lost && root) {
         const stage = root.parentElement
-        const link = [...(stage?.querySelectorAll<HTMLElement>('[data-unit]') ?? [])].find((candidate) => candidate.dataset.unit === unitId)
+        const link = [...(stage?.querySelectorAll<HTMLElement>('[data-unit]:not([data-motion-copy] *, [data-motion-swap="out"] *)') ?? [])].find((candidate) => candidate.dataset.unit === unitId)
         ;(link ?? stage)?.focus({ preventScroll: true })
       }
-      dismissRef.current()
-    }, reducedMotion ? REDUCED_EXIT_MS : BUBBLE_EXIT_MS)
-    return () => window.clearTimeout(timer)
-  }, [leaving, reducedMotion, unitId])
+      latest.current.onDismiss()
+    })
+  }, [leaving, traveller, unitId])
   const leave = () => setLeaving(true)
 
   // Escape sends Murmi away wherever focus is on the map -- the bubble does not take focus -- and
@@ -454,15 +472,17 @@ export function MurmiBubble({
         {placed && !leaving ? (announce ?? title) : ''}
       </p>
       <aside
-        ref={boxRef}
-        data-starmap-overlay
+        ref={attach}
+        // On its way out it is no control of the map's any more: nobody makes room for it.
+        data-starmap-overlay={leaving ? undefined : ''}
         aria-labelledby={titleId}
         className={cn('absolute left-0 top-0', widthClass, leaving ? 'pointer-events-none' : 'pointer-events-auto')}
-        style={{ visibility: 'hidden' }}
       >
+        {/* Card 136: Murmi and one line, a flat bubble with a hard cast; no glass. */}
+        <div data-motion-plate="top" className="starmap-flat-bubble" />
+        <div data-motion-plate="end" className="starmap-flat-bubble" />
         <div
-          // Card 136: Murmi and one line, a flat bubble with a hard cast; no glass.
-          className="starmap-first-landing starmap-flat-bubble space-y-2 px-4 py-3 text-on-sky"
+          className="relative space-y-2 border border-transparent px-4 py-3 text-on-sky"
           data-shown={placed || undefined}
           data-leaving={leaving || undefined}
         >
@@ -491,7 +511,7 @@ export function MurmiBubble({
             data-bubble-ways={stackDocked && docked ? 'stacked' : 'row'}
             className={cn('flex gap-2 pt-0.5', stackDocked && docked ? 'flex-col items-stretch' : 'flex-wrap items-center')}
           >
-            {ways({ leave, docked, jumpFrom })}
+            {ways({ leave, docked })}
           </div>
         </div>
       </aside>

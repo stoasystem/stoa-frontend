@@ -15,6 +15,8 @@
  * (user, 2026-10-13, #122).
  */
 export const BUTTON_SIZES = {
+  /** The primary tier's one thing to do (#902): Murmi's button, a 56 target. */
+  huge: { height: 56, fontSize: 20, paddingX: 32, radius: 18 },
   /** Phone primary, practice. */
   large: { height: 50, fontSize: 17, paddingX: 24, radius: 12 },
   /** The default. */
@@ -243,6 +245,11 @@ export const PROGRESS = { height: 4, radius: 4 } as const
 /** Composer: docked 46 (radius 22-24), full ~150 (radius 18). */
 export const COMPOSER = {
   docked: { height: 46, radius: 23, textarea: 32, attach: 32, attachGlyph: 20, send: 32, sendGlyph: 18 },
+  /**
+   * The primary tier's three ways to ask (#902): 60 buttons, 8 inside a 78 tray
+   * with its border; `back` is the way back to them beside the open field.
+   */
+  choices: { height: 78, radius: 24, padding: 8, gap: 8, button: 60, glyph: 24, back: 56 },
   full: { minHeight: 150, radius: 18, textarea: 78, footer: 32, attach: 32, attachGlyph: 20, send: 32, sendGlyph: 18 },
 } as const
 

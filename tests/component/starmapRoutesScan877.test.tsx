@@ -2,7 +2,7 @@
  * The whole demo sky, drawn as the page draws it: every subject, every school
  * year, a wide stage and a phone's, every constellation picked. No line crosses a
  * planet or a name it does not join (stoa-frontend#877), and every prerequisite is
- * on a lower orbit but for the two exceptions of ADR 0008 (stoa-frontend#870).
+ * on a lower orbit (stoa-frontend#870).
  */
 import { cleanup, fireEvent, render } from '@testing-library/react'
 import { I18nextProvider } from 'react-i18next'
@@ -10,8 +10,9 @@ import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { DEMO_HORIZON_CHAPTERS, withDemoYears } from '@/dev/demo/mapYears'
 import { demoKnowledgeMap } from '@/dev/preview/lighting'
 import { ConstellationTree, TREE } from '@/features/starmap/components/ConstellationTree'
-import { regionById } from '@/features/starmap/constellation/regions'
-import { allBefore } from '@/features/starmap/fold/dependencies'
+import { inRegion, regionById, regionsOf } from '@/features/starmap/constellation/regions'
+import { allBefore } from '@/features/starmap/routes/routeOrder'
+import { foldConstellation } from '@/features/starmap/fold/constellationFold'
 import { FOUNDATIONS } from '@/features/starmap/fold/foldTree'
 import { MapExtrasValue } from '@/features/starmap/fold/mapExtras'
 import { ORBIT } from '@/features/starmap/fold/orbitLayout'
@@ -31,12 +32,24 @@ const STAGES = { wide: { width: 1440, height: 582 }, phone: { width: 375, height
 type Size = keyof typeof STAGES
 type Drawn = { id: string; band: string; x: number; y: number; r: number; name: { left: number; right: number; top: number; bottom: number } }
 
-function draw(subjectId: string, year: number, size: Size, { lighthouses = [] as string[], height = STAGES[size].height as number, language = 'en' as Lang } = {}) {
+/** The subject's sky for a student of `year`; `recommended`: its recommendation moved to that constellation's first star. */
+function skyOf(subjectId: string, year: number, { language = 'en' as Lang, recommended = null as string | null } = {}) {
   const map = projectStarMap(withDemoYears(demoKnowledgeMap(1000), year), { subjectId, language })
+  if (!recommended) return map
+  const region = regionById(recommended)!
+  const first = map.stars.find((star) => inRegion(star, region))!.unitId
+  return {
+    ...map,
+    stars: map.stars.map((star) => ({ ...star, ...(star.unitId === first ? { state: 'ready' as const, recommendation: { source: 'system' as const } } : { recommendation: null }) })),
+  }
+}
+
+function draw(subjectId: string, year: number, size: Size, { lighthouses = [] as string[], height = STAGES[size].height as number, language = 'en' as Lang, recommended = null as string | null, aside = 0 } = {}) {
+  const map = skyOf(subjectId, year, { language, recommended })
   const { container } = render(
     <I18nextProvider i18n={i18n}>
       <MapExtrasValue value={{ studentYear: year, lighthouses, horizonChapters: DEMO_HORIZON_CHAPTERS, provided: false }}>
-        <ConstellationTree map={map} subjectId={subjectId} subjectName={subjectId} homeId={null} wide={size === 'wide'} width={STAGES[size].width} top={0} bottom={height} reducedMotion onOpen={vi.fn()} onAcross={vi.fn()} />
+        <ConstellationTree map={map} subjectId={subjectId} subjectName={subjectId} wide={size === 'wide'} width={STAGES[size].width} top={0} bottom={height} aside={aside} reducedMotion onOpen={vi.fn()} onAcross={vi.fn()} />
       </MapExtrasValue>
     </I18nextProvider>,
   )
@@ -110,18 +123,23 @@ const needsOf = (id: string): readonly string[] => {
 }
 
 describe('the lines of the star map, over the whole demo sky (#877)', () => {
-  it.each(SUBJECTS.flatMap((subjectId) => (['wide', 'phone'] as const).map((size) => [subjectId, size] as const)))(
-    '%s, %s: none crosses a planet or a name it does not join',
+  // A few school years at a time: mathematics draws over a hundred trees' worth of picks.
+  const YEAR_PARTS = [YEARS.slice(0, 5), YEARS.slice(5, 9), YEARS.slice(9)]
+  const seenIn = new Map<string, Set<string>>()
+  it.each(SUBJECTS.flatMap((subjectId) => (['wide', 'phone'] as const).flatMap((size) => YEAR_PARTS.map((years) => [subjectId, size, years] as const))))(
+    '%s, %s, years %j: none crosses a planet or a name it does not join',
     { timeout: 120_000 },
-    (subjectId, size) => {
-      const seen = new Set<string>()
+    (subjectId, size, years) => {
+      const seen = seenIn.get(`${subjectId} ${size}`) ?? new Set<string>()
+      seenIn.set(`${subjectId} ${size}`, seen)
+      const already = seen.size
       let count = 0
       const bad: string[] = []
       const take = (found: { count: number; bad: string[] }) => {
         count += found.count
         bad.push(...found.bad)
       }
-      for (const year of YEARS) {
+      for (const year of years) {
         const container = draw(subjectId, year, size)
         const nodes = drawnIn(container)
         // Many years draw the same tree.
@@ -129,12 +147,13 @@ describe('the lines of the star map, over the whole demo sky (#877)', () => {
         if (!seen.has(key)) {
           seen.add(key)
           take(look(container, nodes, `year ${year}`))
-          const ids = nodes.filter((node) => node.id !== FOUNDATIONS).map((node) => node.id)
-          for (const id of ids) {
+          for (const { id } of nodes) {
+            if (id === FOUNDATIONS) continue
             fireEvent.click(container.querySelector(`[data-tree-node="${id}"]`)!)
             take(look(container, nodes, `year ${year}, ${id} picked`))
             fireEvent.keyDown(window, { key: 'Escape' })
           }
+          const ids = nodes.filter((node) => node.id !== FOUNDATIONS).map((node) => node.id)
           cleanup()
           // And two lighthouses at a time, from across the tree.
           const half = Math.ceil(ids.length / 2)
@@ -148,7 +167,8 @@ describe('the lines of the star map, over the whole demo sky (#877)', () => {
         cleanup()
       }
       expect(bad).toEqual([])
-      expect(count).toBeGreaterThan(subjectId === 'math' ? 500 : 20)
+      // Nothing new to look at where every one of these years draws a tree seen before.
+      if (seen.size > already) expect(count).toBeGreaterThan(subjectId === 'math' ? 100 : 10)
     },
   )
 
@@ -156,13 +176,27 @@ describe('the lines of the star map, over the whole demo sky (#877)', () => {
     await i18n.changeLanguage('de')
     try {
       const container = draw('math', 9, 'phone', { lighthouses: ['math-trig-functions', 'math-vectors'], language: 'de' })
-      const { count, bad } = look(container, drawnIn(container), 'de')
-      expect(bad).toEqual([])
-      expect(count).toBeGreaterThan(3)
+      const seen = look(container, drawnIn(container), 'de')
+      expect(seen.bad).toEqual([])
+      expect(seen.count).toBeGreaterThan(2)
     } finally {
       cleanup()
       await i18n.changeLanguage('en')
     }
+  })
+
+  it.each(SUBJECTS)('%s on a phone whose view toggle stands beside the zoom pair, taking 56 px of the tree', { timeout: 120_000 }, (subjectId) => {
+    const container = draw(subjectId, 1, 'phone', { aside: 56 })
+    const nodes = drawnIn(container)
+    const bad: string[] = []
+    for (const { id } of nodes) {
+      if (id === FOUNDATIONS) continue
+      fireEvent.click(container.querySelector(`[data-tree-node="${id}"]`)!)
+      bad.push(...look(container, nodes, `${id} picked`).bad)
+      fireEvent.keyDown(window, { key: 'Escape' })
+    }
+    cleanup()
+    expect(bad).toEqual([])
   })
 
   it('would be seen crossing one', () => {
@@ -173,24 +207,30 @@ describe('the lines of the star map, over the whole demo sky (#877)', () => {
   })
 })
 
+/** Checks that every prerequisite drawn stands lower, but where two need each other; how many there are. */
+function lowerFirst(all: readonly Drawn[], when: string): number {
+  const nodes = new Map(all.map((node) => [node.id, node]))
+  let checked = 0
+  for (const node of nodes.values()) {
+    for (const need of new Set(needsOf(node.id))) {
+      const below = nodes.get(need)
+      if (!below) continue
+      if (allBefore(need, needsOf).has(node.id)) continue
+      checked += 1
+      expect(below.y, `${when}: ${need} under ${node.id}`).toBeGreaterThan(node.y)
+    }
+  }
+  return checked
+}
+
 describe('what comes before stands lower (#870)', () => {
-  it.each(SUBJECTS)('%s, every year, wide and phone: but for a side prerequisite in the fog, and two that need each other', (subjectId) => {
+  it.each(SUBJECTS)('%s, every year, wide and phone: also one in the fog', { timeout: 60_000 }, (subjectId) => {
     let checked = 0
     for (const size of ['wide', 'phone'] as const) {
       for (const height of [STAGES[size].height, 1000]) {
         for (const year of YEARS) {
-          const nodes = new Map(drawnIn(draw(subjectId, year, size, { height })).map((node) => [node.id, node]))
-          for (const node of nodes.values()) {
-            for (const need of new Set(needsOf(node.id))) {
-              const below = nodes.get(need)
-              if (!below) continue
-              const hangs = regionById(node.id)?.parent === need
-              if (!hangs && below.band === 'fog' && !['fog', 'horizon'].includes(node.band)) continue
-              if (!hangs && allBefore(need, needsOf).has(node.id)) continue
-              checked += 1
-              expect(below.y, `year ${year}, ${size} ${height}: ${need} under ${node.id}`).toBeGreaterThan(node.y)
-            }
-          }
+          const container = draw(subjectId, year, size, { height })
+          checked += lowerFirst(drawnIn(container), `year ${year}, ${size} ${height}`)
           cleanup()
         }
       }
@@ -198,28 +238,47 @@ describe('what comes before stands lower (#870)', () => {
     expect(checked).toBeGreaterThan(20)
   })
 
-  it('says so where one does stand above: dash and dot, and named at the edge when it is out of the picture', () => {
+  it('a prerequisite in the fog too: the order of the course, not the school year, says how high (#859)', () => {
     // Waves & light (year 10) also needs Throws & orbits (year 12), which is in a year-9 student's fog.
     const [waves, throws] = ['physics-waves-sound-light', 'physics-throws-orbits']
-    const container = draw('physics', 9, 'wide', { height: 330 })
+    const container = draw('physics', 9, 'wide', { height: 900 })
     const at = new Map(drawnIn(container).map((node) => [node.id, node]))
     expect(at.get(throws)!.band).toBe('fog')
-    expect(at.get(throws)!.y).toBeLessThan(at.get(waves)!.y)
-    container.querySelector('[data-tree-scroll]')!.scrollTop = 240
+    expect(at.get(throws)!.y).toBeGreaterThan(at.get(waves)!.y)
     fireEvent.click(container.querySelector(`[data-tree-node="${waves}"]`)!)
-    const line = container.querySelector(`[data-tree-branch="${waves}"][data-tree-from="${throws}"]`)!
-    expect(line).toHaveAttribute('data-tree-far')
-    expect(line.querySelector('.starmap-tree-route-far')).not.toBeNull()
-    const hint = container.querySelector(`[data-tree-hint="${throws}"]`)!
-    expect(hint).toHaveAttribute('data-tree-hint-way', 'up')
-    expect(hint).toHaveAccessibleName('Builds on: Throws & orbits')
+    expect(container.querySelector(`[data-tree-branch="${waves}"][data-tree-from="${throws}"]`)).not.toHaveAttribute('data-tree-far')
   })
+})
 
-  it('draws the rest as before, and needs no hint for one in sight', () => {
-    const container = draw('physics', 9, 'wide', { height: 900 })
-    fireEvent.click(container.querySelector('[data-tree-node="physics-circuits-magnetism"]')!)
-    expect(container.querySelector('[data-tree-branch="physics-circuits-magnetism"]')).not.toHaveAttribute('data-tree-far')
-    fireEvent.click(container.querySelector('[data-tree-node="physics-waves-sound-light"]')!)
-    expect(container.querySelector('[data-tree-hint="physics-throws-orbits"]')).toBeNull()
-  })
+describe('the recommendation in what would be Foundations or fog (#908)', () => {
+  it.each(SUBJECTS.filter((subjectId) => subjectId !== 'german').flatMap((subjectId) => (['wide', 'phone'] as const).map((size) => [subjectId, size] as const)))(
+    '%s, %s: it is drawn in view with the ship on its way there, and the lines and the orbits hold',
+    { timeout: 120_000 },
+    (subjectId, size) => {
+      const bad: string[] = []
+      let count = 0
+      for (const year of [3, 6, 9, 11]) {
+        const plain = skyOf(subjectId, year)
+        for (const region of regionsOf(subjectId)) {
+          const stars = plain.stars.filter((star) => inRegion(star, region)).map((star) => ({ ...star, recommendation: null }))
+          if (!['folded', 'fog'].includes(foldConstellation(region.regionId, stars, year).band)) continue
+          const when = `year ${year}, ${region.regionId} recommended`
+          const container = draw(subjectId, year, size, { recommended: region.regionId })
+          // The route it is on is the one shown, without a tap.
+          const nodes = drawnIn(container)
+          expect(nodes.find((node) => node.id === region.regionId)?.band, when).toBe('view')
+          expect(container.querySelector('[aria-current="step"]'), when).toHaveAttribute('data-tree-node', region.regionId)
+          expect(container.querySelectorAll('[data-tree-ship]'), when).toHaveLength(1)
+          lowerFirst(nodes, when)
+          bad.push(...look(container, nodes, when).bad)
+          fireEvent.click(container.querySelector(`[data-tree-node="${region.regionId}"]`)!)
+          bad.push(...look(container, nodes, `${when} and picked`).bad)
+          cleanup()
+          count += 1
+        }
+      }
+      expect(bad).toEqual([])
+      expect(count).toBeGreaterThan(10)
+    },
+  )
 })

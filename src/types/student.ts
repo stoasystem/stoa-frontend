@@ -13,6 +13,9 @@ export type ProfileChoices = {
   answerStyle?: ProfileChoice[]
 }
 
+/** Which interface the student chose (ADR 0009): the simple one, the full one, or `auto`, by their year group. */
+export type InterfaceMode = 'auto' | 'simple' | 'full'
+
 export type StudentProfile = {
   id: string
   userId: string
@@ -50,6 +53,11 @@ export type StudentProfile = {
    * before it; read through `lighthousesOf`, never trusted as is.
    */
   lighthouses?: string[]
+  /**
+   * The interface the student chose (stoa-backend#803). Missing from a backend
+   * before it; read through `interfaceTierOf`, never on its own.
+   */
+  interfaceMode?: InterfaceMode
 }
 
 /** Where a usage period stands (stoa-backend#239): `none` is an account no period was ever set for. */

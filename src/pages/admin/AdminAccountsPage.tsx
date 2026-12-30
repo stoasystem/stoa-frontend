@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { usagePeriodPathFor } from '@/app/router/routeManifest'
 import { Group, Row } from '@/components/base'
+import { LoadError } from '@/components/common/LoadError'
 import { PageContainer } from '@/components/common/PageContainer'
 import { PageHeader } from '@/components/common/PageHeader'
 import { Badge } from '@/components/ui/badge'
@@ -47,6 +48,7 @@ import {
 } from '@/pages/admin/accountFormRules'
 import { ApiError } from '@/services/api/httpClient'
 import type { AccountRole, AccountRow, AccountStatus } from '@/services/admin/accountsApi'
+import type { WelcomeEmail } from '@/services/admin/usagePeriodApi'
 import { formatDateTime } from '@/lib/formatDateTime'
 
 /**
@@ -84,7 +86,7 @@ const ACTIONS_CELL = 'sticky right-0 bg-[color:var(--surface)] p-2 shadow-[inset
  */
 type OpenedPeriod =
   | { kind: 'applying' }
-  | { kind: 'set'; endsOn: string | null; summary: string }
+  | { kind: 'set'; endsOn: string | null; summary: string; welcomeEmail: WelcomeEmail }
   | { kind: 'failed'; reason: string }
   | { kind: 'panel' }
 
@@ -187,7 +189,7 @@ export function AdminAccountsPage() {
   const inviteIssues = accountDraftIssues(draft)
   // A period that could not be sent stops the opening too: an account opened
   // without the period chosen for it is the failure this form exists to avoid.
-  const periodIssues = holdsPeriod(draft.role) ? extensionIssues(period) : []
+  const periodIssues = holdsPeriod(draft.role) ? extensionIssues(period, draft.role === 'parent') : []
   const inviteBlocking = blockingIssues(draft)
   const inviteReasons = [
     ...inviteBlocking.map((issue) => t(`accounts.fieldIssues.${issue}`)),
@@ -246,7 +248,7 @@ export function AdminAccountsPage() {
     }
     const account = { userId: result.userId, accountNumber: result.accountNumber, role: result.role }
     const amount = extensionAmount(chosen)
-    if (amount === null || extensionIssues(chosen).length > 0) {
+    if (amount === null || extensionIssues(chosen, result.role === 'parent').length > 0) {
       // Checked before the opening was sent; kept so a slip there still ends in the panel.
       showPanel({ ...account, period: { kind: 'failed', reason: t('usagePeriod.extendFailed') } })
       return
@@ -259,11 +261,20 @@ export function AdminAccountsPage() {
         amount,
         source: chosen.source,
         paymentReference: chosen.paymentReference.trim(),
+        packageId: (result.role === 'parent' && chosen.packageId) || undefined,
       },
       {
         onSuccess: (change) => {
           if (run !== periodRun.current) return
-          setOpened({ ...account, period: { kind: 'set', endsOn: change.endsOn, summary: periodSummary(chosen) } })
+          setOpened({
+            ...account,
+            period: {
+              kind: 'set',
+              endsOn: change.endsOn,
+              summary: periodSummary(chosen),
+              welcomeEmail: change.welcomeEmail ?? null,
+            },
+          })
           focusUnlessTyping(periodSetLine)
         },
         onError: (error) => {
@@ -330,7 +341,7 @@ export function AdminAccountsPage() {
     if (blockingIssues(filled).length > 0) return
     // The period comes from the form behind the dialog; the dialog only names it.
     const chosen = period
-    const chosenIssues = holdsPeriod(filled.role) ? extensionIssues(chosen) : []
+    const chosenIssues = holdsPeriod(filled.role) ? extensionIssues(chosen, filled.role === 'parent') : []
     if (chosenIssues.length > 0) {
       setAssignError(
         `${t('usagePeriod.newAccount.fixInForm')} ${chosenIssues.map((issue) => t(`usagePeriod.extensionIssues.${issue}`)).join(' · ')}`,
@@ -513,6 +524,7 @@ export function AdminAccountsPage() {
               <NewAccountPeriodFields
                 idPrefix="create"
                 period={period}
+                packageRequired={draft.role === 'parent'}
                 onChange={(patch) => setPeriod((current) => changeExtensionDraft(current, patch))}
                 onTouch={() => setPeriodTouched(true)}
               />
@@ -660,6 +672,7 @@ export function AdminAccountsPage() {
                 date: periodDay(opened.period.endsOn),
                 summary: opened.period.summary,
               })}
+              {opened.period.welcomeEmail ? ` ${t(`usagePeriod.welcomeEmail.${opened.period.welcomeEmail}`)}` : null}
             </p>
             <Button
               type="button"
@@ -707,12 +720,9 @@ export function AdminAccountsPage() {
           * in effect, that the platform had none. The groups only render once
           * the list has actually been read. */}
         {listFailed ? (
-          <p
-            role="alert"
-            className="mb-3 rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive"
-          >
-            {refusal(accountsQuery.error, t('accounts.loadFailed'))}
-          </p>
+          <div className="mb-3">
+            <LoadError message={refusal(accountsQuery.error, t('accounts.loadFailed'))} query={accountsQuery} />
+          </div>
         ) : null}
         {accountsQuery.isRefetchError ? (
           <p role="alert" className="mb-3 text-sm text-destructive">

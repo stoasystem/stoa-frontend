@@ -80,56 +80,6 @@
   outline-offset: var(--focus-ring-offset, 2px);
 }
 
-/* The first landing's Murmi (plan A): it arrives once the map is at rest beside the star. */
-@keyframes starmap-first-landing-in {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-@keyframes starmap-first-landing-fade {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
-@keyframes starmap-first-landing-out {
-  from {
-    opacity: 1;
-    transform: none;
-  }
-  to {
-    opacity: 0;
-    transform: translateY(4px) scale(0.98);
-  }
-}
-
-@keyframes starmap-first-landing-fade-out {
-  from {
-    opacity: 1;
-  }
-  to {
-    opacity: 0;
-  }
-}
-
-.starmap-first-landing[data-shown] {
-  animation: starmap-first-landing-in var(--motion-panel) var(--ease-standard) both;
-}
-
-/* Waved away: quicker than it came (BUBBLE_EXIT_MS), and nothing to press while it goes. */
-.starmap-first-landing[data-leaving] {
-  animation: starmap-first-landing-out 160ms var(--ease-out) both;
-}
-
 /*
  * A contextual tip on a phone (`ContextTips.tsx`, `clears`): the controls it would
  * otherwise stand over step aside while it is up -- faded out, no taps -- and come back with it gone.
@@ -144,19 +94,20 @@
     visibility 0s linear var(--motion-panel);
 }
 
+/* Back as the tip sets out for home, the way they went. */
+[data-carousel-step]:not([data-tip-cleared]) {
+  transition: opacity var(--motion-panel) var(--ease-standard);
+}
+
 @media (prefers-reduced-motion: reduce) {
+  [data-carousel-step]:not([data-tip-cleared]) {
+    transition: opacity var(--motion-reduced) linear;
+  }
+
   [data-tip-cleared] {
     transition:
       opacity var(--motion-reduced) linear,
       visibility 0s linear var(--motion-reduced);
-  }
-
-  .starmap-first-landing[data-shown] {
-    animation: starmap-first-landing-fade var(--motion-reduced) linear both;
-  }
-
-  .starmap-first-landing[data-leaving] {
-    animation: starmap-first-landing-fade-out var(--motion-reduced) linear both;
   }
 }
 
@@ -211,11 +162,6 @@
   box-shadow: none;
 }
 
-/* 卡 137：公告卡在时，怎么换学科写在卡里，卡外那一行不再压着卡。 */
-[data-starmap-stage]:has([data-cluster-hint]) [data-subject-step-hint] {
-  display: none;
-}
-
 /* 卡 140 原型：第 1 级的学科星座树。 */
 .starmap-tree {
   --tree-ring: calc(var(--space-4) * 0.375);
@@ -234,6 +180,18 @@
 .starmap-tree-branch-lit .starmap-tree-branch-glow {
   stroke-width: calc(var(--space-4) + var(--tree-ring));
   opacity: 0.14;
+}
+
+/* 星座的编号（#859）：冷色小圆片，不用金色。 */
+.starmap-tree-number {
+  border: 1px solid var(--line-ready);
+  border-radius: 50%;
+  background: var(--sky);
+  color: var(--on-sky-text);
+  font-size: 11px;
+  font-weight: var(--type-label-weight);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
 }
 
 /* 学科行星上空的轨道。 */
@@ -375,6 +333,11 @@
   mask-image: linear-gradient(to bottom, transparent, black 8px);
 }
 
+/* 手机：树停在卡片上沿，两头都淡出。 */
+.starmap-tree-scroll.starmap-tree-scroll-over-card {
+  mask-image: linear-gradient(to bottom, transparent, black 8px, black calc(100% - 8px), transparent);
+}
+
 /* 手机卡片装不下时，底边淡出，表示还能滚。 */
 .starmap-tree-card-more {
   mask-image: linear-gradient(to top, transparent, black 28px);
@@ -383,21 +346,6 @@
 .starmap-tree-scroll-wide {
   scrollbar-width: thin;
   scrollbar-color: var(--line-ready) transparent;
-}
-
-/* 星座树在时，星座提示卡叠在树上面、让开右边的按钮列；Murmi 的灯塔面板开着时先等它。 */
-[data-starmap-stage]:has([data-constellation-tree]) [data-cluster-hint] {
-  z-index: 10;
-}
-
-@media (min-width: 768px) {
-  [data-starmap-stage]:has([data-constellation-tree]) [data-cluster-hint] > aside {
-    right: calc(var(--space-24) * 4);
-  }
-}
-
-[data-starmap-stage]:has([data-lighthouse-guide]) [data-cluster-hint] {
-  display: none;
 }
 
 /* 雾在树的边上化开，不留一道切边。 */

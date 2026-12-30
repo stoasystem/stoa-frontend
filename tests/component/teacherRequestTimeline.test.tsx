@@ -27,4 +27,22 @@ describe('teacher request timeline', () => {
     expect(screen.getByText('teacher@test.stoaedu.ch')).toBeInTheDocument()
     expect(screen.getByText('Probier jetzt 15 : 5.')).toBeInTheDocument()
   })
+
+  // The backend reads the replies by row key, `NOTE#` and a random id: 09:35, 12:48, 09:35 on the live page.
+  it('shows the oldest reply first, equal moments as sent, and leaves the list it was given alone', () => {
+    const at = (note: string, createdAt: string): TeacherHelpRequestNote => ({ ...servedNote, id: note, note, createdAt })
+    const notes = [
+      at('second', '2026-12-20T08:35:40Z'),
+      // The same moment as `second`, written with an offset.
+      at('third', '2026-12-20T09:35:40+01:00'),
+      at('fourth', '2026-12-20T11:48:00Z'),
+      at('undated', ''),
+      at('first', '2026-12-20T08:35:05Z'),
+    ]
+    const sent = [...notes]
+    render(<TeacherRequestTimeline requestId="r1" notes={notes} />)
+    const shown = screen.getAllByRole('article').map((reply) => /first|second|third|fourth|undated/.exec(reply.textContent ?? '')?.[0])
+    expect(shown).toEqual(['first', 'second', 'third', 'fourth', 'undated'])
+    expect(notes).toEqual(sent)
+  })
 })

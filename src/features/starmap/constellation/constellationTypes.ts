@@ -6,7 +6,6 @@ export type ConstellationData = {
   id: string
   /** 拉丁名。 */
   la: string
-  names: Record<SupportedLanguage, string>
   /** 连线星 x,y 交替，按星表顺序，即星序：第 i 个知识点占第 i 颗。 */
   stars: number[]
   mag: number[]
@@ -17,7 +16,7 @@ export type ConstellationData = {
   fieldMag: number[]
 }
 
-/** 卡 137：一个学科里的分区（星座列表按它分组；画布上不再写，卡 138 补）。 */
+/** 卡 137：一个学科里的分区。只在生成的数据里，界面不用它（2026-12-27，#859）。 */
 export type SectorData = {
   id: string
   subjectId: string
@@ -68,15 +67,10 @@ export type ConstellationFigure = {
   topicId: string
   /** 所在天区，即星的 nebulaId。 */
   nebulaId: string
-  /** 所在分区 id，全景按它分组；表外的天区为 null。 */
-  sector: string | null
-  /** 分区在当前语言的名字。 */
-  sectorName: string | null
   /** 星座缩写；表外的天区为 null。 */
   constellationId: string | null
-  /** 拉丁名与当前语言的星座名。 */
+  /** 拉丁名，界面不写（#871）。 */
   latin: string | null
-  name: string | null
   /** 星座区名。 */
   topicName: string
   points: FigurePoint[]

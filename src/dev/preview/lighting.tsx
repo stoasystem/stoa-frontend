@@ -57,32 +57,38 @@ import type { SupportedLanguage } from '@/i18n/languages'
 import { readDemoStarMap } from '@/dev/demo/sky/source'
 import { LightingEventSourceContext, type LightingEventSource, type LitEvent } from '@/features/starmap/lighting/lightingEvents'
 import { orderedStars, subjectOfNebula, type Nebula, type Star, type StarMap } from '@/features/starmap/model/starMap'
+import { islandsLit, islandsShown, onIslandLit } from '@/dev/demo/islandLessons'
 import { StarMapSourceContext, type FixtureSize, type StarMapSource } from '@/features/starmap/starMapSource'
 import type { KnowledgeMapNeighbour, KnowledgeMapNeighbourhood, KnowledgeMapResponse } from '@/types/practice'
 
 const UNLOCK_KNOWN: { events: LitEvent[] } = { events: [] }
 
+const eventsNow = (): LitEvent[] => [...unacknowledgedLit(), ...unlockEvents(), ...islandsLit()]
+
 export const demoLightingSource: LightingEventSource = {
-  unacknowledged: async () => [...unacknowledgedLit(), ...unlockEvents()],
+  unacknowledged: async () => eventsNow(),
   acknowledge: async (unitIds) => {
     if (unitIds.includes(UNLOCK_PREVIEW_STAR) && !unlockShown) {
       unlockShown = true
       for (const listener of unlockListeners) listener()
     }
+    islandsShown(unitIds)
     acknowledgeLit(unitIds)
   },
   subscribe: (onChange) => {
     unlockListeners.add(onChange)
     const stop = onDemoServerChange(onChange)
+    const stopIslands = onIslandLit(onChange)
     return () => {
       unlockListeners.delete(onChange)
       stop()
+      stopIslands()
     }
   },
   // The demo backend's state is at hand: the map draws the point in progress from its first frame (#140).
   // The same array while nothing changed: `useLightingStage` reads it as a store snapshot.
   known: () => {
-    const events = [...unacknowledgedLit(), ...unlockEvents()]
+    const events = eventsNow()
     const same = events.length === UNLOCK_KNOWN.events.length && events.every((event, i) => event.unitId === UNLOCK_KNOWN.events[i].unitId && event.litAt === UNLOCK_KNOWN.events[i].litAt)
     if (!same) UNLOCK_KNOWN.events = events
     return UNLOCK_KNOWN.events

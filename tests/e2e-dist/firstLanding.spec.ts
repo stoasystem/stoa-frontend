@@ -1,64 +1,12 @@
-import { readFileSync } from 'node:fs'
 import type { Page } from '@playwright/test'
 import { expect, test } from './support/fixtures'
 import type { MockBackend } from './support/backend'
+import { FIRST, INTEGERS, integersSky, NAMES, SECOND, serveSky, TOPIC } from './support/newcomerSky'
 import { signInAsStudent } from './support/signIn'
 import { StudentWorld } from './support/student'
 
 /** Murmi's line over the carousel's card on the first landing (2026-12). */
-const LANDING = 'Each constellation is a chapter, and its stars are what you’ll learn. Start with the first one.'
-
-type Region = { regionId: string; subjectId: string; topics: string[]; units: string[] }
-
-// A constellation of the real regions' table, so the carousel's card has its "Start" (card 138 A).
-const data = readFileSync(new URL('../../src/features/starmap/constellation/constellationSky.data.ts', import.meta.url), 'utf8')
-const REGIONS = JSON.parse(/export const REGIONS_137[^=]*=\s*(\[.*?\])\s*$/ms.exec(data)![1]) as Region[]
-const INTEGERS = REGIONS.find((region) => region.regionId === 'math-counting-to-1000')!
-const TOPIC = INTEGERS.topics[0]
-const [FIRST, SECOND] = INTEGERS.units
-const NAMES: Record<string, string> = { [FIRST]: 'Numbers to 20', [SECOND]: 'Adding to 10' }
-
-/** That constellation's stars for a newcomer: nothing started, the first recommended; or (`firstLit`) the first just lit, the second next. */
-function integersSky(firstLit: boolean) {
-  const stars = INTEGERS.units.map((unitId, order) => {
-    const lit = firstLit && unitId === FIRST
-    const recommended = firstLit ? unitId === SECOND : unitId === FIRST
-    return {
-      unitId,
-      name: NAMES[unitId] ?? unitId,
-      nebulaId: TOPIC,
-      order,
-      state: lit ? 'lit' : 'ready',
-      progress: lit ? 1 : 0,
-      unmetExercises: 0,
-      reviewDue: 0,
-      recommendation: recommended ? (firstLit ? { source: 'system', reason: 'after_lit', relatedUnitId: FIRST } : { source: 'system', reason: 'start', relatedUnitId: null }) : null,
-      x: 0.5,
-      y: 0.5,
-      skills: [],
-      chapter: { lessonCount: 2, lessonsDone: lit ? 2 : 0, nextLesson: null },
-      ...(lit ? { litAt: '2026-12-10T10:00:00Z', litAtSource: 'observed' } : {}),
-    }
-  })
-  const lit = firstLit ? 1 : 0
-  return {
-    view: 'skeleton',
-    subjectId: 'math',
-    galaxies: [{ subjectId: 'math', name: 'Mathematics', lit, total: stars.length, enrolled: true }],
-    nebulae: [{ topicId: TOPIC, name: 'Numbers', order: 0, subjectId: 'math' }],
-    stars,
-    prerequisites: [],
-    summary: { lit, total: stars.length, streakDays: 0, score: 0 },
-  }
-}
-
-function serveSky(backend: MockBackend, sky: () => ReturnType<typeof integersSky> & { unacknowledgedLit?: string[] }) {
-  backend.on('GET', '/practice/knowledge-map', () => ({ status: 200, body: sky() }))
-  backend.on('GET', '/practice/knowledge-map/stars', () => ({
-    status: 200,
-    body: { subjectId: 'math', focus: FIRST, stars: [{ ...sky().stars[0], relation: 'focus', prerequisiteUnitIds: [], practiceSets: [] }] },
-  }))
-}
+const LANDING = 'Every planet has islands. Do an island’s lessons and its star lights up. Start with the first planet.'
 
 /** The first star's chapter, as the catalog and its topic's roadmap say it: two lessons, none done. */
 function installFirstChapter(backend: MockBackend) {
@@ -97,7 +45,7 @@ async function fromTheGalaxy(page: Page) {
   await expect(page).toHaveURL('/')
   const reveal = page.getByRole('complementary', { name: 'This is your galaxy.' })
   await expect(reveal).toBeVisible()
-  await expect(reveal).toContainText('Each planet is a subject; the sun shows how many stars you’ve lit in total.')
+  await expect(reveal).toContainText('Your subjects circle the sun. It shows how many stars you’ve lit in total.')
   const math = page.locator('[data-solar-planet="math"]')
   await expect(math).toHaveAttribute('data-solar-recommended', 'true')
   await math.click()
@@ -133,9 +81,29 @@ test('a newcomer lands on the whole view, Murmi over the carousel card, whose "S
   await expect(page.locator('[data-chapter-intro]')).toContainText('Finish these stops and the star lights up.')
 
   await page.goBack()
+  // Nothing of the way in is left over the map.
+  await expect(page.locator('[data-motion-passage]:not([hidden])')).toHaveCount(0)
   await expect(page.locator('[data-starmap-stage]')).toBeVisible()
   await expect(page.getByRole('complementary', { name: LANDING })).toHaveCount(0)
   await expect(page.getByRole('complementary', { name: 'Each area is a constellation' })).toHaveCount(0)
+})
+
+// The chapter opens as an island (#859), and nothing of the map is left over it.
+test('on a phone the newcomer’s "Start" opens the island, with nothing of the map over it', async ({ page, backend }) => {
+  const world = new StudentWorld(backend)
+  world.newcomer = true
+  world.install()
+  serveSky(backend, () => integersSky(false))
+  installFirstChapter(backend)
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.setViewportSize({ width: 390, height: 844 })
+  await signInAsStudent(page)
+  await fromTheGalaxy(page)
+  await expect(page.getByRole('complementary', { name: LANDING })).toBeVisible()
+  await page.locator(`[data-carousel-card][data-carousel-region="${INTEGERS.regionId}"] [data-carousel-primary]`).click()
+  await expect(page.locator('[data-chapter-state="ready"] [data-land]')).toBeVisible()
+  await expect(page.locator('[data-chapter-intro]')).toBeInViewport()
+  await expect(page.locator('[data-motion-copy]')).toHaveCount(0)
 })
 
 // The first star lit (2026-12): back on the map, the flare, then the whole view with the carousel on
@@ -156,7 +124,7 @@ test('the first star lit: Murmi beside the next star, on the whole view', async 
 
   const reveal = page.getByRole('complementary', { name: 'Your first star is lit!' })
   await expect(reveal).toBeVisible({ timeout: 15000 })
-  await expect(reveal).toContainText(`When a whole constellation is lit, it goes into your collection. Next: ${NAMES[SECOND]}`)
+  await expect(reveal).toContainText(`When every star on a planet is lit, the planet goes into your collection. Next: ${NAMES[SECOND]}`)
   await expect(reveal.getByRole('link', { name: 'Show me the next star' })).toBeVisible()
   // The constellation tree steps aside for it: nothing lies over the bubble.
   await expect(page.locator('[data-constellation-tree]')).toHaveCount(0)

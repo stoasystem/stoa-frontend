@@ -2,10 +2,12 @@ import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router-dom'
 import { Button, ChoiceSelect, Pill, TextField, type PillTone } from '@/components/base'
+import { BackButton } from '@/components/common/BackButton'
 import { ErrorState } from '@/components/common/ErrorState'
 import { LoadingState } from '@/components/common/LoadingState'
 import { PageContainer } from '@/components/common/PageContainer'
 import { PageHeader } from '@/components/common/PageHeader'
+import { TEACHER_PAGE } from '@/components/teacher/surface'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { AssignmentExplanationCard } from '@/features/assignments/AssignmentExplanationCard'
 import {
@@ -265,8 +267,9 @@ export function TeacherAssignPracticePage() {
 
   return (
     <DashboardLayout>
-      <PageContainer size="default" className="p-0">
-        <PageHeader eyebrow={t('assignPractice.eyebrow')} title={t('assignPractice.title')} description={t('assignPractice.description')} />
+      <PageContainer className={TEACHER_PAGE}>
+        <BackButton label={t('detail.backLabel')} to="/teacher" />
+        <PageHeader title={t('assignPractice.title')} description={t('assignPractice.description')} />
 
         <div className="space-y-4">
           <Card>
@@ -276,7 +279,11 @@ export function TeacherAssignPracticePage() {
             <CardContent className="space-y-4">
               {requestsQuery.isLoading && <LoadingState message={t('assignPractice.student.loading')} />}
               {requestsQuery.isError && students.length === 0 && (
-                <ErrorState title={t('assignPractice.student.failed')} message={t('assignPractice.student.failedBody')} />
+                <ErrorState
+                  title={t('assignPractice.student.failed')}
+                  message={t('assignPractice.errors.tryAgain')}
+                  action={<RetryButton onClick={() => void requestsQuery.refetch()} />}
+                />
               )}
               {requestsQuery.isSuccess && students.length === 0 && (
                 <p className="rounded-md border border-dashed p-4 text-sm text-muted-foreground">{t('assignPractice.student.none')}</p>
@@ -550,7 +557,11 @@ export function TeacherAssignPracticePage() {
                 </p>
               )}
               {seenQuery.error && errorKind(seenQuery.error) !== 'noRelation' && (
-                <ErrorState title={t('assignPractice.seen.failed')} message={toUserFacingError(seenQuery.error, t('assignPractice.errors.tryAgain'))} />
+                <ErrorState
+                  title={t('assignPractice.seen.failed')}
+                  message={toUserFacingError(seenQuery.error, t('assignPractice.errors.tryAgain'))}
+                  action={<RetryButton onClick={() => void seenQuery.refetch()} />}
+                />
               )}
               {seenQuery.data?.items.length === 0 && (
                 <p className="rounded-md border border-dashed p-4 text-sm text-muted-foreground">{t('assignPractice.seen.empty', { name: studentName })}</p>
@@ -573,5 +584,14 @@ export function TeacherAssignPracticePage() {
         </div>
       </PageContainer>
     </DashboardLayout>
+  )
+}
+
+function RetryButton({ onClick }: { onClick: () => void }) {
+  const { t } = useTranslation('common')
+  return (
+    <Button variant="tinted" onClick={onClick}>
+      {t('actions.tryAgain')}
+    </Button>
   )
 }

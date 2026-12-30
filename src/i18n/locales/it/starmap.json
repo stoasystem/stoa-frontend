@@ -16,7 +16,7 @@
     "retry": "Riprova"
   },
   "firstLanding": {
-    "carousel": "Ogni costellazione è un capitolo e le sue stelle sono ciò che imparerai. Inizia dalla prima.",
+    "carousel": "Ogni pianeta ha delle isole. Svolgi le lezioni di un’isola e la sua stella si accende. Inizia dal primo pianeta.",
     "later": "Prima dai un’occhiata",
     "findOwn": "Trova la mia stella"
   },
@@ -66,7 +66,7 @@
   },
   "firstReveal": {
     "title": "La tua prima stella è accesa!",
-    "body": "Quando un’intera costellazione è accesa, entra nella tua collezione. Prossima: {{name}}",
+    "body": "Quando tutte le stelle di un pianeta sono accese, il pianeta entra nella tua collezione. Poi: {{name}}",
     "show": "Mostra la prossima stella",
     "later": "Capito"
   },
@@ -93,7 +93,7 @@
     "keys": "Tastiera: frecce verso il più vicino da quel lato, Tab segue il corso, + e − per lo zoom.",
     "label": "Cosa significano le stelle",
     "pointer": "Trascina per spostarti, scorri o pizzica per lo zoom. Scegli una stella per vederne il capitolo; premila e trascinala (sul touch, prima tienila premuta) per vedere a cosa è collegata.",
-    "choose": "Nella vista d’insieme, tocca una costellazione per avvicinarla; scorri o pizzica ancora per leggere ogni stella. Apri la stella che vuoi: il percorso dorato è solo un suggerimento.",
+    "choose": "Nella vista d’insieme, tocca un pianeta per avvicinarlo; scorri o pizzica ancora per leggere ogni stella. Apri la stella che vuoi: il percorso dorato è solo un suggerimento.",
     "reviewDue": "Da ripassare",
     "waiting": "Si basa su stelle non ancora accese"
   },
@@ -123,11 +123,11 @@
   },
   "stage": {
     "label": "Mappa stellare: {{subject}}",
-    "nebulae": "Nebulose"
+    "nebulae": "Pianeti"
   },
   "star": {
     "progress": "{{percent}}% delle lezioni svolte",
-    "lessons": "{{done}} lezioni svolte su {{total}}",
+    "lessons": "Lezioni svolte: {{done}} su {{total}}",
     "lessonsShort": "{{done}} di {{total}}",
     "quiz": {
       "take": "Lo so già – mettimi alla prova",
@@ -183,24 +183,12 @@
   "zoom": {
     "group": "Zoom",
     "in": "Ingrandisci",
-    "out": "Riduci"
-  },
-  "zoomHint": {
-    "cluster": "Fai clic su una costellazione per avvicinarla – o scorri per ingrandire.",
-    "clusterTouch": "Tocca una costellazione per avvicinarla – o pizzica per ingrandire.",
-    "far": "Fai clic su una costellazione per volarci dentro – o scorri per ingrandire.",
-    "farTouch": "Tocca una costellazione per volarci dentro – o pizzica per ingrandire.",
-    "near": "Fai clic su una stella per aprirla · scorri indietro per tutto il cielo.",
-    "nearTouch": "Tocca una stella per aprirla · pizzica per tornare a tutto il cielo."
+    "out": "Riduci",
+    "whole": "Torna a tutto il pianeta"
   },
   "clusterGuide": {
-    "hintTitle": "Ogni ambito è una costellazione",
-    "hintTitleChanged": "La mappa ora mostra vere costellazioni",
-    "hintBody": "Ogni ambito della materia è una vera costellazione. Ingrandisci con la rotellina o con due dita – oppure tocca una costellazione per vederla da vicino.",
-    "hintBodyChanged": "Ogni ambito della materia ora è una vera costellazione. Ingrandisci con la rotellina o con due dita – oppure tocca una costellazione per vederla da vicino.",
     "gotIt": "Capito",
-    "close": "Chiudi",
-    "more": "Altro"
+    "close": "Chiudi"
   },
   "shell136": {
     "galaxy": "Galassia",
@@ -216,7 +204,6 @@
     "swipeHint": "Scorri di lato per cambiare materia",
     "subjectAnnounce": "{{name}}, materia {{index}} di {{count}}",
     "learnFirst": "Consigliato prima: {{region}}",
-    "level": "Livello {{level}}",
     "startHere": "Comincia da qui: {{region}} · {{star}}",
     "close": "Chiudi",
     "practiseAgain": "Esercitati di nuovo",
@@ -234,9 +221,33 @@
     "reviewDue_other": "{{count}} schede da ripassare",
     "reveal": {
       "title": "Questa è la tua galassia.",
-      "body": "Ogni pianeta è una materia; il sole mostra quante stelle hai acceso in tutto."
+      "body": "Le tue materie girano intorno al sole, che mostra quante stelle hai acceso in tutto."
     },
-    "brighter": "La tua galassia è diventata un po’ più luminosa. La prossima volta riparti da «Continua a imparare»."
+    "brighter": "La tua galassia è diventata un po’ più luminosa. La prossima volta riparti da «Continua a imparare».",
+    "junior": {
+      "hello": "Ciao {{name}}!",
+      "helloNoName": "Ciao!",
+      "nextUp": "Ora tocca a: {{star}}",
+      "underWay": "Stai lavorando su: {{star}}",
+      "start": "Si parte",
+      "goOn": "Continua",
+      "reveal": "Ecco le tue materie. Iniziamo da: {{subject}}.",
+      "brighter": "La tua galassia brilla di più!",
+      "again": "Te lo ricordi? {{star}}",
+      "repeat": "Ripassa",
+      "pick": "Scegli una materia.",
+      "look": "Guarda la tua collezione di pianeti.",
+      "album": "Collezione",
+      "retry": "Riprova",
+      "failed": {
+        "title": "Non riesco a vedere le stelle.",
+        "line": "Riprova tra un attimo."
+      },
+      "empty": {
+        "title": "Qui non c’è ancora niente.",
+        "line": "Torna più tardi."
+      }
+    }
   },
   "regions137": {
     "regions": {
@@ -255,6 +266,7 @@
       "math-calculus": "Derivate",
       "math-trig-functions": "Funzioni trigonometriche",
       "math-sequences": "Successioni",
+      "math-integral": "Calcolo integrale",
       "math-plane-shapes": "Forme e posizione",
       "math-angles-area": "Angoli e aree",
       "math-symmetry": "Simmetria e rotazione",
@@ -278,7 +290,7 @@
       "english-school": "A scuola",
       "english-jobs": "Lavori e progetti",
       "english-me-health": "Io, la famiglia e la salute",
-      "english-nature-science": "Animali e meteo",
+      "english-nature-science": "Gli animali e la fattoria",
       "english-environment": "Proteggere la natura",
       "english-space-inventions": "Spazio e invenzioni",
       "english-travel": "Spostamenti e viaggi",
@@ -310,122 +322,31 @@
       "physics-magnets": "Magneti e motori",
       "physics-ac-radio": "Corrente alternata e onde radio",
       "physics-fields-modern": "Campi elettrici e fisica moderna"
-    },
-    "sectors": {
-      "math-numbers": "Numeri e operazioni",
-      "math-algebra": "Algebra",
-      "math-geometry": "Geometria",
-      "math-data": "Dati e probabilità",
-      "english-language": "Pronuncia e grammatica",
-      "english-everyday": "Io e la mia giornata",
-      "english-out": "Tempo libero e viaggi",
-      "english-world": "La natura e il mondo",
-      "german-words": "Parole e forme",
-      "german-sentences-spelling": "Frasi e ortografia",
-      "german-reading-literature": "Lettura e letteratura",
-      "german-vocabulary": "Lessico e lingua",
-      "physics-mechanics": "Meccanica",
-      "physics-heat": "Termologia",
-      "physics-waves": "Onde, suono e luce",
-      "physics-electricity": "Elettricità e magnetismo"
-    },
-    "constellations": {
-      "Gem": "Gemelli",
-      "Lep": "Lepre",
-      "Mon": "Unicorno",
-      "Vul": "Volpetta",
-      "Vir": "Vergine",
-      "Tau": "Toro",
-      "Crt": "Cratere",
-      "LMi": "Leone Minore",
-      "CMa": "Cane Maggiore",
-      "Lyn": "Lince",
-      "CVn": "Cani da Caccia",
-      "CMi": "Cane Minore",
-      "Tri": "Triangolo",
-      "Cam": "Giraffa",
-      "For": "Fornace",
-      "Cnc": "Cancro",
-      "Ari": "Ariete",
-      "Scl": "Scultore",
-      "Lac": "Lucertola",
-      "Cep": "Cefeo",
-      "PsA": "Pesce Australe",
-      "Cas": "Cassiopea",
-      "Peg": "Pegaso",
-      "Aur": "Auriga",
-      "UMi": "Orsa Minore",
-      "Cap": "Capricorno",
-      "Equ": "Cavallino",
-      "CrB": "Corona Boreale",
-      "Sex": "Sestante",
-      "Leo": "Leone",
-      "Crv": "Corvo",
-      "Com": "Chioma di Berenice",
-      "Lib": "Bilancia",
-      "Boo": "Boote",
-      "Ser": "Serpente",
-      "Aql": "Aquila",
-      "Sge": "Freccia",
-      "Sct": "Scudo",
-      "Lyr": "Lira",
-      "Cyg": "Cigno",
-      "Del": "Delfino",
-      "Ant": "Macchina Pneumatica",
-      "Aqr": "Acquario",
-      "Cet": "Balena",
-      "Dra": "Dragone",
-      "Hya": "Idra",
-      "Oph": "Ofiuco",
-      "Pyx": "Bussola",
-      "And": "Andromeda",
-      "UMa": "Orsa Maggiore",
-      "Ori": "Orione",
-      "Per": "Perseo",
-      "Psc": "Pesci",
-      "Her": "Ercole",
-      "Oct": "Ottante",
-      "Lup": "Lupo",
-      "Nor": "Squadra",
-      "TrA": "Triangolo Australe",
-      "Sco": "Scorpione",
-      "Cir": "Compasso",
-      "Eri": "Eridano",
-      "Pup": "Poppa",
-      "Gru": "Gru",
-      "Cen": "Centauro",
-      "CrA": "Corona Australe",
-      "Tel": "Telescopio",
-      "Sgr": "Sagittario",
-      "Mic": "Microscopio",
-      "Pic": "Pittore",
-      "Cae": "Bulino"
     }
   },
   "collection137": {
-    "title": "Collezione di costellazioni",
-    "collectedUnit": "raccolte",
-    "count": "{{done}} costellazioni raccolte su {{total}}",
+    "title": "Collezione di pianeti",
+    "collectedUnit": "raccolti",
+    "count": "Pianeti raccolti: {{done}} su {{total}}",
     "summaryLit_one": "{{count}} stella accesa in tutto",
     "summaryLit_other": "{{count}} stelle accese in tutto",
     "summaryLit_many": "{{count}} stelle accese in tutto",
-    "next_one": "Prossima: {{name}} · ancora {{count}} stella",
-    "next_other": "Prossima: {{name}} · ancora {{count}} stelle",
-    "next_many": "Prossima: {{name}} · ancora {{count}} stelle",
+    "next_one": "Prossimo: {{name}} · ancora {{count}} stella",
+    "next_other": "Prossimo: {{name}} · ancora {{count}} stelle",
+    "next_many": "Prossimo: {{name}} · ancora {{count}} stelle",
     "open": "Apri la collezione",
-    "nearly": "Quasi complete",
+    "nearly": "Quasi completi",
     "startHere": "Da dove iniziare",
     "left_one": "Ancora {{count}} stella",
     "left_other": "Ancora {{count}} stelle",
     "left_many": "Ancora {{count}} stelle",
     "light": "Accendi",
     "startAt": "Inizia da {{star}}",
-    "firstLearn": "Prima {{name}}",
-    "all": "Tutte le {{count}} costellazioni",
-    "badge": "{{name}}, {{lit}} stelle accese su {{total}}",
-    "badgeDone": "{{name}}, raccolta",
-    "subject": "{{subject}}: {{done}} costellazioni raccolte su {{total}}",
-    "none": "Le tue materie non hanno ancora costellazioni."
+    "all": "Tutti i {{count}} pianeti",
+    "badge": "{{name}}, stelle accese: {{lit}} su {{total}}",
+    "badgeDone": "{{name}}, raccolto",
+    "subject": "{{subject}}, pianeti raccolti: {{done}} su {{total}}",
+    "none": "Le tue materie non hanno ancora pianeti."
   },
   "collection138": {
     "notTaken": "Materia non seguita"
@@ -435,7 +356,6 @@
   },
   "canvas137": {
     "collected": "Raccolta",
-    "locked": "Bloccata",
     "state": {
       "lit": "Accesa",
       "inProgress": "In corso",
@@ -445,9 +365,9 @@
   },
   "search138": {
     "open": "Cerca",
-    "label": "Cerca costellazioni e punti di conoscenza",
-    "placeholder": "Costellazione o punto di conoscenza",
-    "groupRegions": "Costellazioni",
+    "label": "Cerca pianeti e punti di conoscenza",
+    "placeholder": "Pianeta o punto di conoscenza",
+    "groupRegions": "Pianeti",
     "groupUnits": "Punti di conoscenza",
     "empty": "Nessun risultato per «{{query}}».",
     "count_one": "{{count}} risultato",
@@ -458,18 +378,18 @@
     "keys": "↑ ↓ per scegliere · Invio per andarci"
   },
   "index138": {
-    "trigger": "{{name}} – tutte le costellazioni",
-    "label": "{{subject}}: costellazioni"
+    "trigger": "{{name}} – tutti i pianeti",
+    "label": "{{subject}}: pianeti"
   },
   "carousel138": {
-    "position": "{{sector}} · {{index}} / {{count}}",
-    "prevRegion": "Costellazione precedente: {{name}}",
-    "nextRegion": "Costellazione successiva: {{name}}",
+    "position": "{{subject}} · {{index}} / {{count}}",
+    "prevRegion": "Pianeta precedente: {{name}}",
+    "nextRegion": "Pianeta successivo: {{name}}",
     "zoomIn": "Vedi tutte le stelle",
     "notEnrolled": "Materia non seguita"
   },
   "constellationNav": {
-    "label": "Cambia costellazione"
+    "label": "Cambia pianeta"
   },
   "contextTips": {
     "prerequisites": "Le stelle sotto «{{first}}» ti preparano a questa.",
@@ -479,8 +399,8 @@
   },
   "emptyStates": {
     "album": {
-      "closest": "La tua prima costellazione è vicina",
-      "start": "Raccogli la tua prima costellazione",
+      "closest": "Il tuo primo pianeta è quasi completo",
+      "start": "Raccogli il tuo primo pianeta",
       "toGo_one": "Ancora {{count}} stella",
       "toGo_many": "Ancora {{count}} stelle",
       "toGo_other": "Ancora {{count}} stelle",
@@ -496,21 +416,22 @@
     }
   },
   "tree": {
-    "label": "Costellazioni di {{subject}}",
-    "showCarousel": "Una costellazione alla volta",
+    "label": "Pianeti di {{subject}}",
+    "number": "numero {{number}} di {{count}}",
+    "showCarousel": "Un pianeta alla volta",
     "foundations": "Basi ({{count}})",
     "buildsOn": "Si basa su",
     "leadsTo": "Porta a",
     "inSubject": "{{name}}, {{subject}}",
     "acrossSeveral": "{{relation}} · {{subject}} ({{count}})",
-    "acrossSeveralLabel": "{{count}} costellazioni in {{subject}}",
-    "foundationsOpen": "Mostra le basi: {{count}} costellazioni sotto il tuo anno scolastico",
+    "acrossSeveralLabel": "{{count}} pianeti in {{subject}}",
+    "foundationsOpen": "Mostra le basi: {{count}} pianeti sotto il tuo anno scolastico",
     "foundationsClose": "Richiudi le basi",
     "presumed": "{{name}}, sotto il tuo anno scolastico",
-    "gap": "{{name}}, lacuna nelle basi: {{lit}} stelle accese su {{total}}",
+    "gap": "{{name}}, lacuna nelle basi, stelle accese: {{lit}} su {{total}}",
     "fog": "Lontano, nella nebbia: {{name}}",
     "lighthouse": "Faro: {{name}}",
-    "horizon": "Capitolo d’orizzonte: {{name}}"
+    "horizon": "Pianeta lontano: {{name}}"
   },
   "lighthouse": {
     "toggle": "I miei fari",
@@ -521,7 +442,7 @@
     "remove": "Togli",
     "removeLabel": "Togli il faro: {{name}}",
     "log": "Chat con Murmi",
-    "opener": "Ciao, sono Murmi. Che cosa ti piace fare, e che cosa ti incuriosisce in questo periodo? Ti aiuto a trovare un faro lontano nella nebulosa.",
+    "opener": "Ciao, sono Murmi. Che cosa ti piace fare, e che cosa ti incuriosisce in questo periodo? Ti aiuto a trovare un faro lontano nello spazio.",
     "openerHas": "Hai già dei fari: {{names}}. Vuoi cambiarne uno, aggiungerne uno o parlare d’altro?",
     "inputLabel": "Racconta a Murmi che cosa ti piace",
     "send": "Invia",
@@ -530,7 +451,7 @@
     "setLabel": "Scegli come faro: {{name}}",
     "isSet": "Faro",
     "isSetLabel": "Già un faro: {{name}}",
-    "horizon": "Capitolo dell’orizzonte",
+    "horizon": "Pianeta lontano",
     "limit": "Puoi avere al massimo due fari. Prima togline uno qui sopra.",
     "lit": "Il faro «{{name}}» è acceso! Ne vuoi un altro, o uno diverso?",
     "announceSet": "Faro scelto: {{name}}. Il suo percorso ora appare sulla mappa.",
@@ -540,5 +461,194 @@
     "retry": "Riprova",
     "saveFailed": "Il faro non è stato salvato. Riprova.",
     "unknownTarget": "Questo posto non può più essere un faro. Chiedine un altro a Murmi."
+  },
+  "guide": {
+    "next": "Avanti",
+    "back": "Indietro",
+    "skip": "Salta",
+    "step": "{{step}} di {{count}}",
+    "announce": "Passo {{step}} di {{count}}: {{title}}. {{body}}",
+    "tab": "Prima tocca «{{tab}}».",
+    "openChat": "Prima apri i messaggi con il pulsante in alto.",
+    "ask": {
+      "title": "Continuiamo con la parte successiva?",
+      "body": "Poi: {{stage}}.",
+      "yes": "Sì",
+      "no": "Non ora"
+    },
+    "later": {
+      "title": "Quando vuoi",
+      "body": "Puoi continuare in qualsiasi momento dalla stella in basso a sinistra.",
+      "ok": "OK",
+      "bodyAway": "Puoi continuare in qualsiasi momento dalla stella in basso a sinistra della mappa stellare.",
+      "doneTitle": "Hai visto tutta la guida!",
+      "done": "Puoi rivedere ogni parte dalla stella in basso a sinistra della mappa stellare."
+    },
+    "menu": {
+      "title": "La guida di Murmi",
+      "continue": "Riprendi da dove avevi lasciato",
+      "start": "Inizia",
+      "replay": "Rivedi",
+      "done": "fatto"
+    },
+    "stages": {
+      "map": "La mappa stellare",
+      "ask": "Fare una domanda",
+      "classroom": "Insegnante e classe online",
+      "advanced": "Lavagna e ripasso"
+    },
+    "steps": {
+      "map": {
+        "tree": {
+          "title": "Ecco i tuoi pianeti",
+          "body": "I più vicini al suolo vengono per primi."
+        },
+        "next": {
+          "title": "Il tuo prossimo pianeta",
+          "body": "La navicella ci sta volando. Tocca il pianeta."
+        },
+        "card": {
+          "title": "Un pianeta da vicino",
+          "body": "Aprilo per vedere le sue isole.",
+          "bodyNeeds": "«{{needs}}»: utile da sapere prima. Aprilo per vedere le sue isole.",
+          "bodyLeads": "«{{leads}}»: dove ti porta. Aprilo per vedere le sue isole.",
+          "bodyNeedsLeads": "«{{needs}}» è utile da sapere prima, «{{leads}}» mostra dove ti porta. Ora aprilo."
+        },
+        "light": {
+          "title": "Segui la strada",
+          "body": "Vai da un luogo all’altro. Toccane uno per aprirlo."
+        },
+        "star": {
+          "title": "Qui si impara",
+          "body": "Premi questo pulsante quando vuoi. Oppure continua prima con me."
+        },
+        "back": {
+          "title": "Torna alla mappa stellare",
+          "body": "«{{subject}}» ti riporta a tutti i pianeti."
+        },
+        "lighthouse": {
+          "title": "Una meta lontana",
+          "body": "Scegli qualcosa di lontano e io disegno la strada per arrivarci."
+        }
+      },
+      "ask": {
+        "field": {
+          "title": "Fai la tua domanda",
+          "body": "Clicca qui e scrivi la tua domanda. La invii tu con la freccia.",
+          "bodyTouch": "Tocca qui e scrivi la tua domanda. La invii tu con la freccia."
+        },
+        "mic": {
+          "title": "Chiedi a voce",
+          "body": "Premi il microfono e di’ la tua domanda. Compare nel campo."
+        },
+        "add": {
+          "title": "Aggiungi un’immagine",
+          "body": "Con + aggiungi un’immagine del tuo esercizio."
+        },
+        "sources": {
+          "title": "Foto, file o telefono",
+          "body": "Scatta una foto, scegli un file o inviala dal telefono."
+        }
+      },
+      "classroom": {
+        "teacher": {
+          "title": "Chiedi a un insegnante",
+          "body": "Sotto la mia risposta puoi chiedere a un vero insegnante."
+        },
+        "ways": {
+          "title": "Testo o classe online",
+          "body": "L’insegnante risponde per iscritto o ti incontra in una classe online."
+        },
+        "try": {
+          "title": "Prova la classe",
+          "body": "Avanti apre una classe dimostrativa. Non c’è nessun insegnante e non si invia nulla."
+        },
+        "chat": {
+          "title": "Scrivi all’insegnante",
+          "body": "Invia un messaggio qualsiasi. L’insegnante demo risponde."
+        },
+        "board": {
+          "title": "La lavagna",
+          "body": "Qui disegnate insieme. Prova a tracciare una linea."
+        },
+        "leave": {
+          "title": "Esci dalla classe",
+          "body": "«{{leave}}» ti riporta alla mappa stellare."
+        }
+      },
+      "advanced": {
+        "review": {
+          "title": "Ripasso",
+          "body": "Quando c’è da ripassare, sto in alto sulla mappa. Toccami."
+        },
+        "mistakes": {
+          "title": "I tuoi errori",
+          "body": "Le domande sbagliate tornano. Aprile con «Ripassa» sulla scheda di una stella."
+        },
+        "open": {
+          "title": "Strumenti della lavagna",
+          "body": "Avanti apre la classe dimostrativa per gli strumenti di disegno."
+        },
+        "pen": {
+          "title": "Penna e colore",
+          "body": "Scegli un colore e traccia una linea."
+        },
+        "eraser": {
+          "title": "Gomma",
+          "body": "Scegli la gomma e cancella qualcosa."
+        },
+        "clear": {
+          "title": "Pulisci la lavagna",
+          "body": "Questo cancella tutta la lavagna."
+        },
+        "photo": {
+          "title": "Foto di un esercizio",
+          "body": "Metti una foto del tuo esercizio sulla lavagna."
+        },
+        "mark": {
+          "title": "Segnalo",
+          "body": "Prendi la penna e cerchia dove ti serve aiuto."
+        }
+      }
+    }
+  },
+  "junior": {
+    "path": "Il tuo percorso: {{subject}}",
+    "starsLeft_one": "Ancora {{count}} stella su questo pianeta.",
+    "starsLeft_many": "Ancora {{count}} stelle su questo pianeta.",
+    "starsLeft_other": "Ancora {{count}} stelle su questo pianeta.",
+    "tricky": "Era difficile. Riprova!",
+    "allLit": "Qui brillano tutte le stelle!",
+    "lookAround": "Guarda tutto il cielo.",
+    "wholeSky": "Vedi tutto il cielo",
+    "myPath": "Il mio percorso",
+    "backToPath": "Torna al mio percorso",
+    "learnedOf_one": "Pianeti imparati: {{done}} su {{count}}",
+    "learnedOf_many": "Pianeti imparati: {{done}} su {{count}}",
+    "learnedOf_other": "Pianeti imparati: {{done}} su {{count}}",
+    "learned": "{{name}}: imparato",
+    "current": "{{name}}: sei qui, stelle accese: {{lit}} su {{total}}",
+    "started": "{{name}}: iniziato, stelle accese: {{lit}} su {{total}}",
+    "again": "{{name}}: da ripassare",
+    "ahead": "{{name}}: più avanti",
+    "review_one": "{{count}} scheda da ripassare",
+    "review_many": "{{count}} schede da ripassare",
+    "review_other": "{{count}} schede da ripassare"
+  },
+  "ground": {
+    "anywhere": "Questi argomenti non dipendono l’uno dall’altro. Comincia da dove vuoi.",
+    "map": {
+      "buildsOn": "si basa su {{name}}",
+      "chosen": "scheda aperta",
+      "backToMurmi": "Torna da Murmi",
+      "legend": {
+        "islands": "Ogni isola è un argomento. Il suo pulsante mostra una barra per ogni lezione.",
+        "learned": "Oro con la spunta: l’hai imparato. Anche la strada dietro di te è d’oro.",
+        "now": "Il pulsante d’oro con la freccia è dove continui. Murmi ti aspetta lì.",
+        "ahead": "Le isole grigie e i puntini sono ancora davanti a te. L’ordine è un suggerimento.",
+        "free": "Puoi entrare in qualsiasi isola, quando vuoi.",
+        "keys": "Tasti: Tab e le frecce vanno da un’isola all’altra, Invio entra."
+      }
+    }
   }
 }

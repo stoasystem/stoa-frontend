@@ -125,7 +125,7 @@ describe('the bell counts every unread notification, not only the newest 50 (#37
     const button = bell()
     for (const [language, label] of [
       ['de', 'Mitteilungen, 99+ ungelesen'],
-      ['fr', 'Notifications, 99+ non lue(s)'],
+      ['fr', 'Notifications, 99+ non lues'],
       ['it', 'Notifiche, 99+ da leggere'],
     ] as const) {
       await i18n.changeLanguage(language)

@@ -71,7 +71,8 @@ function LanguageGroup() {
   )
 }
 
-function PasswordGroup() {
+/** `student`: the sky /me, whose filled buttons are gold (#990); the light /me keeps the accent. */
+function PasswordGroup({ student }: { student: boolean }) {
   const { t } = useTranslation(['auth', 'common'])
   const location = useLocation()
   const heading = useRef<HTMLHeadingElement>(null)
@@ -103,7 +104,7 @@ function PasswordGroup() {
         <p className="m-0 text-[15px] leading-[1.45] text-caption" role="status">
           {t(passwordChangeStatusKey(flow), { email: flow.maskedRecipient, context: flow.context })}
         </p>
-        <PasswordChangeFields flow={flow} idPrefix="me-password" />
+        <PasswordChangeFields flow={flow} idPrefix="me-password" primary={student ? 'onSky' : 'filled'} />
         {flow.step === 'done' && (
           <div>
             <Button variant="plain" onClick={flow.reset}>
@@ -125,8 +126,18 @@ function ProfileGroup({ student }: { student: boolean }) {
   return (
     <div className={cn('flex flex-col gap-2', student && 'pb-3')}>
       <Group title={t('me.profile.heading')}>
-        <Row compact title={t('me.profile.name')} trailing={<span className="truncate">{user.name}</span>} />
-        <Row compact title={t('me.profile.email')} trailing={<span className="truncate">{user.email}</span>} />
+        <Row
+          compact
+          shrinkTrailing
+          title={t('me.profile.name')}
+          trailing={<span className="truncate" title={user.name}>{user.name}</span>}
+        />
+        <Row
+          compact
+          shrinkTrailing
+          title={t('me.profile.email')}
+          trailing={<span className="truncate" title={user.email}>{user.email}</span>}
+        />
       </Group>
       <p className="m-0 px-4 text-[13px] leading-[1.35] text-caption">{t('me.profile.managed', { context })}</p>
     </div>
@@ -168,7 +179,7 @@ function StudentMe({ user, title }: { user: CurrentUser; title: string }) {
           </div>
           <div className="me-col">
             <div className="me-card">
-              <PasswordGroup />
+              <PasswordGroup student />
             </div>
             <div className="me-card" data-danger>
               <DeleteAccountGroup collapsible />
@@ -214,7 +225,7 @@ export function MePage({ titleKey = 'studentRoutes.me.title' }: { titleKey?: str
 
         <LanguageGroup />
 
-        <PasswordGroup />
+        <PasswordGroup student={false} />
 
         {/* Last on the page, for every role that has /me (#651). */}
         <DeleteAccountGroup />

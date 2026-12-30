@@ -1,11 +1,10 @@
 /*
  * 卡 136 修复轮（Fable P0-2、P1-2、P1-7）：
- *   - 横屏时天区整体重排成更宽的网格，天区内部图形只等比缩放；
  *   - 天区名锚在天区包围盒正下方固定间距，左右留安全边，下有「星座名 · x / y」与金色进度细条；
  *   - 星座天空里的先修线是细虚线，不垫发光底；
  *   - 手机进入天区时，学习中的星留在安全边以内。
  * 卡 137：天区换成星座区（数学 16 个，一区一个星座），断言里的天区 id 随之换成新的；
- * 「横屏四个天区一行」改为按分区成行，「放不下的天区取最大的星座」改为整个星座取景（一区只剩一个星座）。
+ * 「放不下的天区取最大的星座」改为整个星座取景（一区只剩一个星座）。
  * 卡 139：取景边距从 FIGURED_NEBULA.sidePx 挪到 CLUSTER_FRAME（星座近景扣面板后的取景区），手机左右边换成 CLUSTER_FRAME.phone.padX。
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -16,8 +15,7 @@ import { createCanvas2DRenderer } from '@/features/starmap/render/canvas2d'
 import { figureBox } from '@/features/starmap/render/constellations'
 import { placeEdgeBox } from '@/features/starmap/render/links'
 import { STATE_IN_PROGRESS, type SceneData, type SceneFrame, type StarMapRenderer } from '@/features/starmap/render/types'
-import { landscapeConstellationSky, sectorGrid } from '@/features/starmap/constellation/layoutConstellationSky'
-import { REGIONS_137, SECTORS_137 } from '@/features/starmap/constellation/constellationSky.data'
+import { SECTORS_137 } from '@/features/starmap/constellation/constellationSky.data'
 import { projectStarMap } from '@/features/starmap/readModelSource'
 import { sheetBand } from '@/features/starmap/view/layers'
 import { demoKnowledgeMap } from '@/dev/preview/lighting'
@@ -27,7 +25,6 @@ import { fakeCanvas, fakeClock, THEME, type CanvasCounter } from './starmapHarne
 beforeEach(() => vi.stubGlobal('Path2D', class {}))
 afterEach(() => vi.unstubAllGlobals())
 
-const MATH = REGIONS_137.filter((r) => r.subjectId === 'math').map((r) => r.regionId)
 const GEOMETRY = 'math-triangles-proof'
 
 type Fill = { x: number; y: number; w: number; h: number; style: string }
@@ -83,43 +80,6 @@ function view(width: number, height: number, data: KnowledgeMapResponse, target:
   return { stats: real.stats, scene: scene!, frame: frame!, fills, texts }
 }
 
-describe('横屏重排', () => {
-  // 卡 140：星座区按星座树的学习顺序排，分区不再连成整段，原「数学三行：数与运算与代数、几何、数据与概率」
-  // 改为不变式：行号与 sectorGrid 按重组表顺序排出的一致，同一行从左到右按表序。
-  it('数学按重组表顺序与分区规则排进网格，天区内部只等比缩放', () => {
-    const map = projectStarMap(demoKnowledgeMap(1000), { subjectId: 'math', language: 'de' })
-    const wide = landscapeConstellationSky(map)
-    expect(landscapeConstellationSky(map).stars).toBe(wide.stars)
-    const boxOf = (figures: NonNullable<typeof wide.figures>, id: string) => figures.find((f) => f.nebulaId === id)!.box
-    const rowOf = new Map<string, number>()
-    const tops = [...new Set(MATH.map((id) => Math.round(((boxOf(wide.figures!, id).y0 + boxOf(wide.figures!, id).y1) / 2) * 1e4)))].sort((a, b) => a - b)
-    expect(tops.length).toBeGreaterThanOrEqual(3)
-    for (const id of MATH) {
-      const b = boxOf(wide.figures!, id)
-      rowOf.set(id, tops.findIndex((t) => Math.abs(t - Math.round(((b.y0 + b.y1) / 2) * 1e4)) <= 1))
-    }
-    const rows = MATH.map((id) => rowOf.get(id)!)
-    expect(rows.every((row) => row >= 0)).toBe(true)
-    expect(rows).toEqual([...rows].sort((a, b) => a - b))
-    const sectors = MATH.map((id) => REGIONS_137.find((r) => r.regionId === id)!.sector)
-    const fits = Array.from({ length: MATH.length }, (_, k) => k + 1).some((cols) => {
-      const grid = sectorGrid(sectors, cols).at.map((a) => a.row)
-      return grid.every((row, i) => row === rows[i])
-    })
-    expect(fits, rows.join(',')).toBe(true)
-    // 同一行从左到右按重组表的顺序。
-    for (const row of new Set(rows)) {
-      const xs = MATH.filter((id) => rowOf.get(id) === row).map((id) => boxOf(wide.figures!, id).x0)
-      expect(xs).toEqual([...xs].sort((a, b) => a - b))
-    }
-    // 同一天区里两颗星的距离之比处处相同。
-    const own = map.stars.flatMap((star, i) => (star.nebulaId === GEOMETRY ? [i] : []))
-    const d = (stars: typeof map.stars, a: number, b: number) => Math.hypot(stars[a].x - stars[b].x, stars[a].y - stars[b].y)
-    const ratio = d(wide.stars, own[0], own[1]) / d(map.stars, own[0], own[1])
-    expect(d(wide.stars, own[2], own[4]) / d(map.stars, own[2], own[4])).toBeCloseTo(ratio, 6)
-  })
-})
-
 describe.each([
   ['wide', 1440, 900],
   ['phone', 390, 844],
@@ -132,7 +92,7 @@ describe.each([
   })
 })
 
-// 卡 138 补：画布上不再写分区标题（大写的分区名与后面拉到行尾的细线），分区只在星座列表里分组。
+// 卡 138 补：画布上不再写分区标题（大写的分区名与后面拉到行尾的细线）；2026-12-27 起界面上哪里都不分区（#859）。
 describe('分区标题', () => {
   for (const [label, width, height, target] of [
     ['宽屏转盘', 1440, 900, { layer: 'map' }],
@@ -171,7 +131,7 @@ describe('手机进入天区', () => {
 /*
  * 卡 136 修复第二轮（Fable 复审 N3、N9、N8）：
  *   - 手机进入放不下的天区：最大的星座连同学习中的星完整取景并居中，宁可字形小；
- *   - 进入天区后屏内每个星座都有「主题 · 星座 · x / y」，锚在它自己下方；
+ *   - 进入天区后屏内每个星座都有「主题 · x / y」，锚在它自己下方；
  *   - 去向名让开选中星的锁定环与星名。
  */
 describe('手机进入天区', () => {
@@ -215,7 +175,7 @@ describe.each([
     }
     const own = scene.figures!.flatMap((figure, f) => (figure.nebula === n && visible(f) ? [f] : []))
     expect(own.length).toBeGreaterThan(0)
-    for (const f of own) expect(named.has(f), scene.figures![f].name ?? '').toBe(false)
+    for (const f of own) expect(named.has(f), scene.figures![f].topicName).toBe(false)
   })
 })
 

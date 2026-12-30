@@ -182,7 +182,8 @@ describe('Ask from the planet', () => {
     const risen = screen.getByRole('dialog', { name: 'Ask' })
     expect(risen).toHaveAttribute('aria-modal', 'true')
     expect(risen).toHaveAttribute('data-ask-surface', 'rise')
-    expect(risen).toHaveAttribute('data-ask-motion', 'rise')
+    // Its motion is `src/motion`'s (`askMotion.test.tsx`), not an animation of its own.
+    expect(risen.style.animation).toBe('')
     // The composer's width and line: 640 at most, centred, its bottom where the composer stood.
     expect(risen.style.maxWidth).toBe('640px')
     expect(risen.style.marginLeft).toBe('auto')
@@ -274,7 +275,7 @@ describe('Ask says how to dictate, behind a microphone (#515, #553)', () => {
   it("in Ask's own composer, with no line over it any more", async () => {
     show({ width: 1280, direct: null })
     const panel = screen.getByRole('dialog', { name: 'Ask' })
-    const field = within(panel).getByRole('textbox', { name: 'Your question' })
+    const field = await within(panel).findByRole('textbox', { name: 'Your question' })
     await userEvent.click(field)
     expect(dictation()).toBeNull()
     await userEvent.click(within(panel).getByRole('button', { name: 'Ask by voice' }))
@@ -526,19 +527,12 @@ describe('typing with an input method', () => {
   })
 })
 
-describe('reduced motion', () => {
-  it('lets the dragged sheet go back without the spring', async () => {
-    show({ width: 375, reducedMotion: true })
+describe('motion', () => {
+  it.each([true, false])('has no transition of its own; both heights and the drag are the motion layer’s (reduced: %s)', async (reducedMotion) => {
+    show({ width: 375, reducedMotion })
     await userEvent.type(dockedField(), 'W')
 
-    expect(screen.getByRole('dialog', { name: 'Ask' }).style.transition).toBe('none')
-  })
-
-  it('eases between its two heights otherwise; the drag back is the motion layer’s spring', async () => {
-    show({ width: 375 })
-    await userEvent.type(dockedField(), 'W')
-
-    expect(screen.getByRole('dialog', { name: 'Ask' }).style.transition).toContain('height')
+    expect(screen.getByRole('dialog', { name: 'Ask' }).style.transition).toBe('')
   })
 })
 
@@ -648,7 +642,6 @@ describe('beside the map, after a star was followed from Ask (#660)', () => {
 
     const panel = screen.getByRole('complementary', { name: 'Ask' })
     expect(panel).toHaveAttribute('data-ask-surface', 'panel')
-    expect(panel).toHaveAttribute('data-ask-motion', 'panel')
     expect(panel).toHaveAttribute('data-ask-conversation', 'c1')
     expect(panel.style.width).toBe('420px')
     // The page area is what is left beside the panel, so the map re-centres there.
@@ -665,7 +658,7 @@ describe('beside the map, after a star was followed from Ask (#660)', () => {
     show({ width: 1280 })
     const panel = screen.getByRole('complementary', { name: 'Ask' })
 
-    await userEvent.type(within(panel).getByRole('textbox', { name: 'Your question' }), 'And then?{Enter}')
+    await userEvent.type(await within(panel).findByRole('textbox', { name: 'Your question' }), 'And then?{Enter}')
 
     await vi.waitFor(() => expect(server.stream.streamConversationMessage).toHaveBeenCalledTimes(1))
     expect(screen.getByRole('complementary', { name: 'Ask' })).toBe(panel)
@@ -705,20 +698,6 @@ describe('beside the map, after a star was followed from Ask (#660)', () => {
     expect(sheet).toHaveAttribute('data-ask-surface', 'sheet')
     expect(sheet.style.height).toBe('72%')
     expect(screen.queryByRole('button', { name: 'Show bigger' })).toBeNull()
-  })
-})
-
-describe('the rise from the docked composer, in motion (#660)', () => {
-  const css = readFileSync('src/index.css', 'utf8')
-
-  it('grows up from the composer and fades in', () => {
-    expect(css).toMatch(/\[data-ask-motion="rise"\]\s*\{\s*animation: ask-rise-in /)
-    expect(css).toMatch(/@keyframes ask-rise-in \{\s*from \{\s*opacity: 0;\s*clip-path: inset\(calc\(100% - 46px\)/)
-  })
-
-  it('is a crossfade under reduced motion, as the panel and the sheet are', () => {
-    const reduced = css.slice(css.indexOf('@media (prefers-reduced-motion: reduce)', css.indexOf('ask-rise-in')))
-    expect(reduced).toMatch(/^@media \(prefers-reduced-motion: reduce\) \{\s*\[data-ask-motion\] \{\s*animation: ask-fade-in /)
   })
 })
 
@@ -836,7 +815,10 @@ describe('full screen (#676)', () => {
 
     await userEvent.click(toggle(sheet, 'Full screen'))
 
-    expect(sheet.querySelector<HTMLElement>('[data-ask-composer-area]')!.style.padding).toBe('0px 12px 34px')
+    const area = sheet.querySelector<HTMLElement>('[data-ask-composer-area]')!
+    expect([area.style.paddingTop, area.style.paddingLeft, area.style.paddingRight]).toEqual(['0px', '12px', '12px'])
+    // As high as the docked composer it opened from: one composer, in one place (src/motion).
+    expect(area.style.paddingBottom).toBe('34px')
   })
 
   it('takes the phone sheet to 100% and back to 72%', async () => {
@@ -849,7 +831,6 @@ describe('full screen (#676)', () => {
 
     expect(sheet.style.height).toBe('100%')
     expect(sheet.style.borderRadius).toBe('0px')
-    expect(sheet.style.transition).toContain('height')
     expect(toggle(sheet, 'Leave full screen')).toHaveFocus()
 
     await userEvent.click(toggle(sheet, 'Leave full screen'))
@@ -858,7 +839,7 @@ describe('full screen (#676)', () => {
     expect(toggle(sheet, 'Full screen')).toHaveFocus()
   })
 
-  it('eases nothing on the phone under reduced motion', async () => {
+  it('is at its other height at once on the phone under reduced motion', async () => {
     show({ width: 375, reducedMotion: true })
     await userEvent.type(dockedField(), 'W')
     const sheet = screen.getByRole('dialog', { name: 'Ask' })
@@ -866,7 +847,7 @@ describe('full screen (#676)', () => {
     await userEvent.click(toggle(sheet, 'Full screen'))
 
     expect(sheet.style.height).toBe('100%')
-    expect(sheet.style.transition).toBe('none')
+    expect(sheet).not.toHaveAttribute('data-motion-placing')
   })
 
   it('goes back to 72% on a drag down from full screen, and closes on a second', async () => {
@@ -963,7 +944,6 @@ describe('full screen (#676)', () => {
     }
   })
 })
-
 describe('a conversation of no particular subject (stoa-backend#729)', () => {
   it('is listed and opens under its own title', async () => {
     const any = { id: 'c-any', title: 'Why is 7 prime?', subject: null, grade: '8', updatedAt: '2026-09-21T10:00:00.000Z' }

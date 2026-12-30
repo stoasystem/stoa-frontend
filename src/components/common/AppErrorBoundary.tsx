@@ -33,7 +33,7 @@ function ErrorFallback({ resetErrorBoundary }: { resetErrorBoundary: () => void 
   const context = useAddressContext()
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-6 text-foreground">
+    <div className="flex min-h-dvh items-center justify-center bg-background px-6 text-foreground">
       <div role="alert" className="max-w-md text-center">
         <h1 className="text-xl font-semibold">{t('errorBoundary.title')}</h1>
         <p className="mt-2 text-sm leading-6 text-muted-foreground">

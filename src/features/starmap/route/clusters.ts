@@ -29,7 +29,7 @@ export type ClusterDefinition = {
   mainline?: readonly string[]
 }
 
-/** 70 个星座区，即重组表的顺序；clusterId 就是 regionId。 */
+/** 71 个星座区，即重组表的顺序；clusterId 就是 regionId。 */
 export const CLUSTER_TABLE: readonly ClusterDefinition[] = REGIONS_137.map((region) => ({
   clusterId: region.regionId,
   topicIds: region.topics,

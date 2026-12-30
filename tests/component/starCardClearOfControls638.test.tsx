@@ -5,8 +5,8 @@
  * stage, as tall as its details: its "Weiter" went under the docked Ask
  * composer (a press on its left half sent the draft) and the zoom pair sat
  * over its lower right corner. The card now keeps to the band between the
- * page's controls -- under the top line, over the docked composer. Since card 142 a wide constellation page zooms only with the
- * "− Level +" control at the top, so the card keeps the stage's own 24 px
+ * page's controls -- under the top line, over the docked composer. A constellation
+ * has no zoom buttons (#873), so the card keeps the stage's own 24 px
  * margin on the right. A card 136 follow-up has the
  * card fill that whole band (the top right's stack folds away while it is
  * open) and, taller than it, scroll as one: no scroll region inside it.
@@ -75,16 +75,13 @@ describe('the wide star card keeps clear of the floating controls (#638)', () =>
     view.unmount()
   })
 
-  it('keeps the stage’s margin on the right: "− Level +" is the only zoom on a wide constellation page (card 142)', () => {
+  it('keeps the stage’s margin on the right: a constellation has no zoom buttons (#873)', () => {
     const view = showAt(1280, 800)
     const card = view.container.querySelector<HTMLElement>('[data-star-card]')!
     expect(STAR_CARD_PLACE.right).toBe(24)
     expect(card.style.right).toBe('24px')
-    // Card 142: the "− Level +" control stands in the top right's stack (folded with it while the card is open);
-    // no zoom pair at the bottom right beside the card.
-    const level = view.container.querySelector<HTMLElement>('[data-zoom-level]')
-    expect(level).not.toBeNull()
-    expect(level!.closest('[data-starmap-top-tools]')).not.toBeNull()
+    // Neither the zoom pair nor the way back to the whole constellation stands beside the card.
+    expect(view.container.querySelector('[data-starmap-whole]')).toBeNull()
     expect(view.container.querySelector('[data-starmap-zoom]')).toBeNull()
     expect(within(view.container).queryByRole('group', { name: en.zoom.group })).toBeNull()
     view.unmount()

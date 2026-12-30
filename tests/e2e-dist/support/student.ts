@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 import type { MockBackend } from './backend'
-import { ANSWER_STYLES, GRADES } from '../../fakes/profileChoices'
+import { ANSWER_STYLES, GRADES, INTERFACE_MODES } from '../../fakes/profileChoices'
 
 export const STUDENT = {
   id: 'e2e-student-1',
@@ -42,6 +42,22 @@ export type Conversation = { id: string; subject: string | null; grade: string; 
 export class StudentWorld {
   /** The map has a second star, "Adding fractions", beside the one it always has. */
   secondStar = false
+  /**
+   * The subject the map's star is of: each lands on a planet of its own (#859).
+   */
+  subject: 'math' | 'physics' = 'math'
+  /** What the chapter of the map's star is called. */
+  chapterName = 'Reducing fractions'
+  /** The map has two constellations of the app's own table as well, side by side. */
+  neighbours = false
+  /** Physics (one route) and English (two) are on the map after mathematics; "Sine" is needed for "Oscillations" in physics. */
+  otherSubjects = false
+  /** More constellations of mathematics are on the map: enough of them for the carousel to have some far off. */
+  farOnes = false
+  /** Every constellation of mathematics the app's table has is on the map, a star in each. */
+  wholeSubject = false
+  /** One of the stars of `neighbours` is lit, by its unit id, and has not lit up on the map yet. */
+  neighbourLit = ''
   readonly conversations = new Map<string, Conversation>()
   readonly commands = new Map<string, Command>()
   /** Answers finish on their own after this many reads of their progress, unless held. */
@@ -74,6 +90,12 @@ export class StudentWorld {
    * as the read model would, so the reminder has a star to fly to.
    */
   reviewSummary = { dueCount: 0, scheduledCount: 0, nextDueAt: '2026-09-29T08:00:00Z' }
+  /**
+   * The star "Reducing fractions" (its chapter is `installChapter`): lit, and not yet seen lit on the
+   * map until the map says so (`acknowledged-lit`, #342).
+   */
+  starLit = false
+  private starSeenLit = false
   /**
    * `usagePeriod` of `GET /students/me/entitlement` (stoa-backend#343): running, paid by a parent,
    * unless a test ends it. Ended (`expired`, or `none` for no period), Ask takes no new question (#615).
@@ -118,6 +140,9 @@ export class StudentWorld {
 
   /** `GET /students/me/profile`, with the year groups (stoa-backend#310) and answer styles (stoa-backend#314) to choose from. */
   profile() {
+    // The interface mode (#901), only where the contract has it, so either side may merge first.
+    // Once stoa-backend#803 is on its main, drop this check and always send both.
+    const hasInterfaceMode = this.backend.contract.declares('StudentProfileResponse', 'interfaceMode')
     return {
       id: 'e2e-profile-1',
       userId: STUDENT.id,
@@ -126,12 +151,13 @@ export class StudentWorld {
       grade: this.grade,
       primarySubjects: this.primarySubjects,
       answerStyle: this.answerStyle,
+      ...(hasInterfaceMode ? { interfaceMode: 'auto' } : {}),
       guardianStatus: 'linked',
       // stoa-backend#757：灯塔目标，必填；这名学生还没设
       lighthouses: [],
       createdAt: '2026-09-01T08:00:00Z',
       updatedAt: '2026-09-01T08:00:00Z',
-      choices: { grade: GRADES, answerStyle: ANSWER_STYLES },
+      choices: { grade: GRADES, answerStyle: ANSWER_STYLES, ...(hasInterfaceMode ? { interfaceMode: INTERFACE_MODES } : {}) },
     }
   }
 
@@ -141,6 +167,7 @@ export class StudentWorld {
     const denied = { status: 401, body: { detail: 'Not authenticated' } }
     this.installAskSurroundings()
     this.installKnowledgeMap()
+    this.installChapter()
 
     b.on('POST', '/auth/login', ({ body }) => {
       const { email, password } = body as { email: string; password: string }
@@ -286,7 +313,7 @@ export class StudentWorld {
    * of every star, and the few stars around one in full (#503).
    */
   private installKnowledgeMap() {
-    const reducing = {
+    const halfway = {
       unitId: 'reducing',
       name: 'Reducing fractions',
       nebulaId: 'fractions',
@@ -303,17 +330,48 @@ export class StudentWorld {
       chapter: this.newcomer ? { lessonCount: 2, lessonsDone: 0, nextLesson: null } : { lessonCount: 2, lessonsDone: 1, nextLesson: null },
     }
     // Beside it in the same constellation, for a world that needs a second star.
+    const reducing = halfway
+    const own = () =>
+      this.starLit ? { ...halfway, state: 'lit', progress: 1, litAt: '2026-09-29T08:00:00Z', litAtSource: 'observed', unmetExercises: 0, recommendation: null, chapter: { lessonCount: 2, lessonsDone: 2, nextLesson: null } } : halfway
     const adding = { ...reducing, unitId: 'adding', name: 'Adding fractions', order: 1, state: 'ready', progress: 0, recommendation: null, x: 0.75 }
+    const math = this.subject === 'math'
+    const neighbours = [
+      { topicId: math ? 'math-circles-similarity-trig' : 'physics-forces', name: 'Circles and trigonometry', stars: ['Circles', 'Similarity', 'Sine'] },
+      { topicId: math ? 'math-analytic-geometry' : 'physics-motion-energy', name: 'Line and circle equations', stars: ['Line equations', 'Circle equations'] },
+    ]
+    const others = [
+      { subjectId: 'physics', topicId: 'physics-forces', name: 'Forces', stars: ['Speed', 'Newton'] },
+      { subjectId: 'physics', topicId: 'physics-waves-sound-light', name: 'Waves and light', stars: ['Oscillations', 'Light'] },
+      { subjectId: 'english', topicId: 'english-verbs', name: 'Tenses', stars: ['Present simple', 'Past simple'] },
+      { subjectId: 'english', topicId: 'english-food', name: 'Food', stars: ['Fruit'] },
+    ]
+    const far = [
+      ['math-ratio-percent', 'Ratio', 'Percent'],
+      ['math-sequences', 'Rows', 'Sums'],
+      ['math-linear-equations', 'Balance', 'Unknowns'],
+      ['math-functions-basics', 'Graphs', 'Slope'],
+      ['math-trig-functions', 'Sine wave', 'Period'],
+      ['math-statistics', 'Mean', 'Median'],
+      ['math-probability', 'Dice', 'Trees'],
+    ].map(([topicId, ...stars]) => ({ subjectId: 'math', topicId, name: topicId, stars }))
+    const whole = [
+      'counting-to-1000', 'times-divide', 'quantities', 'plane-shapes', 'patterns-logic', 'fractions-decimals', 'angles-area', 'data-chance', 'rational-powers', 'symmetry',
+      'solids', 'probability', 'linear-equations', 'sets-complex', 'ratio-percent', 'quadratics', 'functions-basics', 'triangles-proof', 'exponentials', 'circles-similarity-trig',
+      'vectors', 'statistics', 'trig-functions', 'sequences', 'analytic-geometry', 'dot-product', 'distributions', 'calculus', 'conics', 'integral',
+    ].map((id) => ({ subjectId: 'math', topicId: `math-${id}`, name: id, stars: [id] }))
+    const beside = () => [...(this.wholeSubject ? whole : []), ...(this.farOnes ? far : []), ...(this.neighbours ? neighbours.map((one) => ({ subjectId: this.subject, ...one })) : []), ...(this.otherSubjects ? others : [])]
+    const galaxies = () => ['physics', 'english'].filter(() => this.otherSubjects).map((subjectId) => ({ subjectId, name: subjectId === 'physics' ? 'Physics' : 'English', lit: 0, total: others.filter((one) => one.subjectId === subjectId).flatMap((one) => one.stars).length, enrolled: true }))
+    const neighbourStars = () => beside().flatMap(({ topicId, stars }) => stars.map((name, order) => ({ ...adding, unitId: name.toLowerCase().replace(' ', '-'), name, nebulaId: topicId, order }))).map((star) => (star.unitId === this.neighbourLit ? { ...star, state: 'lit', progress: 1, litAt: '2026-09-29T08:00:00Z', litAtSource: 'observed', unmetExercises: 0 } : star))
     this.backend.on('GET', '/practice/review/summary', ({ headers }) =>
       headers.authorization === `Bearer ${ACCESS_TOKEN}` ? { status: 200, body: this.reviewSummary } : { status: 401, body: { detail: 'Not authenticated' } },
     )
     this.backend.on('GET', '/practice/knowledge-map/stars', () => ({
       status: 200,
       body: {
-        subjectId: 'math',
+        subjectId: this.subject,
         focus: 'reducing',
         stars: [
-          { ...reducing, relation: 'focus', prerequisiteUnitIds: [], practiceSets: [] },
+          { ...own(), relation: 'focus', prerequisiteUnitIds: [], practiceSets: [] },
           ...(this.secondStar ? [{ ...adding, relation: 'nebula', prerequisiteUnitIds: [], practiceSets: [] }] : []),
         ],
       },
@@ -322,18 +380,87 @@ export class StudentWorld {
     const graded = () =>
       this.newcomer && GRADES.some((choice) => choice.code === this.grade)
         ? { ...reducing, recommendation: { source: 'system', reason: 'grade', relatedUnitId: null } }
-        : reducing
+        : own()
     this.backend.on('GET', '/practice/knowledge-map', () => ({
       status: 200,
       body: {
         view: 'skeleton',
-        subjectId: 'math',
-        galaxies: [{ subjectId: 'math', name: 'Mathematics', lit: 0, total: 1, enrolled: true }],
-        nebulae: [{ topicId: 'fractions', name: 'Fractions', order: 0, subjectId: 'math' }],
-        stars: this.secondStar ? [graded(), adding] : [graded()],
-        prerequisites: [],
-        summary: { lit: 0, total: 1, streakDays: 0, score: 0 },
+        subjectId: this.subject,
+        galaxies: [{ subjectId: this.subject, name: math ? 'Mathematics' : 'Physics', lit: 0, total: 1, enrolled: true }, ...galaxies()],
+        nebulae: [{ topicId: 'fractions', name: 'Fractions', order: 0, subjectId: this.subject }, ...beside().map(({ topicId, name, subjectId }, i) => ({ topicId, name, order: i + 1, subjectId }))],
+        stars: [graded(), ...(this.secondStar ? [adding] : []), ...neighbourStars()],
+        prerequisites: this.otherSubjects && this.neighbours ? [{ from: 'sine', to: 'oscillations' }] : [],
+        summary: { lit: this.starLit ? 1 : 0, total: 1, streakDays: 0, score: 0 },
+        ...((this.starLit || this.neighbourLit) && !this.starSeenLit ? { unacknowledgedLit: [this.neighbourLit || 'reducing'] } : {}),
       },
+    }))
+    this.backend.on('POST', '/practice/knowledge-map/acknowledged-lit', ({ body }) => {
+      this.starSeenLit = true
+      return { status: 200, body: { acknowledged: (body as { unitIds: string[] }).unitIds } }
+    })
+  }
+
+  /** The chapters behind the stars: a star's open card reads them ahead, so every world has them. */
+  private installChapter() {
+    const units = [
+      { id: 'reducing', title: this.chapterName, order: 0 },
+      { id: 'adding', title: 'Adding fractions', order: 1 },
+    ]
+    const lessonsOf = (unitId: string) => [1, 2].map((n) => ({ id: `${unitId}-${n}`, title: `Step ${n}`, order: n, unitId }))
+    const place = { gradeLevel: '8', topicId: 'fractions', subjectId: this.subject }
+    this.backend.on('GET', '/practice/curriculum/catalog', () => ({
+      status: 200,
+      body: {
+        subjects: [],
+        topics: [],
+        units: units.map((unit) => ({ ...place, ...unit, description: '', rolloutState: 'active' })),
+        lessons: units.flatMap((unit) =>
+          lessonsOf(unit.id).map(({ id, title, unitId }) => ({ ...place, id, unitId, title, objective: '', difficulty: 'intro', estimatedMinutes: 5, rolloutState: 'active', exerciseCount: 1, source: 'e2e' })),
+        ),
+        rolloutSubjects: [this.subject],
+        includePreview: false,
+        source: 'e2e',
+      },
+    }))
+    this.backend.on('GET', '/practice/{subject_id}/{topic_id}/roadmap', () => ({
+      status: 200,
+      body: {
+        ...place,
+        topic: { id: 'fractions', subjectId: this.subject, gradeLevel: '8', title: 'Fractions', description: '', progress: 0 },
+        progress: 0,
+        currentLessonId: 'reducing-2',
+        units: units.map((unit) => ({
+          ...unit,
+          description: '',
+          lessons: lessonsOf(unit.id).map((lesson) => ({
+            ...place,
+            ...lesson,
+            status: unit.id === 'reducing' && (lesson.order === 1 || this.starLit) ? 'completed' : lesson.order === 2 && unit.id === 'reducing' ? 'current' : 'available',
+            estimatedMinutes: 5,
+            challengeCount: 1,
+          })),
+        })),
+      },
+    }))
+    // One exercise each; the last one of "Reducing fractions" lights it.
+    const exercise = (lessonId: string) => ({ ...place, challengeId: `${lessonId}-e1`, lessonId, unitId: lessonId.slice(0, -2), topic: 'Fractions' })
+    this.backend.on('GET', '/practice/lessons/{lesson_id}', ({ pathname }) => {
+      const id = pathname.split('/')[3]
+      return {
+        status: 200,
+        body: {
+          ...place, id, unitId: id.slice(0, -2), title: `Step ${id.slice(-1)}`, topic: 'Fractions', difficulty: 'intro', status: 'available', estimatedMinutes: 5,
+          challenges: [{ ...exercise(id), type: 'multiple_choice', prompt: 'Pick B', options: ['A', 'B'], hintAvailable: false }],
+        },
+      }
+    })
+    this.backend.on('POST', '/practice/challenges/{challenge_id}/answer', ({ pathname }) => {
+      if (pathname.includes('reducing-2')) this.starLit = true
+      return { status: 200, body: { attemptId: 'a1', challengeId: pathname.split('/')[3], correct: true, standardAnswer: 'B', explanation: 'B is right.', feedback: 'Right.', retryAllowed: false, attemptsRemaining: 0 } }
+    })
+    this.backend.on('POST', '/practice/lessons/{lesson_id}/complete', ({ pathname }) => ({
+      status: 200,
+      body: { ...place, lessonId: pathname.split('/')[3], correctCount: 1, totalCount: 1, progressPoints: 10, studyStreak: 1, timeSpentSeconds: 30, mistakes: [] },
     }))
   }
 

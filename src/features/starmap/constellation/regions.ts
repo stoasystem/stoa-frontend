@@ -4,9 +4,13 @@
  * 一个星座区 = 一个真实星座，知识点按星序一一落在连线星上（重组表 regroup-137.json，
  * 经 scripts/build-constellation-sky.mjs 生成进 constellationSky.data.ts）。
  * 星座区 id 同时是星图上的天区 id（star.nebulaId）与 /map/:subject/cluster/:clusterId 的 clusterId。
+ *
+ * 「下一步」（CONTEXT.md，ADR 0008 第五次修订）只在这里定：一个学科用 `nextStepOf`，一座星座用 `nextStarOf`
+ * （或 `RegionProgress.nextUnitId`，同一颗）。各个画面只来问，不自己另挑。
  */
 import { CONSTELLATIONS, REGIONS_137 } from '@/features/starmap/constellation/constellationSky.data'
-import type { Star, StarMap } from '@/features/starmap/model/starMap'
+import { subjectOfNebula, type Star, type StarMap } from '@/features/starmap/model/starMap'
+import { courseOrder } from '@/features/starmap/routes/routeOrder'
 import { normalSubjectId } from '@/lib/subjects'
 
 /** 一个星座区。名字都是 i18n 键（带命名空间，可直接交给 t）。 */
@@ -15,16 +19,10 @@ export type ConstellationRegion = {
   regionId: string
   /** 学科 id：math、english、physics、german。 */
   subjectId: string
-  /** 分区 id：网格按它分组换行，星座列表按它分组。 */
-  sector: string
-  /** 分区名的 i18n 键。 */
-  sectorNameKey: string
   /** IAU 星座缩写，如 Gem。 */
   constellation: string
   /** 星座区名的 i18n 键。 */
   nameKey: string
-  /** 星座本名的 i18n 键。 */
-  constellationNameKey: string
   /** 知识点 unitId，按星序：第 i 个落在星座第 i 颗连线星上，也是学习顺序。 */
   units: string[]
   /** 连线星比知识点多出的装饰星数，不算进度。 */
@@ -41,11 +39,8 @@ const ALL: readonly ConstellationRegion[] = REGIONS_137.map(
   (r): ConstellationRegion => ({
     regionId: r.regionId,
     subjectId: r.subjectId,
-    sector: r.sector,
-    sectorNameKey: `starmap:regions137.sectors.${r.sector}`,
     constellation: r.constellation,
     nameKey: `starmap:regions137.regions.${r.regionId}`,
-    constellationNameKey: `starmap:regions137.constellations.${r.constellation}`,
     units: [...r.units],
     spare: Math.max(0, (lineStars.get(r.constellation) ?? r.units.length) - r.star.filter((i) => i >= 0).length),
     parent: r.parent,
@@ -60,12 +55,12 @@ for (const r of ALL) bySubject.set(r.subjectId, [...(bySubject.get(r.subjectId) 
 
 const subjectKey = (subjectId: string) => normalSubjectId(subjectId) ?? subjectId
 
-/** 全部 70 个星座区，按重组表顺序。 */
+/** 全部 71 个星座区，按重组表顺序。 */
 export function allRegions(): readonly ConstellationRegion[] {
   return ALL
 }
 
-/** 一个学科的星座区，按重组表顺序（即全景里的阅读顺序）；学科 id 认别名，如 Mathematik。未知学科为空数组。 */
+/** 一个学科的星座区，按重组表顺序（编号的次序见 `regionsInOrder`）；学科 id 认别名，如 Mathematik。未知学科为空数组。 */
 export function regionsOf(subjectId: string): ConstellationRegion[] {
   return [...(bySubject.get(subjectKey(subjectId)) ?? [])]
 }
@@ -89,15 +84,15 @@ export type RegionProgress = {
   total: number
   /** done 全部点亮；active 有学习中的星；started 有点亮但未完成且没有学习中；untouched 一颗都没动。 */
   state: RegionState
-  /**
-   * 起点：按星序第一颗未点亮、且先修都已点亮（或没有先修）的星。
-   * 全区都已点亮，或未点亮的星都还卡在别的星座区的先修上时为 null。
-   */
-  startUnitId: string | null
-  /** 起点为 null 且不是全部点亮时，需要先去的星座区 id；顺着它可能还要再先去别处。 */
-  startBlockedBy: string | null
-  /** 接着学哪颗：推荐的、学习中的、起点、按星序第一颗未点亮的，依次取；全部点亮为 null。 */
+  /** 这座的下一颗（`nextStarOf`）；全部点亮为 null。 */
   nextUnitId: string | null
+  /** 建议先学的星座区 id：没学完的父星座。只是建议，不影响下一颗（ADR 0004）；没有，或这座已全部点亮，为 null。 */
+  learnFirst: string | null
+}
+
+/** 星所在的星座区：重组表里列着它的，表里没有时是它布局到的；都没有为 null。 */
+function regionOfStar(star: Pick<Star, 'unitId' | 'nebulaId'>): ConstellationRegion | null {
+  return byUnit.get(star.unitId) ?? byId.get(star.nebulaId) ?? null
 }
 
 /**
@@ -105,7 +100,7 @@ export type RegionProgress = {
  * 与 membersOf 同一条规则。演示知识点这类不在表里的星，靠后一条找到自己的区。
  */
 export function inRegion(star: Pick<Star, 'unitId' | 'nebulaId'>, region: ConstellationRegion): boolean {
-  return region.units.includes(star.unitId) || (star.nebulaId === region.regionId && !byUnit.has(star.unitId))
+  return regionOfStar(star) === region
 }
 
 /**
@@ -125,43 +120,58 @@ export function membersOf(map: Pick<StarMap, 'stars'>, region: ConstellationRegi
   return [...listed, ...extra]
 }
 
+/** 推荐标记还作数：在一颗没点亮的星上。 */
+export function isRecommended(star: { state: string; recommendation?: unknown }): boolean {
+  return star.state !== 'lit' && Boolean(star.recommendation)
+}
+
+/**
+ * 一座星座里的下一颗：推荐的，没有就是学习中的，再没有就是第一颗没点亮的；几颗里取路线上最靠前的。
+ * 前置未点亮的不跳过（ADR 0004：前置只是建议）；全部点亮为 null。members 按路线次序给（`membersOf`）。
+ */
+export function nextStarOf<S extends Pick<Star, 'state' | 'recommendation'>>(members: readonly S[]): S | null {
+  return members.find(isRecommended) ?? members.find((s) => s.state === 'in_progress') ?? members.find((s) => s.state !== 'lit') ?? null
+}
+
+/** 每科一个次序（#859）：第一座是 1 号。编号、「下一步」、转盘、列表、搜索和收藏册都用它。 */
+const inOrder = new Map([...bySubject].map(([key, regions]) => [key, courseOrder(regions).map((id) => byId.get(id)!)]))
+
+/** 一个学科的星座区，按编号；未知学科为空数组。 */
+export function regionsInOrder(subjectId: string): readonly ConstellationRegion[] {
+  return inOrder.get(subjectKey(subjectId)) ?? []
+}
+
+/** region 为 null：这颗星不在任何星座区里（没有星座区的学科）。 */
+export type NextStep = { region: ConstellationRegion | null; star: Star }
+
+/**
+ * 一个学科的下一步：推荐标记所在的那座和它的下一颗；没有推荐标记时按编号取第一座没学完的（#859）。
+ * 全部点亮为 null。没有星座区的学科，在它全部的星里按同一条规则取。
+ */
+export function nextStepOf(map: Pick<StarMap, 'stars' | 'nebulae' | 'subject'>, subjectId: string): NextStep | null {
+  const key = subjectKey(subjectId)
+  const inSubject = (star: Star) => subjectKey(regionOfStar(star)?.subjectId ?? subjectOfNebula(map, star.nebulaId)) === key
+  const recommended = map.stars.find((star) => isRecommended(star) && inSubject(star))
+  if (recommended) {
+    const region = regionOfStar(recommended)
+    return { region, star: (region && nextStarOf(membersOf(map, region))) ?? recommended }
+  }
+  for (const region of regionsInOrder(key)) {
+    const star = nextStarOf(membersOf(map, region))
+    if (star) return { region, star }
+  }
+  const star = nextStarOf(map.stars.filter(inSubject))
+  return star && { region: null, star }
+}
+
 function progressOf(map: Pick<StarMap, 'stars'>, region: ConstellationRegion): RegionProgress {
   const members = membersOf(map, region)
   const lit = members.filter((s) => s.state === 'lit').length
   const total = members.length
-  const unlit = members.filter((s) => s.state !== 'lit')
   const state: RegionState = total > 0 && lit === total ? 'done' : members.some((s) => s.state === 'in_progress') ? 'active' : lit > 0 ? 'started' : 'untouched'
-  // 卡 140：依赖只是推荐，不锁。起点就是按序第一颗未点亮的；父星座没学完时给一个「推荐先学」。
   const parent = region.parent ? byId.get(region.parent) : undefined
-  const parentDone = !parent || membersOf(map, parent).every((s) => s.state === 'lit')
-  const blockedBy = parent && !parentDone && unlit.length > 0 ? parent.regionId : null
-  const startUnitId = unlit[0]?.unitId ?? null
-  const next =
-    unlit.find((s) => s.recommendation !== null) ?? unlit.find((s) => s.state === 'in_progress') ?? (startUnitId ? unlit.find((s) => s.unitId === startUnitId) : undefined) ?? unlit[0] ?? null
-  return { region, lit, total, state, startUnitId, startBlockedBy: blockedBy, nextUnitId: next?.unitId ?? null }
-}
-
-/**
- * 卡 137 补：星座里眼下该去的那一颗，画布上只有它慢慢呼吸（代替星序号、「从这里开始」与学习顺序条）。
- * members 按星序给（regionMembers）。学习中的在先（按星序第一颗），没有就是推荐的未点亮星，
- * 再没有就是先修都已点亮的第一颗未点亮星（起点）；全部点亮或都还卡在先修上为 null。
- */
-export function restingNext<S extends Pick<Star, 'state' | 'recommendation' | 'unlitPrerequisiteIds'>>(members: readonly S[]): S | null {
-  return (
-    members.find((s) => s.state === 'in_progress') ??
-    members.find((s) => s.state !== 'lit' && s.recommendation !== null) ??
-    members.find((s) => s.state === 'ready' && s.unlitPrerequisiteIds.length === 0) ??
-    null
-  )
-}
-
-/**
- * 画布上发光的那一颗：`restingNext`；每颗都还有前置没学完、星座又没开始时是起点星
- * （先学别的星座只是推荐，不锁）。全点亮了为 null。
- * 画布与读屏用的是同一颗。
- */
-export function glowingNext<S extends Pick<Star, 'unitId' | 'state' | 'recommendation' | 'unlitPrerequisiteIds'>>(members: readonly S[], progress: RegionProgress | null): S | null {
-  return restingNext(members) ?? (progress?.state === 'untouched' ? (members.find((s) => s.unitId === progress.startUnitId) ?? null) : null)
+  const learnFirst = parent && lit < total && membersOf(map, parent).some((s) => s.state !== 'lit') ? parent.regionId : null
+  return { region, lit, total, state, nextUnitId: nextStarOf(members)?.unitId ?? null, learnFirst }
 }
 
 /**
@@ -177,6 +187,11 @@ export function regionProgress(map: Pick<StarMap, 'stars'>, regionId: string): R
 /** 一个学科全部星座区的进度，按重组表顺序。 */
 export function subjectRegionProgress(map: Pick<StarMap, 'stars'>, subjectId: string): RegionProgress[] {
   return (bySubject.get(subjectKey(subjectId)) ?? []).map((region) => progressOf(map, region))
+}
+
+/** 一个学科在这张地图上有星的星座区的进度，按编号（#859）。 */
+export function progressInOrder(map: Pick<StarMap, 'stars'>, subjectId: string): RegionProgress[] {
+  return regionsInOrder(subjectId).map((region) => progressOf(map, region)).filter((row) => row.total > 0)
 }
 
 /** 学科切换的循环顺序（卡 137 拍板⑤）：首尾相接。 */

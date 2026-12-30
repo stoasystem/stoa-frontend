@@ -1,4 +1,4 @@
-/* 卡 137 星座收藏册：首页成就卡与 /me 收藏册共用。值都来自 brand-tokens.css。 */
+/* 卡 137 星球收藏册：首页成就卡与 /me 收藏册共用。值都来自 brand-tokens.css。 */
 /* 放在 components 层，Tailwind 工具类可以覆盖。 */
 @layer components {
   .collection-scope,
@@ -6,8 +6,6 @@
     --collection-gold: var(--lit);
     --collection-line: var(--sky-glass-border);
     --collection-track: var(--sky-glass-border);
-    --collection-line-dim: color-mix(in srgb, var(--on-sky-text) 32%, transparent);
-    --collection-star-open: color-mix(in srgb, var(--on-sky-text) 70%, transparent);
   }
 
   .collection-badge {
@@ -16,26 +14,18 @@
     flex-shrink: 0;
     align-items: center;
     justify-content: center;
-    box-sizing: border-box;
     width: var(--collection-badge);
     height: var(--collection-badge);
-    border: 1px solid var(--collection-line);
-    border-radius: var(--r-pill);
-    background: var(--sky-2);
   }
 
-  .collection-badge[data-state='done'] {
-    border: 1.5px solid var(--collection-gold);
-    background: var(--sky-card-raised);
+  /* 学过没收齐的略收一点，把最亮留给收齐的；没开始的压暗，仍是自己的颜色。 */
+  .collection-badge[data-state='started'] .collection-planet,
+  .collection-badge[data-state='active'] .collection-planet {
+    filter: saturate(0.85) brightness(0.9);
   }
 
-  .collection-badge[data-state='untouched'] {
-    opacity: var(--collection-untouched-opacity);
-  }
-
-  .collection-badge .collection-mini {
-    width: calc(var(--collection-badge) * var(--collection-mini-share));
-    overflow: visible;
+  .collection-badge[data-state='untouched'] .collection-planet {
+    filter: saturate(0.5) brightness(0.52);
   }
 
   .collection-ring {
@@ -48,8 +38,6 @@
 
   .collection-ring circle {
     fill: none;
-    stroke-width: var(--collection-ring-width);
-    vector-effect: non-scaling-stroke;
   }
 
   .collection-ring-track {
@@ -58,87 +46,6 @@
 
   .collection-ring-lit {
     stroke: var(--collection-gold);
-  }
-
-  .collection-mini {
-    display: block;
-    overflow: visible;
-  }
-
-  .collection-line {
-    stroke: var(--collection-line-dim);
-    stroke-width: 1;
-    stroke-linecap: round;
-    vector-effect: non-scaling-stroke;
-  }
-
-  .collection-line[data-line='lit'] {
-    stroke: var(--collection-gold);
-    stroke-width: 1.6;
-  }
-
-  .collection-line[data-line='half'] {
-    stroke: var(--collection-gold);
-    stroke-dasharray: 0.06 0.06;
-  }
-
-  .collection-star {
-    fill: none;
-    stroke: var(--collection-star-open);
-    stroke-width: 1;
-    vector-effect: non-scaling-stroke;
-  }
-
-  .collection-star[data-star='lit'] {
-    fill: var(--collection-gold);
-    stroke: var(--collection-gold);
-  }
-
-  .collection-star[data-star='in_progress'] {
-    stroke: var(--collection-gold);
-  }
-
-  .collection-star[data-star='spare'] {
-    stroke: var(--collection-line-dim);
-  }
-
-  /* 新收集：连线按星序逐段描金，然后徽章翻入，只播一次 */
-  .collection-draw {
-    stroke-dasharray: 1;
-    stroke-dashoffset: 1;
-    animation: collection-draw var(--attn-collect-step) linear forwards;
-    animation-delay: calc(var(--collection-draw-index) * var(--attn-collect-step));
-  }
-
-  @keyframes collection-draw {
-    to {
-      stroke-dashoffset: 0;
-    }
-  }
-
-  .collection-flip {
-    animation: collection-flip var(--collection-flip-duration) var(--collection-flip-ease) both;
-  }
-
-  @keyframes collection-flip {
-    from {
-      transform: perspective(400px) rotateY(-180deg) scale(0.85);
-      opacity: 0;
-    }
-    to {
-      transform: none;
-      opacity: 1;
-    }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .collection-draw,
-    .collection-flip {
-      animation: none;
-      stroke-dashoffset: 0;
-      opacity: 1;
-      transform: none;
-    }
   }
 
   /* 进度条：分段与连续两种 */
@@ -235,8 +142,19 @@
     text-decoration: none;
   }
 
-  .collection-cell:hover .collection-badge {
-    border-color: var(--collection-gold);
+  .collection-cell:hover .collection-name {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+
+  /* 名字一行两行都占两行高，下面的数字排成一线 */
+  .collection-name {
+    display: flex;
+    align-items: center;
+    max-width: 100%;
+    min-height: 2lh;
+    overflow-wrap: anywhere;
+    hyphens: auto;
   }
 
   .collection-cell-words {
@@ -282,6 +200,10 @@
 
     .collection-cell-words {
       align-items: flex-start;
+    }
+
+    .collection-name {
+      min-height: 0;
     }
   }
 }

@@ -168,6 +168,45 @@ notice's third line, which also took its taps).
 lists open on the screen and can be tapped where they are drawn (#162: they
 opened at x = -152).
 
+`subjectChange.spec.ts`: another subject on the star map comes in from the side
+it stands on, its tree, heading and tally one way, while the
+corner buttons stay: from the switcher, a link, back and forward, the arrow
+keys, changed in a hurry, to a picked constellation, and with reduced motion.
+
+`pickLayout.spec.ts`: a planet picked on a subject's map moves the others along
+their orbits, by the worker the build really ships, under the production content
+security policy; let go, all are back to the pixel; one that has moved is picked
+where it is seen.
+
+`carouselFarJump.spec.ts`: the carousel turned to a far constellation, by the
+pixels of its canvas: never two sets of stars and names at once, the background
+stars and the planet below as bright as before.
+
+`askRoomMotion.spec.ts`: Ask on a wide screen goes between its three places
+(over the map, the whole window, beside the map) as one surface, sampled every
+10 ms on the held clock: first and last frame, longest step, turned round and
+closed midway, the map laid out once each way, nothing left behind, reduced
+motion, and a star followed at `/ask`. By the pixels of the map: the chosen
+star and its name never in two places. Closed from beside, one composer all the
+way; an answer that arrives during a move; `/ask` from a notification on a phone.
+
+`askStageMotion.spec.ts`: Ask beside an exercise, on the same clock: the
+exercise makes room with the panel, in, out, turned round, again and again and
+with another window size on the way; reduced motion; and where it was read.
+
+`lessonMotion.spec.ts`: from one question to the next, on the page's own clock
+held still, wide and phone: the next question, the verdict coming and going, the
+hint, a passage folding, the lesson's end, both quizzes and their ends, the same
+in a review, reduced motion,
+and pressing, resizing and leaving on the way. The lesson is in
+`support/lessonFlow.ts`.
+
+`murmiBubbles.spec.ts`: each of Murmi's small bubbles (by a star, by the
+carousel's card, the map's tips, the home's, Ask's tour, the stage's), wide and
+on a phone, comes out of what it is about and goes back into it without a jump,
+on a clock held still (`support/clock.ts`); Escape on the way in, the map
+pulled under one, the tip in a phone's card, and reduced motion.
+
 `pageChange.spec.ts`: a page opened from the foot of a long one starts at its
 top, with its heading focused under the sticky bar, and Back from it (a long
 page too) gives the first one back where it was read; the star map, a

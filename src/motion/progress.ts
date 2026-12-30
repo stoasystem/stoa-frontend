@@ -7,7 +7,7 @@ import type { Spring } from './roles'
  */
 
 /** The longest step of one frame (ms), so a slow frame slows the motion rather than skip its way. */
-const LONGEST_FRAME = 48
+export const LONGEST_FRAME = 48
 
 /** One step of `dt` ms towards `goal`: aims past it and stops on it, with no overshoot and no long creep. */
 export function stepSpring(value: number, velocity: number, goal: number, spring: Spring, dt: number) {
@@ -21,6 +21,18 @@ export function stepSpring(value: number, velocity: number, goal: number, spring
     if ((goal - value) * direction <= 0) return { value: goal, velocity: 0, arrived: true }
   }
   return { value, velocity, arrived: false }
+}
+
+/**
+ * One step of `dt` ms of the same spring, for what is not a share of a way but a
+ * place in px: straight to `goal`, whatever speed it comes with, and exact for
+ * any `dt`. The caller says when it is near enough.
+ */
+export function stepTowards(value: number, velocity: number, goal: number, pace: number, dt: number) {
+  const off = value - goal
+  const push = velocity + pace * off
+  const fade = Math.exp(-pace * dt)
+  return { value: goal + (off + push * dt) * fade, velocity: (velocity - pace * push * dt) * fade }
 }
 
 /** A spring, or a straight line of so many ms from 0 to 1. */

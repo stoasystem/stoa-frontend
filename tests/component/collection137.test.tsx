@@ -7,7 +7,7 @@ import { I18nextProvider } from 'react-i18next'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { badgeTarget, badgesOf, collectionOf, nearlyDone, nextToCollect } from '@/features/collection/collection'
-import { regionById, regionProgress } from '@/features/starmap/constellation/regions'
+import { allRegions, regionById, regionProgress } from '@/features/starmap/constellation/regions'
 import type { StarMap } from '@/features/starmap/model/starMap'
 import { StarMapSourceContext, type StarMapSource } from '@/features/starmap/starMapSource'
 import { homeStartOf } from '@/features/solarSystem/solarHome'
@@ -73,14 +73,14 @@ describe('收藏的口径', () => {
     const sky = sky137({ ...all('math-counting-to-1000'), ...all('english-sounds') }, ['physics', 'math'])
     const collection = collectionOf(sky, sky.subjects)
     expect(collection.subjects.map((s) => s.planet.subjectId)).toEqual(['math', 'physics'])
-    expect([collection.done, collection.total]).toEqual([1, 39])
+    expect([collection.done, collection.total]).toEqual([1, 40])
     // 一个都没选时四科都算，与首页太阳一致。
     const none = sky137({}, [])
-    expect(collectionOf(none, none.subjects).total).toBe(70)
+    expect(collectionOf(none, none.subjects).total).toBe(71)
     // 地图里没有星的星座区不算。
     const vectors = new Set(unitsOf('math-vectors'))
     const fewer = { ...sky, stars: sky.stars.filter((star) => !vectors.has(star.unitId)) }
-    expect(collectionOf(fewer, fewer.subjects).total).toBe(38)
+    expect(collectionOf(fewer, fewer.subjects).total).toBe(39)
   })
 
   it('快收集到了按还差几颗排；首页徽章已收集的在前；下一个取差得最少的', () => {
@@ -93,36 +93,65 @@ describe('收藏的口径', () => {
     expect(badges).toHaveLength(5)
   })
 
-  // 卡 140：先修只是推荐，不锁；没开始的星座在星座树上的父星座没学完时，先去父星座的起点。
-  it('徽章去处：收齐进近景，没开始进起点星，父星座没学完时去父星座的起点', () => {
+  // #908：点哪座开哪座，父星座没学完也一样。
+  it('徽章去处：收齐进近景，没收齐选中它的下一颗，父星座没学完也不跳走', () => {
     const motion = unitsOf('physics-motion-energy')
     const waiting = Object.fromEntries(unitsOf('physics-forces').map((u) => [u, { unlitPrerequisiteIds: [motion[0]] }]))
     const sky = sky137({ ...all('math-counting-to-1000'), ...waiting })
-    expect(badgeTarget(sky, regionProgress(sky, 'math-counting-to-1000'))).toEqual({ to: '/map/math/cluster/math-counting-to-1000', blockedBy: null })
+    expect(badgeTarget(regionProgress(sky, 'math-counting-to-1000'))).toBe('/map/math/cluster/math-counting-to-1000')
     // 父星座「数到一千」已收齐。
-    expect(badgeTarget(sky, regionProgress(sky, 'math-times-divide'))).toEqual({ to: `/map/math/cluster/math-times-divide?star=${unitsOf('math-times-divide')[0]}`, blockedBy: null })
+    expect(badgeTarget(regionProgress(sky, 'math-times-divide'))).toBe(`/map/math/cluster/math-times-divide?star=${unitsOf('math-times-divide')[0]}`)
     // 根星座：星上未点亮的先修不拦它。
-    expect(badgeTarget(sky, regionProgress(sky, 'physics-forces'))).toEqual({ to: `/map/physics/cluster/physics-forces?star=${unitsOf('physics-forces')[0]}`, blockedBy: null })
+    expect(badgeTarget(regionProgress(sky, 'physics-forces'))).toBe(`/map/physics/cluster/physics-forces?star=${unitsOf('physics-forces')[0]}`)
     // 父星座「角与面积」还没学完。
-    const angles = unitsOf('math-angles-area')
-    expect(badgeTarget(sky, regionProgress(sky, 'math-solids'))).toEqual({ to: `/map/math/cluster/math-angles-area?star=${angles[0]}`, blockedBy: 'math-angles-area' })
+    expect(badgeTarget(regionProgress(sky, 'math-solids'))).toBe(`/map/math/cluster/math-solids?star=${unitsOf('math-solids')[0]}`)
   })
 })
 
 describe('首页的收藏卡', () => {
-  it('在右下，写已收集几座、五枚徽章、下一个还差几颗，文字链接打开收藏册', () => {
+  it('在右下，写已收集几座、五枚徽章，文字链接打开收藏册', () => {
     home(sky137({ ...all('math-counting-to-1000'), ...lightFirst('math-fractions-decimals', 3), 'physik-praxis-messen-energiesparen-steuern': 'in_progress' }))
     const card = screen.getByRole('complementary', { name: c.title })
-    expect(within(card).getByLabelText('1 of 39 constellations collected')).toBeInTheDocument()
+    expect(within(card).getByText('1 of 40 planets collected')).toBeInTheDocument()
     expect(card.querySelectorAll('[data-collection-badge]')).toHaveLength(5)
     expect(card.querySelector('[data-collection-badge]')).toHaveAttribute('data-state', 'done')
-    // 卡 140：「下一个」只给读屏。
-    const next = card.querySelector('[data-home-collection-next] .sr-only')
-    expect(next?.textContent).toBe(`Next: ${i18n.t(regionById('math-fractions-decimals')!.constellationNameKey)} · 2 stars to go`)
     expect(within(card).getByRole('link', { name: c.open })).toHaveAttribute('href', '/me/album')
     // 不加金色实底按钮：全屏金色主按钮只有「继续」那一个。
     expect(card.querySelector('.solar-primary')).toBeNull()
     expect(document.querySelectorAll('.solar-primary').length).toBeLessThanOrEqual(1)
+  })
+
+  it('「下一颗」：窄卡看得见、写短名，在进度条上方；宽卡只给读屏；都只有一句，全收齐了就没有', () => {
+    const lit = { ...all('math-counting-to-1000'), ...lightFirst('math-fractions-decimals', 3) }
+    const cardAt = (width: number, sky: StarMap) => {
+      vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
+        x: 0, y: 0, left: 0, top: 0, width, height: 800, right: width, bottom: 800, toJSON: () => ({}),
+      } as DOMRect)
+      const view = home(sky)
+      return { card: view.container.querySelector<HTMLElement>('[data-home-collection]')!, unmount: view.unmount }
+    }
+    const full = i18n.t(regionById('math-fractions-decimals')!.nameKey, { ns: 'starmap' })
+    for (const [width, compact] of [[1440, true], [1360, true], [1280, false]] as const) {
+      const { card, unmount } = cardAt(width, sky137(lit))
+      const lines = within(card).getAllByText(/^Next: .+ · 2 stars to go$/)
+      expect(lines, `${width}`).toHaveLength(1)
+      const line = card.querySelector('[data-home-collection-next]')!
+      expect(lines[0].parentElement).toBe(line)
+      expect(line.closest('[aria-hidden]')).toBeNull()
+      expect(line.querySelector('.sr-only') !== null, `${width}`).toBe(!compact)
+      if (compact) {
+        expect(line.classList.contains('basis-full')).toBe(true)
+        expect(line).toHaveAttribute('title', full)
+        expect(line.nextElementSibling?.classList.contains('collection-meter')).toBe(true)
+      } else expect(line.textContent).toContain(full)
+      unmount()
+    }
+    const every = Object.assign({}, ...allRegions().map((region) => all(region.regionId)))
+    const { card } = cardAt(1440, sky137(every))
+    expect(card.querySelectorAll('[data-collection-badge][data-state="done"]')).toHaveLength(5)
+    expect(card.querySelector('[data-home-collection-next]')).toBeNull()
+    expect(card.querySelector('.collection-meter')).toBeNull()
+    expect(within(card).queryByText(/^Next:/)).toBeNull()
   })
 
   it('宽屏时「继续学习」卡与收藏卡同一行：同上沿同下沿、同内边距、同眉题样式，底行贴底；「继续」是 M3 常用按钮', () => {
@@ -172,7 +201,7 @@ describe('首页的收藏卡', () => {
   })
 
 
-  it('新收集的徽章翻入只播一次；第一次来只记下不播', () => {
+  it('新收集的徽章只标一次；第一次来只记下不播', () => {
     const before = sky137({ ...all('math-counting-to-1000'), 'physik-praxis-messen-energiesparen-steuern': 'in_progress' })
     const first = home(before)
     expect(document.querySelector('[data-fresh]')).toBeNull()
@@ -181,7 +210,6 @@ describe('首页的收藏卡', () => {
     const second = home(after)
     const fresh = [...document.querySelectorAll('[data-fresh]')].map((node) => node.getAttribute('data-collection-badge'))
     expect(fresh).toEqual(['math-quantities'])
-    expect(document.querySelector('[data-fresh] .collection-draw')).not.toBeNull()
     second.unmount()
     home(after)
     expect(document.querySelector('[data-fresh]')).toBeNull()

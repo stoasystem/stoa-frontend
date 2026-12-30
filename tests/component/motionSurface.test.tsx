@@ -21,7 +21,7 @@ function reduce(reduced: boolean) {
   window.matchMedia = ((query: string) => ({ matches: reduced && query.includes('reduced-motion'), media: query, addEventListener() {}, removeEventListener() {} })) as never
 }
 
-function Surface({ role, lead, linger, trigger = true, refuse, portal }: { role: MotionRole; lead?: 'corner'; linger?: boolean; trigger?: boolean; refuse?: boolean; portal?: boolean }) {
+function Surface({ role, lead, linger, trigger = true, refuse, portal, entrance }: { role: MotionRole; lead?: 'corner'; linger?: boolean; trigger?: boolean; refuse?: boolean; portal?: boolean; entrance?: boolean }) {
   const [open, set] = useState(false)
   setOpen = set
   const surface = useRef<HTMLDivElement>(null)
@@ -40,6 +40,7 @@ function Surface({ role, lead, linger, trigger = true, refuse, portal }: { role:
     behind: page,
     linger,
     lead,
+    entrance,
     onClose: (reason) => {
       onClose(reason)
       if (!refuse) set(false)
@@ -422,4 +423,33 @@ it('names no product in the motion layer, and imports no feature', async () => {
   for (const [path, text] of Object.entries(files)) {
     expect(text, path).not.toMatch(/@\/features|\bAsk\b|[Cc]omposer|[Ss]tar ?map|[Cc]onstellation/)
   }
+})
+
+describe('one with no entrance of the motion’s', () => {
+  // jsdom has no animations of its own: one the surface's CSS would be playing.
+  const cancel = vi.fn()
+  beforeEach(() => {
+    cancel.mockClear()
+    Element.prototype.getAnimations = function (this: Element) {
+      return this.matches('[role=dialog]') ? [{ cancel, effect: { getComputedTiming: () => ({ progress: 0.5 }) } } as unknown as Animation] : []
+    }
+  })
+  afterEach(() => void Reflect.deleteProperty(Element.prototype, 'getAnimations'))
+
+  it.each(['sheet', 'surface'] as const)('a %s is there at once, its own CSS entrance let run, and still goes home', async (role) => {
+    render(<Surface role={role} entrance={false} />)
+    act(() => setOpen(true))
+    expect(cancel).not.toHaveBeenCalled()
+    expect(surface()!.getAttribute('style') ?? '').toBe('')
+    // Where the page steps back, it is back from the start.
+    expect(screen.getByTestId('page').style.transform).toBe(role === 'sheet' ? 'scale(0.96)' : '')
+
+    fireEvent.click(screen.getByText('Close'))
+    expect(cancel).toHaveBeenCalled()
+    await pass(60)
+    expect(top()).toBeGreaterThan(20)
+    await pass(500)
+    expect(surface()).toBeNull()
+    expect(onClose).toHaveBeenCalledTimes(1)
+  })
 })

@@ -9,6 +9,7 @@ import { useEffect, useState, type ReactNode, type RefObject } from 'react'
 import { PlanetGlyph } from '@/features/solarSystem/PlanetGlyph'
 import type { PlanetBody } from '@/features/solarSystem/planetArt'
 import { hintLine, type Box } from '@/features/starmap/fold/edgeHints'
+import type { Point } from '@/features/starmap/fold/orbitLayout'
 import { Sparkle } from '@/features/starmap/lighthouse/LighthousePanel'
 import { cn } from '@/lib/utils'
 
@@ -85,8 +86,8 @@ export function WayOut({ d, far }: { d: string; far?: boolean }) {
   const [x0, y0] = points[Math.max(0, points.length - 4)]
   return (
     <g data-tree-way-out>
-      <path d={d} fill="none" strokeLinecap="round" className={cn('starmap-tree-way-out', far && 'starmap-tree-way-out-far')} />
-      <g transform={`translate(${x} ${y}) rotate(${(Math.atan2(y - y0, x - x0) * 180) / Math.PI})`}>
+      <path data-orbit-path d={d} fill="none" strokeLinecap="round" className={cn('starmap-tree-way-out', far && 'starmap-tree-way-out-far')} />
+      <g data-orbit-head transform={`translate(${x} ${y}) rotate(${(Math.atan2(y - y0, x - x0) * 180) / Math.PI})`}>
         {/* The icon's point is at 15 of its 24. */}
         <ChevronRight x={(-HEAD * 15) / 24} y={-HEAD / 2} width={HEAD} height={HEAD} className="starmap-tree-way-out-head" />
       </g>
@@ -125,12 +126,14 @@ export function EdgeHint({ hint, caption, name, label, onGo }: { hint: TreeHint;
 }
 
 /** Between the picked planet and the other subject's hints, following the scroll: dotted for the way in, whole with an arrowhead for the way out. */
-export function HintLines({ scroller, from, hints, over, width, height }: {
+export function HintLines({ scroller, from, hints, over, lines, width, height }: {
   scroller: RefObject<HTMLElement | null>
   /** The picked planet, and what its lines had better not cross, both as the tree has them, not as scrolled. */
   from: { x: number; y: number; r: number }
   hints: readonly TreeHint[]
   over: readonly { box: Box; weight: number }[]
+  /** The picked one's own lines, which these had better not cross. */
+  lines: readonly (readonly Point[])[]
   width: number
   height: number
 }) {
@@ -144,10 +147,11 @@ export function HintLines({ scroller, from, hints, over, width, height }: {
     return () => el.removeEventListener('scroll', read)
   }, [scroller])
   const seen = over.map(({ box, weight }) => ({ box: { ...box, top: box.top - top }, weight }))
+  const drawn = lines.map((line) => line.map(({ x, y }) => ({ x, y: y - top })))
   return (
     <svg aria-hidden="true" width={width} height={height} className="pointer-events-none absolute top-0 left-0 overflow-hidden">
       {hints.map((hint) => {
-        const d = hintLine({ ...from, y: from.y - top }, hint.box, seen)
+        const d = hintLine({ ...from, y: from.y - top }, hint.box, seen, drawn)
         return (
           <g key={hint.link.id} data-tree-hint-line={hint.link.id}>
             {hint.kind === 'leads' ? <WayOut d={d} /> : <path d={d} fill="none" strokeLinecap="round" className="starmap-tree-route" />}

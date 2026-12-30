@@ -62,7 +62,7 @@
     "listSubtitle": "Deine Unterhaltungen",
     "composerLabel": "Deine Frage",
     "placeholder": "Nachricht…",
-    "dockedPlaceholder": "Frag nach allem auf dem Planeten…",
+    "dockedPlaceholder": "Frag nach allem auf der Sternkarte…",
     "dockedPlaceholderPhone": "Frag, was du willst…",
     "pausedPlaceholder": "Fragen ist pausiert",
     "grabber": "Nach unten ziehen zum Schliessen",
@@ -126,7 +126,18 @@
       "startFailed": "Die Unterhaltung konnte nicht gestartet werden. Versuch es noch einmal.",
       "answerFailed": "Die Erklärung konnte gerade nicht erstellt werden. Versuch es noch einmal oder frag eine Lehrperson.",
       "dailyLimit": "Deine Nachrichten für heute sind aufgebraucht. Komm morgen wieder, oder frag eine Lehrperson, wenn du jetzt Hilfe brauchst.",
-      "weeklyAllowance": "Dein KI-Kontingent für diese Woche ist aufgebraucht. Es ist nächsten Montag (Zürcher Zeit) wieder da. Frag eine Lehrperson, wenn du jetzt Hilfe brauchst."
+      "weeklyAllowance": "Dein KI-Kontingent für diese Woche ist aufgebraucht. Es ist nächsten Montag (Zürcher Zeit) wieder da. Frag eine Lehrperson, wenn du jetzt Hilfe brauchst.",
+      "unreadablePlaceholder": "Lade die Unterhaltung neu, um weiterzufragen"
+    },
+    "junior": {
+      "step": "Schritt {{n}} von {{total}}",
+      "gotIt": "Verstanden!",
+      "again": "Nochmal erklären",
+      "backToStep": "Zurück zu Schritt {{n}}",
+      "showMistake": "Was oft schiefgeht",
+      "nextMistake": "Noch ein Fehler",
+      "more": "Du kannst mir auch ein Foto schicken.",
+      "moreVoice": "Du kannst mir auch ein Foto schicken oder mit mir sprechen."
     },
     "answer": {
       "steps": "Schritte",
@@ -238,7 +249,10 @@
           "continue": "Weiter",
           "withoutMic": "Ohne Mikrofon eintreten",
           "cancel": "Jetzt nicht"
-        }
+        },
+        "offline": "Deine Anfrage bleibt offen. Sobald eine Lehrperson wieder da ist und sie annimmt, kannst du hier ins Online-Klassenzimmer eintreten.",
+        "assignedTitle": "Deine Anfrage ist bei {{name}}",
+        "assigned": "Sobald {{name}} sie annimmt, kannst du hier ins Online-Klassenzimmer eintreten."
       },
       "remainingByMode": {
         "line": "Diese Woche: {{list}}",
@@ -246,6 +260,7 @@
         "left_other": "{{mode}} noch {{count}}",
         "upgrade": "{{mode}} mit der Option Online-Klassenzimmer"
       },
+      "offlineTitle": "Gerade ist keine Lehrperson online",
       "waitingNote": "Wir sagen dir Bescheid, sobald eine Lehrperson übernimmt – du kannst in der Zwischenzeit weiterarbeiten."
     },
     "practice": {
@@ -314,7 +329,9 @@
       "failed": "Das Foto ist nicht angekommen. Erstell einen neuen Code und versuch es noch einmal.",
       "expired": "Dieser Code ist abgelaufen. Erstell einen neuen.",
       "newCode": "Neuer Code",
-      "tryAgain": "Noch einmal versuchen"
+      "tryAgain": "Noch einmal versuchen",
+      "noRoom": "Für dieses Foto ist kein Platz mehr: Eine Frage nimmt höchstens {{count}} Dateien. Entferne unten eine, dann füg das Foto hinzu.",
+      "lost": "Gerade lässt sich nicht nachsehen, ob dein Handy das Foto geschickt hat. Prüf deine Internetverbindung und versuch es noch einmal."
     },
     "teacherImages": {
       "label": "Bilder der Lehrperson",
@@ -391,6 +408,52 @@
       "replies": "Antworten",
       "readOnly": "Das Gespräch mit dem Assistenten, nur zum Lesen.",
       "empty": "Noch keine Nachrichten."
+    },
+    "demo": {
+      "title": "Demo-Klassenzimmer",
+      "badge": "Demo · keine Lehrperson verbunden",
+      "notice": "Ein Übungs-Klassenzimmer: Keine Lehrperson ist verbunden, es kostet nichts von deinem Kontingent, das Mikrofon bleibt aus, und nichts, was du zeichnest oder schreibst, verlässt dieses Gerät.",
+      "leave": "Demo verlassen",
+      "tabs": "Tafel oder Chat",
+      "teacherName": "Demo-Lehrperson",
+      "chat": {
+        "title": "Chat mit der Demo-Lehrperson",
+        "tab": "Chat",
+        "log": "Nachrichten",
+        "you": "Du",
+        "inputLabel": "Nachricht an die Demo-Lehrperson",
+        "placeholder": "Schreib eine Nachricht…",
+        "send": "Senden",
+        "typing": "{{name}} schreibt…"
+      },
+      "teacher": {
+        "greeting": "Hallo! Ich bin die Demo-Lehrperson. Heute: Warum ist sin 30° genau 1/2? Schreib mir, was du denkst, oder zeichne auf die Tafel.",
+        "triangle": "Guter Anfang! Zeichne ein rechtwinkliges Dreieck mit einem 30°-Winkel auf die Tafel. Vergleiche die Seite gegenüber dem 30°-Winkel mit der längsten Seite. Was fällt dir auf?",
+        "half": "Legst du zwei solche Dreiecke zusammen, entsteht ein gleichseitiges Dreieck. Die Gegenseite ist also halb so lang wie die längste Seite: sin 30° = 1/2. Jetzt du: Was ist 10 · sin 30°?",
+        "right": "Genau, 5! 10 · 1/2 = 5. Gut gemacht.",
+        "notQuite": "Nicht ganz: 10 · 1/2 = 5. Markiere doch die Hälfte an deinem Dreieck.",
+        "onlyDemo": "Ich bin nur eine Demo und kenne nur diese paar Sätze. Im echten Klassenzimmer antwortet dir eine Lehrperson, und du kannst auch mit ihr sprechen."
+      },
+      "board": {
+        "tools": "Werkzeuge der Tafel",
+        "pen": "Stift",
+        "eraser": "Radierer",
+        "colors": "Stiftfarbe",
+        "color": {
+          "ink": "Schwarz",
+          "blue": "Blau",
+          "red": "Rot",
+          "green": "Grün"
+        },
+        "photo": "Foto auf die Tafel legen",
+        "photoAlt": "Dein Foto auf der Tafel",
+        "photoPlaced": "Dein Foto ist auf der Tafel. Du kannst darauf zeichnen.",
+        "undo": "Rückgängig",
+        "clear": "Tafel leeren",
+        "cleared": "Die Tafel ist leer.",
+        "canvas": "Tafel: Zeichne mit der Maus, dem Finger oder einem Stift",
+        "empty": "Zeichne hier oder leg ein Foto einer Aufgabe auf die Tafel."
+      }
     }
   },
   "ask136": {

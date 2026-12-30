@@ -203,7 +203,7 @@ describe('Ask at /ask', () => {
 describe('a question sent from the list', () => {
   it('leaves the cursor in the composer when its conversation opens', async () => {
     show()
-    const field = panel().getByRole('textbox', { name: 'Your question' })
+    const field = await panel().findByRole('textbox', { name: 'Your question' })
 
     await userEvent.type(field, 'What is a prime?{Enter}')
 
@@ -218,7 +218,7 @@ describe('a question sent from the list', () => {
     expect(region).toHaveAttribute('role', 'status')
     expect(region).toBeEmptyDOMElement()
 
-    await userEvent.type(panel().getByRole('textbox', { name: 'Your question' }), 'What is a prime?{Enter}')
+    await userEvent.type(await panel().findByRole('textbox', { name: 'Your question' }), 'What is a prime?{Enter}')
 
     expect(document.querySelector('[data-ask-starting]')).toBe(region)
     expect(region).toHaveTextContent('Starting the conversation…')

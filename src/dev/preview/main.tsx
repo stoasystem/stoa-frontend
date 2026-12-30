@@ -8,13 +8,15 @@
  *
  * `surface` is one of `surfaces.ts`; `path` opens any route instead;
  * `points` (10 / 1000 / 2000) sizes the star map; `lang` (de / en / fr / it)
- * the language; `longNames=1` gives the star map's nebulae long names, to
+ * the language; `tier` (simple / full) the interface tier the demo student
+ * chose (ADR 0009); `longNames=1` gives the star map's nebulae long names, to
  * check labels; `newcomer=1` gives the sky of a student who has not started
  * anything, to see the first landing; `languageFirst=1` an account that never
  * stored a language, to see the language first (#627); `guide=fresh` the
- * constellations' hint not seen yet (#747), nor the
- * zoom hint's lines (#756; without it all count as seen), nor the contextual
- * tips (`tips=fresh` for those alone); `stuckAfter=<seconds>` shortens the
+ * home's galaxy lines not seen yet (without it they count as seen), nor the contextual
+ * tips (`tips=fresh` for those alone); `guideStage=auto` Murmi's guide never started, so it starts by itself
+ * for a newcomer (without it it counts as started), `guideStage=<stage>[.<step>]` that stage of it, at that step (#787);
+ * `stuckAfter=<seconds>` shortens the
  * minute before the practice stage's "stuck?" tip; `fresh=1` forgets what the demo backend kept in this tab
  * (completed lessons, the lighting and its acknowledgement, #51, and Ask's
  * messages); `role=teacher`, `classroom=` and `mic=` set up the virtual
@@ -54,16 +56,19 @@ const languageFirst = params.get('languageFirst') === '1' || surface?.languageFi
 const guideFresh = params.get('guide') === 'fresh' || surface?.guide === 'fresh'
 // The star map's contextual tips not seen yet, and nothing else of the guide (`ContextTips.tsx`).
 const tipsFresh = guideFresh || params.get('tips') === 'fresh'
+// Murmi's guide (#787): never started, or a stage started once a screen that shows it is up.
+const guideStage = params.get('guideStage') ?? surface?.guideStage ?? null
 // The demo backend from its opening state: `fresh=1`, or a surface that needs it (#747).
 const fresh = params.get('fresh') === '1' || surface?.fresh === true
 // The practice stage's "stuck?" minute, shortened (read by `StageAskTip` from the address).
 const stuckAfter = !params.has('stuckAfter') && surface?.stuckAfter ? surface.stuckAfter : null
 const unlock = params.get('unlock') === '1' || surface?.unlock === true
 // Kept in the address: once the page moves, `path` replaces the surface, and a reload stays a newcomer's.
-if ((newcomer && !params.has('newcomer')) || (aboutYouLater && !params.has('aboutYou')) || (languageFirst && !params.has('languageFirst')) || (guideFresh && !params.has('guide')) || stuckAfter !== null || (unlock && !params.has('unlock'))) {
+if ((newcomer && !params.has('newcomer')) || (aboutYouLater && !params.has('aboutYou')) || (languageFirst && !params.has('languageFirst')) || (guideFresh && !params.has('guide')) || (guideStage && !params.has('guideStage')) || stuckAfter !== null || (unlock && !params.has('unlock'))) {
   const url = new URL(window.location.href)
   if (newcomer) url.searchParams.set('newcomer', knowledgeBaseNewcomer ? 'kb' : '1')
   if (guideFresh) url.searchParams.set('guide', 'fresh')
+  if (guideStage) url.searchParams.set('guideStage', guideStage)
   if (aboutYouLater) url.searchParams.set('aboutYou', 'later')
   if (languageFirst) url.searchParams.set('languageFirst', '1')
   if (stuckAfter !== null) url.searchParams.set('stuckAfter', String(stuckAfter))
@@ -112,6 +117,15 @@ async function start() {
   const reading = i18n.resolvedLanguage ?? i18n.language
   setDemoLanguage(isSupportedLanguage(reading) ? reading : 'en')
   if (fresh) resetDemoServer()
+  {
+    // The demo student's tier as on a return visit, so the preview does not open in the other one until the profile is read (#903).
+    const [{ rememberTier }, { demoProfileNow }, { DEMO_STUDENT_ID }] = await Promise.all([
+      import('@/features/interfaceTier/interfaceTier'),
+      import('@/dev/preview/demoSource'),
+      import('@/dev/demo/data/student'),
+    ])
+    rememberTier(DEMO_STUDENT_ID, demoProfileNow())
+  }
   if (newcomer) startAsNewcomer(fresh)
   if (knowledgeBaseNewcomer) startOnKnowledgeBase()
   // A newcomer whose profile already says the year group (and mathematics): "About you" does not ask.
@@ -129,10 +143,9 @@ async function start() {
   // done at once, as finishing them on the page would leave the demo backend.
   ;(window as Window & { __stoaPreviewDemo?: unknown }).__stoaPreviewDemo = { finishDemoKnowledgePoint }
   {
-    // The constellations' hint (#747), the zoom hint's two lines (#756), and the home's galaxy
-    // shown to a newcomer and its line after the first star lit: seen, unless the surface asks for them.
+    // The home's galaxy shown to a newcomer and its line after the first star lit: seen, unless the surface asks for them.
     const [{ onceKey }, { DEMO_STUDENT_ID }] = await Promise.all([import('@/features/starmap/onboarding/shownOnce'), import('@/dev/demo/data/student')])
-    for (const hint of ['clusterHint', 'zoomHintFar', 'zoomHintNear', 'galaxyReveal', 'galaxyBrighter'] as const) {
+    for (const hint of ['galaxyReveal', 'galaxyBrighter'] as const) {
       if (guideFresh) localStorage.removeItem(onceKey(hint, DEMO_STUDENT_ID))
       else localStorage.setItem(onceKey(hint, DEMO_STUDENT_ID), '1')
     }
@@ -145,6 +158,27 @@ async function start() {
     if (surface?.firstStarLit) {
       localStorage.setItem(onceKey('galaxyReveal', DEMO_STUDENT_ID), '1')
       localStorage.removeItem(onceKey('galaxyBrighter', DEMO_STUDENT_ID))
+    }
+  }
+  {
+    // Murmi's guide (#787): started already, unless `guideStage` asks for it.
+    const [{ guideKey }, { GUIDE_STAGE_IDS, stageOf }, { useGuideStore }, { DEMO_STUDENT_ID }] = await Promise.all([
+      import('@/features/guide/guideProgress'),
+      import('@/features/guide/guideModel'),
+      import('@/store/guideStore'),
+      import('@/dev/demo/data/student'),
+    ])
+    if (guideStage === 'auto') localStorage.removeItem(guideKey(DEMO_STUDENT_ID))
+    else localStorage.setItem(guideKey(DEMO_STUDENT_ID), JSON.stringify({ done: [], started: true, resume: null }))
+    const [stageName, stepName] = (guideStage ?? '').split('.')
+    const stage = GUIDE_STAGE_IDS.find((id) => id === stageName)
+    if (stage) {
+      const index = Math.max(0, stageOf(stage).steps.findIndex((step) => step.id === stepName))
+      const stop = useGuideStore.subscribe((state) => {
+        if (state.ownerId === null) return
+        stop()
+        queueMicrotask(() => useGuideStore.getState().dispatch({ type: 'start', stage, index }))
+      })
     }
   }
   {
@@ -168,6 +202,7 @@ async function start() {
     { AppRoutes },
     { AuthBootstrap },
     { RouteArrival },
+    { PassageHost },
     { PageSkeleton },
     { useAuthStore },
     { PreviewChrome },
@@ -182,6 +217,7 @@ async function start() {
       import('@/app/router/AppRoutes'),
       import('@/app/router/AuthBootstrap'),
       import('@/app/router/RouteArrival'),
+      import('@/motion'),
       import('@/components/common/PageSkeleton'),
       import('@/store/authStore'),
       import('@/dev/preview/PreviewChrome'),
@@ -214,14 +250,16 @@ async function start() {
             {/* The star map reads the demo backend through the production source, as AppRouter mounts it (#747);
               * it yields to PreviewLighting's own sky under `newcomer` / `longNames`. */}
             <KnowledgeMapSourceProvider>
-              <RouteArrival>
-                <Suspense fallback={<PageSkeleton rows={4} />}>
-                  {/* The classroom's voice is a stand-in here: nothing joins a real room (#696). */}
-                  <ClassroomVoiceProvider value={previewVoiceConnector}>
-                    <AppRoutes />
-                  </ClassroomVoiceProvider>
-                </Suspense>
-              </RouteArrival>
+              <PassageHost>
+                <RouteArrival>
+                  <Suspense fallback={<PageSkeleton rows={4} />}>
+                    {/* The classroom's voice is a stand-in here: nothing joins a real room (#696). */}
+                    <ClassroomVoiceProvider value={previewVoiceConnector}>
+                      <AppRoutes />
+                    </ClassroomVoiceProvider>
+                  </Suspense>
+                </RouteArrival>
+              </PassageHost>
             </KnowledgeMapSourceProvider>
           </MemoryRouter>
         </PreviewLighting>

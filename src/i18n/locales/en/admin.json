@@ -835,6 +835,7 @@
         "curriculum_capability_required": "Your account does not have the curriculum permission this action needs.",
         "stale_pointer": "Someone else published a different version in the meantime. Reload the worklist and check the current version.",
         "active_assignments_block_archive": "This lesson is still assigned to students and cannot be archived yet.",
+        "live_version_blocks_archive": "This version is live and students are reading it. Take the lesson offline or publish another version before archiving this one.",
         "curriculum_version_not_found": "This version no longer exists. Reload the worklist.",
         "curriculum_unit_not_found": "This curriculum unit no longer exists. Reload the worklist.",
         "validation_failed": "The content did not pass validation. Run the validation to see which fields are affected.",
@@ -984,6 +985,13 @@
       "days": "Days"
     },
     "paymentReferenceLabel": "Payment reference (required)",
+    "packageLabel": "Package bought (required)",
+    "packageChoose": "Choose a package",
+    "packageHint": "This is these parents' first payment: they then automatically receive the welcome email naming the package chosen.",
+    "welcomeEmail": {
+      "sent": "The welcome email was sent.",
+      "failed": "The welcome email could not be sent. Please welcome the parents yourself."
+    },
     "noteLabel": "Note (optional)",
     "paidHint": "A paid extension is counted in whole months and names the offline payment: the bank transfer reference or the receipt number.",
     "giftedHint": "A gift may be days or months, up to {{max}}, and names no payment.",
@@ -999,6 +1007,7 @@
       "paidInMonths": "A paid extension is counted in months.",
       "paymentReference": "Enter the payment reference.",
       "paymentReferenceTooLong": "The payment reference can be at most 200 characters.",
+      "package": "Choose the package bought.",
       "noteTooLong": "The note can be at most 1000 characters."
     },
     "correctionHint": "A chosen end date is recorded as a correction and needs a reason. It may be earlier or later than the current end. To record a payment or a gift, add time instead.",

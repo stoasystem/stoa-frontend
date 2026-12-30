@@ -11,22 +11,10 @@
  *     of theirs at once is a web, and each shows its own when it is picked.
  */
 import { FOUNDATIONS } from '@/features/starmap/fold/foldTree'
+import { allBefore } from '@/features/starmap/routes/routeOrder'
 import { PLANET, type RouteStep } from '@/features/starmap/lighthouse/treeRoute'
 
 type Needs = (id: string) => readonly string[]
-
-/** Everything `id` builds on, however far back; itself too when that comes round to it. */
-export function allBefore(id: string, needs: Needs): Set<string> {
-  const seen = new Set<string>()
-  const open = [...needs(id)]
-  while (open.length > 0) {
-    const at = open.pop()!
-    if (seen.has(at)) continue
-    seen.add(at)
-    open.push(...needs(at))
-  }
-  return seen
-}
 
 /** The prerequisites of `id` that no other of its prerequisites builds on. */
 export function directNeeds(id: string, needs: Needs): string[] {

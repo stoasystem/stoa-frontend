@@ -1,19 +1,17 @@
 import { expect, test } from './support/fixtures'
-import { guideAlreadySeen } from './support/guide'
 import { signInOnTheMap } from './support/signIn'
 import { StudentWorld } from './support/student'
 
 // 卡 138 D：星图搜索。/ 打开，输入知识点名，回车跳过去：页面选中那颗星，搜索关上。
 test('the search opens with /, finds a knowledge point and Enter goes to its star', async ({ page, backend }) => {
   new StudentWorld(backend).install()
-  await guideAlreadySeen(page)
   await signInOnTheMap(page)
 
   const button = page.locator('[data-starmap-search-button]')
   await expect(button).toBeVisible()
   await page.locator('[data-starmap-stage]').focus()
   await page.keyboard.press('/')
-  const dialog = page.getByRole('dialog', { name: 'Search constellations and knowledge points' })
+  const dialog = page.getByRole('dialog', { name: 'Search planets and knowledge points' })
   await expect(dialog).toBeVisible()
   const input = dialog.getByRole('combobox')
   await expect(input).toBeFocused()
@@ -32,12 +30,11 @@ test('the search opens with /, finds a knowledge point and Enter goes to its sta
 // Esc 关上，焦点回到按钮；没有结果时一句话。
 test('the search says when nothing matches, and Escape closes it back onto its button', async ({ page, backend }) => {
   new StudentWorld(backend).install()
-  await guideAlreadySeen(page)
   await signInOnTheMap(page)
 
   const button = page.locator('[data-starmap-search-button]')
   await button.click()
-  const dialog = page.getByRole('dialog', { name: 'Search constellations and knowledge points' })
+  const dialog = page.getByRole('dialog', { name: 'Search planets and knowledge points' })
   await dialog.getByRole('combobox').fill('qqqxz')
   await expect(dialog.locator('[data-starmap-search-empty]')).toHaveText('No results for “qqqxz”.')
   await page.keyboard.press('Escape')
@@ -49,7 +46,6 @@ test('the search says when nothing matches, and Escape closes it back onto its b
 test('pressed open and shut, the search grows out of its button and goes back; typing moves nothing', async ({ page, backend }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   new StudentWorld(backend).install()
-  await guideAlreadySeen(page)
   await signInOnTheMap(page)
   await page.evaluate(`
     window.__moving = 0
@@ -59,7 +55,7 @@ test('pressed open and shut, the search grows out of its button and goes back; t
   const moved = () => page.evaluate<number>('window.__moving')
   const button = page.locator('[data-starmap-search-button]')
   await button.click()
-  const dialog = page.getByRole('dialog', { name: 'Search constellations and knowledge points' })
+  const dialog = page.getByRole('dialog', { name: 'Search planets and knowledge points' })
   await expect(page.locator('[data-starmap-search]:not([data-motion-moving])')).toBeVisible()
   const opened = await moved()
   expect(opened).toBeGreaterThan(2)

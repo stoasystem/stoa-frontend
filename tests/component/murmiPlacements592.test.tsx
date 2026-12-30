@@ -137,12 +137,16 @@ describe('only the big moments move', () => {
   })
 
   // The fifth: the review reminder whistling, once a day (#593).
+  // The sixth: the primary tier's Murmi, large, saying what comes next; still under reduced motion (#902).
   it('moves only at the big moments', () => {
     const moving = murmis.filter(({ tag }) => /\banimated\b/.test(tag)).map(({ file }) => file)
     expect([...new Set(moving)].sort()).toEqual([
-      'features/chapter/ChapterView.tsx',
+      'components/brand/MurmiSays.tsx',
       'features/chapter/LessonStage.tsx',
+      'features/chapter/island/IslandScene.tsx',
       'features/starmap/components/MurmiBubble.tsx',
+      // Only when the rocket has just brought it to the next island (#859).
+      'features/starmap/planetMap/MapIsland.tsx',
       'features/starmap/reviewReminder/ReviewReminderMurmi.tsx',
     ])
   })

@@ -24,6 +24,7 @@ import { PlanetGlyph } from '@/features/solarSystem/PlanetGlyph'
 import type { PlanetBody } from '@/features/solarSystem/planetArt'
 import { planetOrMoon } from '@/features/solarSystem/subjectPlanet'
 import { cn } from '@/lib/utils'
+import { MotionAside, MotionGlide, MotionSwap } from '@/motion'
 
 /** The planet a subject is drawn as; a subject without one is the moon. */
 export function subjectPlanet(subjectId: string, name: string): PlanetBody {
@@ -57,6 +58,9 @@ export function SubjectFold({
   whole,
   room,
   drop = false,
+  keepOut = false,
+  beside = '',
+  order,
   children,
 }: {
   label: string
@@ -67,6 +71,12 @@ export function SubjectFold({
   room?: () => number | null
   /** On a phone: the trigger is a pill (planet, name, ▾) and the subjects drop down under it. */
   drop?: boolean
+  /** It stands over the open constellation: the canvas keeps stars and names off it. */
+  keepOut?: boolean
+  /** What the block beside the planet is about: as that changes, and its width with it, the planet goes to its new place. */
+  beside?: string
+  /** The subjects as they stand side by side: which way the pill's words go for those of another. */
+  order?: readonly string[]
   children?: ReactNode
 }) {
   const [open, setOpen] = useState(false)
@@ -74,7 +84,7 @@ export function SubjectFold({
   const [stacked, setStacked] = useState(false)
   const frameRef = useRef<HTMLDivElement>(null)
   const buttonRef = useRef<HTMLButtonElement>(null)
-  const navRef = useRef<HTMLElement>(null)
+  const navRef = useRef<HTMLDivElement>(null)
   const listId = useId()
   const current = items[activeIndex] ?? items[0]
   const others = items.filter((item) => item !== current)
@@ -115,8 +125,14 @@ export function SubjectFold({
   // One subject (or none): the block alone, nothing to open.
   if (!current || others.length === 0) {
     return (
-      <div data-subject-fold className="flex min-w-0 items-center gap-3">
-        {!whole && glyph}
+      <div data-subject-fold data-canvas-keepout={keepOut ? '' : undefined} className="flex min-w-0 items-center gap-3">
+        <MotionAside away={whole} role="heading" className="flex shrink-0">
+          {!whole && (
+            <MotionGlide id={beside} role="heading" className="flex shrink-0">
+              {glyph}
+            </MotionGlide>
+          )}
+        </MotionAside>
         {children}
       </div>
     )
@@ -151,6 +167,7 @@ export function SubjectFold({
     <div
       ref={frameRef}
       data-subject-fold
+      data-canvas-keepout={keepOut ? '' : undefined}
       data-planet-switcher-frame
       data-planet-folding={open ? 'open' : 'folded'}
       className="group/fold relative flex min-w-0 items-center gap-3"
@@ -160,44 +177,63 @@ export function SubjectFold({
       }}
     >
       {drop && (
-        <button {...trigger} className={cn(FOLD_TRIGGER, TAB, TAB_ACTIVE, 'starmap-flat max-w-full pr-2 pl-1.5')}>
-          <PlanetGlyph body={subjectPlanet(current.subjectId, current.label)} size="28px" className="shrink-0" />
-          <span aria-hidden="true" className="min-w-0 truncate">
-            {current.label}
-          </span>
-          {chevron}
+        // The button is the same for every subject, and keeps the focus; the pill it is seen as goes with the name, whose width it has.
+        <button {...trigger} className="group/pill relative min-h-11 max-w-full cursor-pointer rounded-[var(--corner-pill)] border-0 bg-transparent p-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
+          <MotionSwap
+            id={current.subjectId}
+            role="heading"
+            order={order}
+            className={cn(
+              TAB,
+              TAB_ACTIVE,
+              'starmap-flat flex pr-2 pl-1.5 group-hover/pill:border-[color:var(--shell136-line-strong)] group-aria-expanded/pill:border-[color:var(--shell136-line-strong)]',
+            )}
+          >
+            <PlanetGlyph body={subjectPlanet(current.subjectId, current.label)} size="28px" className="shrink-0" />
+            <span aria-hidden="true" className="min-w-0 truncate">
+              {current.label}
+            </span>
+            {chevron}
+          </MotionSwap>
         </button>
       )}
-      {!drop && !whole && (
-        <button {...trigger} className={cn(FOLD_TRIGGER, 'inline-flex shrink-0 items-center gap-1 rounded-[var(--corner-pill)] p-1 pr-2')}>
-          {glyph}
-          {chevron}
-        </button>
+      {!drop && (
+        <MotionAside away={whole} role="heading" className="flex shrink-0">
+          {!whole && (
+            <MotionGlide id={beside} role="heading" className="flex shrink-0">
+              <button {...trigger} className={cn(FOLD_TRIGGER, 'inline-flex shrink-0 items-center gap-1 rounded-[var(--corner-pill)] p-1 pr-2')}>
+                {glyph}
+                {chevron}
+              </button>
+            </MotionGlide>
+          )}
+        </MotionAside>
       )}
       {children}
-      {!drop && whole && (
-        <>
-          {chevron}
-          {/* Laid over the block: the planet, the name and the count all open it, and the h1 stays a heading. */}
-          <button {...trigger} className={cn(FOLD_TRIGGER, 'absolute -inset-2 rounded-[var(--corner-card)]')} />
-        </>
+      {!drop && (
+        <MotionAside away={!whole} role="heading" className="flex shrink-0">
+          {whole && chevron}
+        </MotionAside>
       )}
+      {/* Laid over the block: the planet, the name and the count all open it, and the h1 stays a heading. */}
+      {!drop && whole && <button {...trigger} className={cn(FOLD_TRIGGER, 'absolute -inset-2 rounded-[var(--corner-card)]')} />}
       {/* The first row centred on the block (a row is 50 high); short of room the subjects stack downward, over the map. */}
-      <nav
+      <MotionAside
+        as="nav"
+        away={!open}
+        role="heading"
         ref={navRef}
         id={listId}
         aria-label={label}
         data-planet-switcher
         data-planet-stacked={stacked || drop ? '' : undefined}
         data-planet-drop={drop ? '' : undefined}
-        hidden={!open}
         style={drop || maxWidth == null ? undefined : { maxWidth }}
         className={cn(
           drop
-            ? cn('starmap-flat absolute top-full right-0 z-10 mt-1 flex w-max max-w-[calc(100vw-2rem)] overflow-hidden rounded-[var(--corner-card)] starting:-translate-y-2', MENU_LIST)
-            : 'starmap-flat absolute top-1/2 right-full z-10 mr-4 flex w-max -translate-y-[25px] overflow-hidden rounded-[var(--corner-card)] starting:translate-x-3',
+            ? cn('starmap-flat absolute top-full right-0 z-10 mt-1 flex w-max max-w-[calc(100vw-2rem)] overflow-hidden rounded-[var(--corner-card)]', MENU_LIST)
+            : 'starmap-flat absolute top-1/2 right-full z-10 mr-4 flex w-max -translate-y-[25px] overflow-hidden rounded-[var(--corner-card)]',
           !drop && (stacked ? MENU_LIST : 'items-center gap-0.5 p-0.5'),
-          'transition-[opacity,translate] duration-[var(--motion-panel)] ease-[var(--ease-out)] starting:opacity-0 motion-reduce:transition-none',
         )}
       >
         {others.map((item) => (
@@ -212,7 +248,7 @@ export function SubjectFold({
             <span className="whitespace-nowrap">{item.label}</span>
           </Link>
         ))}
-      </nav>
+      </MotionAside>
     </div>
   )
 }

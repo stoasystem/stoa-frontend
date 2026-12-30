@@ -7,14 +7,3 @@ export function dotLook(p: RegionProgress, here: boolean): CSSProperties {
   if (p.state === 'done') return { background: 'var(--shell136-gold)', opacity: 0.8 }
   return { boxShadow: `inset 0 0 0 1.5px ${p.state === 'untouched' ? 'var(--starmap-label-dim)' : 'var(--shell136-gold)'}` }
 }
-
-/** 相邻同一分区的分成一组。 */
-export function groupBySector(progress: RegionProgress[]): RegionProgress[][] {
-  const groups: RegionProgress[][] = []
-  for (const p of progress) {
-    const last = groups[groups.length - 1]
-    if (last && last[0].region.sector === p.region.sector) last.push(p)
-    else groups.push([p])
-  }
-  return groups
-}

@@ -4,6 +4,7 @@ import { useSearchParams } from 'react-router-dom'
 import { AlertTriangle, CheckCircle2, Play, RefreshCw, Search, SlidersHorizontal } from 'lucide-react'
 import { toast } from 'sonner'
 import { ErrorState } from '@/components/common/ErrorState'
+import { RetryButton } from '@/components/common/LoadError'
 import { LoadingState } from '@/components/common/LoadingState'
 import { PageContainer } from '@/components/common/PageContainer'
 import { PageHeader } from '@/components/common/PageHeader'
@@ -297,7 +298,8 @@ export function LearningAutomationConsolePage() {
             {previewMutation.error && (
               <Card className="border-destructive/40">
                 <CardContent className="pt-6">
-                  <ErrorState title={t('automationConsole.previewFailed')} message={previewMutation.error.message} />
+                  {/* An action that failed: pressing it again is the retry. No Murmi on an administrator's page (#981). */}
+                  <ErrorState title={t('automationConsole.previewFailed')} message={previewMutation.error.message} murmi={false} reassure={false} />
                 </CardContent>
               </Card>
             )}
@@ -385,7 +387,7 @@ export function LearningAutomationConsolePage() {
             {executeMutation.error && (
               <Card className="border-destructive/40">
                 <CardContent className="pt-6">
-                  <ErrorState title={t('automationConsole.executeFailed')} message={executeMutation.error.message} />
+                  <ErrorState title={t('automationConsole.executeFailed')} message={executeMutation.error.message} murmi={false} reassure={false} />
                 </CardContent>
               </Card>
             )}
@@ -441,7 +443,13 @@ export function LearningAutomationConsolePage() {
                       </p>
                     )}
                     {assignmentsQuery.error && !historyNotFound && (
-                      <ErrorState title={t('automationConsole.historyFailed')} message={assignmentsQuery.error.message} />
+                      <ErrorState
+                        title={t('automationConsole.historyFailed')}
+                        message={assignmentsQuery.error.message}
+                        murmi={false}
+                        reassure={false}
+                        action={<RetryButton query={assignmentsQuery} />}
+                      />
                     )}
                     {assignmentsQuery.data?.items.length === 0 && (
                       <p className="rounded-md border border-dashed p-4 text-sm text-muted-foreground">

@@ -1,11 +1,10 @@
 /*
- * A chapter's lessons as the route flown to its star (card 136; step 4 of the
- * combined design before it).
+ * A small star's practice sets as the route flown to it (card 136, #501).
  *
- * Each lesson is a stop on the way, and the knowledge point itself is the end
- * of the route: finish it and the point becomes one lit star on the map. The
- * leg behind the student is solid gold, the leg ahead dashed and dark, so what
- * is behind, what is next and how much is left is the first thing seen.
+ * Each set is a stop on the way, and the small star itself is the end of the
+ * route. The leg behind the student is solid gold, the leg ahead dashed and
+ * dark, so what is behind, what is next and how much is left is the first
+ * thing seen.
  *
  * On a phone the stops run down a column; on a wide screen, with few enough
  * stops to fit, they climb towards the star (`flightPath.css`). The stop to go
@@ -22,7 +21,7 @@ import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { Button } from '@/components/base'
 import { CARD_BUTTON, CARD_BUTTON_CSS, CARD_BUTTON_VARS, ICON } from '@/components/base/sizes'
-import { Murmi } from '@/components/brand/Murmi'
+import { ChapterStar } from '@/features/chapter/ChapterStar'
 import { chapterPath, coreLessonsOf, isOpenLesson, quizPath, type ChapterLesson } from '@/features/chapter/useChapter'
 import { WAY_TEXT } from '@/features/starmap/components/bubbleWays'
 import { ExtensionTag } from '@/features/starmap/components/SkillHints'
@@ -31,11 +30,8 @@ import '@/features/chapter/flightPath.css'
 
 type NodeState = 'done' | 'doing' | 'ready' | 'review'
 
-/** Murmi's line on a student's first chapter (`ChapterView`): said on the stop to go on from, done once that stop is clicked. */
-export type ChapterIntro = { line: string; done: () => void }
-
 /** More stops than this run down a column on a wide screen too: a climb that wide leaves no room for the cards. */
-export const CLIMB_MAX_STOPS = 5
+const CLIMB_MAX_STOPS = 5
 
 function nodeState(lesson: ChapterLesson, upNext: boolean): NodeState {
   if (lesson.status === 'completed') return 'done'
@@ -77,12 +73,17 @@ function Leg({ walked }: { walked: boolean }) {
       aria-hidden="true"
       className="flight-leg"
       data-flight-leg={walked ? 'walked' : 'ahead'}
-      style={{
-        background: walked
-          ? 'var(--constellation-walked)'
-          : 'repeating-linear-gradient(var(--flight-dash-angle), var(--constellation-ahead) 0 var(--constellation-dash), transparent 0 calc(var(--constellation-dash) * 2))',
-      }}
-    />
+    >
+      {/* The line inside its window, which cuts it to the leg. */}
+      <span
+        className="flight-leg-line"
+        style={{
+          background: walked
+            ? 'var(--constellation-walked)'
+            : 'repeating-linear-gradient(var(--flight-dash-angle), var(--constellation-ahead) 0 var(--constellation-dash), transparent 0 calc(var(--constellation-dash) * 2))',
+        }}
+      />
+    </span>
   )
 }
 
@@ -120,7 +121,6 @@ function Stop({
   upNext,
   step,
   primary,
-  intro,
   leg,
 }: {
   unitId: string
@@ -130,8 +130,6 @@ function Stop({
   upNext: boolean
   step: number
   primary?: ReactNode
-  /** Murmi's first-visit line, on the stop to go on from; a click on that stop is its `done`. */
-  intro?: ChapterIntro
   /** The leg on to the next stop or the star; none after the last stop of a route with no star. */
   leg: 'walked' | 'ahead' | null
 }) {
@@ -151,13 +149,7 @@ function Stop({
     >
       {leg && <Leg walked={leg === 'walked'} />}
       <Disc state={state} number={number} />
-      <div className="flight-card" onClickCapture={upNext ? intro?.done : undefined}>
-        {upNext && intro && (
-          <div data-chapter-intro className="mb-1 flex min-w-0 items-end gap-2">
-            <Murmi mood="pointing" size={32} />
-            <p className="t-label flight-bubble min-w-0 text-type-gold">{intro.line}</p>
-          </div>
-        )}
+      <div className="flight-card">
         <Link
           to={chapterPath(unitId, lesson.id)}
           aria-current={upNext ? 'step' : undefined}
@@ -236,27 +228,10 @@ function TestOut({ unitId, lesson }: { unitId: string; lesson: ChapterLesson }) 
 /** The end of the route: the knowledge point, its ring as full as the route is flown. */
 function Destination({ title, progress, lit, children }: { title: string; progress: number; lit: boolean; children?: ReactNode }) {
   const { t } = useTranslation('chapter')
-  const filled = Math.round(Math.max(0, Math.min(1, progress)) * 100)
   return (
     <div className="flight-destination" data-flight-destination={lit ? 'lit' : 'dark'}>
       <span className="flex justify-center">
-        <svg className="flight-star" viewBox="0 0 100 100" aria-hidden="true" focusable="false">
-          <circle cx="50" cy="50" r="46" fill="none" stroke="var(--constellation-ahead)" strokeWidth="5" />
-          <circle
-            cx="50"
-            cy="50"
-            r="46"
-            fill="none"
-            stroke="var(--lit)"
-            strokeWidth="5"
-            strokeLinecap="round"
-            pathLength={100}
-            strokeDasharray={`${filled} 100`}
-            transform="rotate(-90 50 50)"
-            data-flight-star-ring={filled}
-          />
-          <circle cx="50" cy="50" r="22" fill={lit ? 'var(--lit)' : 'var(--sky-2)'} stroke="var(--lit)" strokeWidth="4" />
-        </svg>
+        <ChapterStar progress={progress} lit={lit} className="flight-star" />
       </span>
       <div className="flex min-w-0 flex-col gap-1">
         <span className="t-eyebrow text-type-gold">{t('route136.destination')}</span>
@@ -273,7 +248,6 @@ export function ConstellationPath({
   nextLessonId,
   label,
   primary,
-  intro,
   destination,
 }: {
   unitId: string
@@ -283,8 +257,6 @@ export function ConstellationPath({
   label?: string
   /** The page's one lit button, shown on the stop to go on from, or at the star once no stop is left. */
   primary?: ReactNode
-  /** Murmi's line on a student's first chapter, on the stop to go on from. */
-  intro?: ChapterIntro
   /** The star the route flies to. */
   destination?: { title: string; progress: number; lit: boolean }
 }) {
@@ -314,7 +286,6 @@ export function ConstellationPath({
               upNext={lesson.id === nextLessonId}
               step={count - index}
               primary={primary}
-              intro={intro}
               leg={index < count - 1 || destination ? (lesson.status === 'completed' ? 'walked' : 'ahead') : null}
             />
           ))}

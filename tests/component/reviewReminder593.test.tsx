@@ -22,7 +22,6 @@ import de from '@/i18n/locales/de/starmap.json'
 import en from '@/i18n/locales/en/starmap.json'
 import fr from '@/i18n/locales/fr/starmap.json'
 import it_ from '@/i18n/locales/it/starmap.json'
-import { BUBBLE_EXIT_MS } from '@/features/starmap/components/MurmiBubble'
 import { layoutConstellationSky } from '@/features/starmap/constellation/layoutConstellationSky'
 import { subjectOfNebula, type StarMap } from '@/features/starmap/model/starMap'
 import { daysBetween, localDay, mostDueStar, nextReview, reminderKeys, reminderMood } from '@/features/starmap/reviewReminder/reviewReminder'
@@ -39,6 +38,10 @@ import i18n from '@/i18n'
 import { getReviewSummary } from '@/services/practice/practiceApi'
 import { useAuthStore } from '@/store/authStore'
 import type { ReviewSummary } from '@/types/practice'
+import { guideAlreadyOver } from '../fakes/guide'
+
+/** A bubble's way home is a spring's (`src/motion`): it is over well within this. */
+const BUBBLE_HOME_MS = 500
 
 vi.mock('@/services/practice/practiceApi', async (original) => ({
   ...(await original<typeof import('@/services/practice/practiceApi')>()),
@@ -79,6 +82,7 @@ beforeEach(async () => {
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null)
   useAuthStore.setState({ user: { id: OWNER, role: 'student' } as never })
   summaryFn.mockReset()
+  guideAlreadyOver(OWNER)
 })
 
 afterEach(() => {
@@ -288,7 +292,7 @@ describe('the tap', () => {
     await waitFor(() => expect(bubble()).not.toBeNull())
     expect(marked).toHaveBeenLastCalledWith(best.unitId)
     fireEvent.click(bubble()!.querySelector('button[aria-label="Close"]')!)
-    await waitFor(() => expect(marked).toHaveBeenLastCalledWith(null), { timeout: BUBBLE_EXIT_MS + 1000 })
+    await waitFor(() => expect(marked).toHaveBeenLastCalledWith(null), { timeout: BUBBLE_HOME_MS + 1000 })
   })
 
   it('from a nebula: the star’s constellation route, in place', async () => {
@@ -308,7 +312,7 @@ describe('the tap', () => {
     fireEvent.click(await screen.findByRole('button', { name: '3 cards due for review' }))
     await waitFor(() => expect(bubble()).not.toBeNull())
     fireEvent.click(bubble()!.querySelector('button[aria-label="Close"]')!)
-    await waitFor(() => expect(bubble()).toBeNull(), { timeout: BUBBLE_EXIT_MS + 1000 })
+    await waitFor(() => expect(bubble()).toBeNull(), { timeout: BUBBLE_HOME_MS + 1000 })
     await waitFor(() => expect(corner()).not.toBeNull())
     expect(cornerMurmi()!.hasAttribute('data-murmi-animated')).toBe(false)
   })
@@ -357,7 +361,7 @@ describe('once a day', () => {
     fireEvent.click(await screen.findByRole('button', { name: '3 cards due for review' }))
     await waitFor(() => expect(bubble()).not.toBeNull())
     fireEvent.click(bubble()!.querySelector('[data-review-reminder-way="got-it"]')!)
-    await waitFor(() => expect(bubble()).toBeNull(), { timeout: BUBBLE_EXIT_MS + 1000 })
+    await waitFor(() => expect(bubble()).toBeNull(), { timeout: BUBBLE_HOME_MS + 1000 })
     expect(corner()).toBeNull()
     expect(localStorage.getItem(reminderKeys(OWNER).waved)).toBe('2026-11-09')
     first.unmount()
@@ -382,7 +386,7 @@ describe('once a day', () => {
     fireEvent.click(await screen.findByRole('button', { name: '3 cards due for review' }))
     await waitFor(() => expect(bubble()).not.toBeNull())
     fireEvent.click(bubble()!.querySelector('[data-review-reminder-way="got-it"]')!)
-    await waitFor(() => expect(bubble()).toBeNull(), { timeout: BUBBLE_EXIT_MS + 1000 })
+    await waitFor(() => expect(bubble()).toBeNull(), { timeout: BUBBLE_HOME_MS + 1000 })
     expect(corner()).toBeNull()
     first.unmount()
     mountRoute()
@@ -399,7 +403,7 @@ describe('giving way', () => {
     await act(async () => {})
     expect(corner()).toBeNull()
     fireEvent.click(document.querySelector('[data-find-star] button[aria-label="Close"]')!)
-    await waitFor(() => expect(document.querySelector('[data-find-star]')).toBeNull(), { timeout: BUBBLE_EXIT_MS + 1000 })
+    await waitFor(() => expect(document.querySelector('[data-find-star]')).toBeNull(), { timeout: BUBBLE_HOME_MS + 1000 })
     await waitFor(() => expect(corner()).not.toBeNull())
   })
 

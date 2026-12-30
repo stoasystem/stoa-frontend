@@ -1,5 +1,5 @@
 /*
- * 卡 139 补：第 1 级（转盘正中那座）与第 2 级（对准的星座）里，该去的那颗星（restingNext）的名字一定写，只写这一次，
+ * 卡 139 补：第 1 级（转盘正中那座）与第 2 级（对准的星座）里，该去的那颗星（nextStarOf）的名字一定写，只写这一次，
  * 名字旁不加字（2026-12-22：先学哪颗由光晕说）。点这行字和点星一样，打开那颗星的星卡。
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -17,7 +17,6 @@ afterEach(() => vi.unstubAllGlobals())
 
 const TEXT: CanvasText = {
   collected: 'Collected',
-  locked: 'Locked',
 }
 
 function sky(width = 1280, height = 800) {

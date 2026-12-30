@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import { Input } from '@/components/ui/input'
 import { AccountFormField } from '@/pages/admin/AccountFormFields'
+import { PackageSelect } from '@/pages/admin/PackageSelect'
 import { periodDay } from '@/pages/admin/UsagePeriodPanel'
 import {
   type ExtensionDraft,
@@ -15,6 +16,8 @@ import type { UsagePeriodSource, UsagePeriodUnit } from '@/services/admin/usageP
 type Props = {
   idPrefix: string
   period: ExtensionDraft
+  /** A new parent's paid period is their first payment, so it names the package. */
+  packageRequired: boolean
   onChange: (patch: Partial<ExtensionDraft>) => void
   onTouch: () => void
 }
@@ -26,7 +29,7 @@ type Props = {
  * controls and their words are the period panel's extension, laid out as the
  * account fields above them are.
  */
-export function NewAccountPeriodFields({ idPrefix, period, onChange, onTouch }: Props) {
+export function NewAccountPeriodFields({ idPrefix, period, packageRequired, onChange, onTouch }: Props) {
   const { t } = useTranslation('admin')
   const amount = extensionAmount(period)
   // A new account has no end date yet, so the period counts from today.
@@ -84,9 +87,19 @@ export function NewAccountPeriodFields({ idPrefix, period, onChange, onTouch }: 
             />
           </AccountFormField>
         ) : null}
+        {period.source === 'paid' && packageRequired ? (
+          <AccountFormField id={`${idPrefix}-period-package`} label={t('usagePeriod.packageLabel')} required>
+            <PackageSelect
+              id={`${idPrefix}-period-package`}
+              value={period.packageId ?? ''}
+              onChange={(packageId) => onChange({ packageId })}
+              onBlur={onTouch}
+            />
+          </AccountFormField>
+        ) : null}
       </div>
       <p className="text-xs text-muted-foreground">
-        {period.source === 'paid' ? t('usagePeriod.paidHint') : t('usagePeriod.giftedHint', { max: MAX_EXTENSION_AMOUNT })}
+        {period.source === 'paid' ? `${t('usagePeriod.paidHint')}${packageRequired ? ` ${t('usagePeriod.packageHint')}` : ''}` : t('usagePeriod.giftedHint', { max: MAX_EXTENSION_AMOUNT })}
       </p>
       <p className="text-sm" data-testid="new-account-period-preview">
         {endsOn ? t('usagePeriod.newAccount.preview', { date: periodDay(endsOn) }) : null}

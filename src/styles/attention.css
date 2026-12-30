@@ -91,6 +91,11 @@
   animation: attn-blink var(--attn-blink-duration) ease-in-out var(--attn-blink-count);
 }
 
+/* 提示指过它了（ContextTips）：不必再闪。提示的一圈占着 animation，撤掉时闪烁会从头再来，正赶上气泡收回它里面 */
+.attn-blink3[data-tip-pointed]:not([data-tip-ring]) {
+  animation: none;
+}
+
 @keyframes attn-blink {
   0%,
   100% {

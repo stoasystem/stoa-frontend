@@ -1,17 +1,16 @@
 /**
  * #416: a help request's detail page read the whole curriculum catalog with
- * its previews (`/practice/curriculum/catalog?includePreview=true`) before the
- * request had said its subject, then again for that subject. The catalog is
- * read once, when the request is in.
+ * its previews (`/practice/curriculum/catalog?includePreview=true`), first
+ * before the request had said its subject and then again for that subject.
+ * The panel it was read for is gone, so the page reads no catalog at all.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { I18nextProvider } from 'react-i18next'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import i18n from '@/i18n'
-import de from '@/i18n/locales/de/practice.json'
 import { TeacherHelpRequestDetailPage } from '@/pages/teacher/TeacherHelpRequestDetailPage'
 import { getCurriculumCatalog } from '@/services/practice/practiceApi'
 import { getTeacherHelpRequestDetail } from '@/services/teacher/teacherApi'
@@ -36,14 +35,8 @@ function detail(subject: string) {
   } as never
 }
 
-/** The page, with the request handed over only when `arrive` is called. */
 function openDetail(request: unknown) {
-  let arrive = () => {}
-  vi.mocked(getTeacherHelpRequestDetail).mockImplementation(
-    () => new Promise((resolve) => {
-      arrive = () => resolve(request as never)
-    }),
-  )
+  vi.mocked(getTeacherHelpRequestDetail).mockResolvedValue(request as never)
   render(
     <I18nextProvider i18n={i18n}>
       <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
@@ -53,7 +46,6 @@ function openDetail(request: unknown) {
       </QueryClientProvider>
     </I18nextProvider>,
   )
-  return () => arrive()
 }
 
 beforeEach(async () => {
@@ -61,32 +53,10 @@ beforeEach(async () => {
   await i18n.changeLanguage('de')
 })
 
-describe('the curriculum beside a help request (#416)', () => {
-  it('is read once, for the request’s subject, once the request is in', async () => {
-    const arrive = openDetail(detail('mathematics'))
-    await waitFor(() => expect(getTeacherHelpRequestDetail).toHaveBeenCalled())
+describe('a help request’s page (#416)', () => {
+  it.each(['mathematics', ''])('reads no curriculum catalog (subject "%s")', async (subject) => {
+    openDetail(detail(subject))
+    expect(await screen.findByRole('heading', { level: 1, name: 'Lea' })).toBeInTheDocument()
     expect(getCurriculumCatalog).not.toHaveBeenCalled()
-
-    arrive()
-
-    expect(await screen.findByText(de.curriculumRollout.teacherTitle)).toBeInTheDocument()
-    // Waiting for it from the start, not shown empty first.
-    expect(screen.getByText(de.curriculumRollout.loading)).toBeInTheDocument()
-    await waitFor(() => expect(getCurriculumCatalog).toHaveBeenCalled())
-    expect(getCurriculumCatalog).toHaveBeenCalledTimes(1)
-    expect(getCurriculumCatalog).toHaveBeenCalledWith({ subjectId: 'math', gradeLevel: undefined, includePreview: true })
-  })
-
-  it('is read once, whole, for a request whose subject is blank', async () => {
-    const arrive = openDetail(detail(''))
-    await waitFor(() => expect(getTeacherHelpRequestDetail).toHaveBeenCalled())
-    expect(getCurriculumCatalog).not.toHaveBeenCalled()
-
-    arrive()
-
-    expect(await screen.findByText(de.curriculumRollout.teacherTitle)).toBeInTheDocument()
-    expect(screen.getByText(de.curriculumRollout.loading)).toBeInTheDocument()
-    await waitFor(() => expect(getCurriculumCatalog).toHaveBeenCalledTimes(1))
-    expect(getCurriculumCatalog).toHaveBeenCalledWith({ subjectId: undefined, gradeLevel: undefined, includePreview: true })
   })
 })

@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { StarMapEngine, type CarouselState } from '@/features/starmap/engine/starMapEngine'
 import { createCanvas2DRenderer } from '@/features/starmap/render/canvas2d'
 import { wrapWholeWords, wrapWords } from '@/features/starmap/render/labels'
-import { REGION_LOCKED, REGION_UNTOUCHED, type SceneData, type SceneFrame, type StarMapRenderer } from '@/features/starmap/render/types'
+import { REGION_UNTOUCHED, type SceneData, type SceneFrame, type StarMapRenderer } from '@/features/starmap/render/types'
 import { regionById, regionProgress } from '@/features/starmap/constellation/regions'
 import { orderedStars } from '@/features/starmap/model/starMap'
 import { regionMembers } from '@/features/starmap/components/RegionShell'
@@ -17,7 +17,7 @@ import { fakeCanvas, fakeClock, THEME, type CanvasCounter } from './starmapHarne
 beforeEach(() => vi.stubGlobal('Path2D', class {}))
 afterEach(() => vi.unstubAllGlobals())
 
-function sky() {
+function sky({ reducedMotion = true } = {}) {
   const counter: CanvasCounter = { drawImage: 0, filterSets: 0, texts: [] }
   const real = createCanvas2DRenderer(fakeCanvas(counter), { createCanvas: (w, h) => fakeCanvas(counter, w, h) })!
   let scene: SceneData | null = null
@@ -40,7 +40,7 @@ function sky() {
   const engine = new StarMapEngine({
     renderer,
     theme: THEME,
-    reducedMotion: true,
+    reducedMotion,
     scheduler: clock,
     now: clock.now,
     foveate: false,
@@ -77,6 +77,43 @@ describe('级别判定', () => {
 })
 
 describe('引擎的三级', () => {
+  // #787：引导走完，手机上转盘转向推荐的星座，公告同时出来、正中的框小一截。页面到第 2 级就收起公告、框变回去，两级会来回闪。
+  it.each([
+    ['从旁边转来', 1],
+    ['从远处交叉淡入', 7],
+  ])('手机上转盘%s，途中正中的框变小、变回：一直是第 1 级，最后对在框里', (_, away) => {
+    const s = sky({ reducedMotion: false })
+    s.engine.setViewport(390, 800, 1, { top: 80, bottom: 96, sheet: 200 })
+    s.engine.setCarouselTitle(76)
+    s.engine.setCarouselRoom(174)
+    s.settle()
+    const state = () => s.turns[s.turns.length - 1]!
+    const TO = 'math-counting-to-1000'
+    s.engine.carouselTo(TO)
+    s.settle()
+    const whole = s.frame().scale
+    for (let i = 0; i < away; i += 1) {
+      s.engine.carouselTo(state().nextId!)
+      s.settle()
+    }
+    const from = state().regionId
+    for (const when of [0, 100, 250]) {
+      s.levels.length = 0
+      s.engine.carouselTo(TO)
+      s.clock.advance(when)
+      s.engine.setCarouselBubble({ y0: 427, y1: 614 })
+      s.settle()
+      expect(s.levels, `${when} ms`).toEqual([])
+      expect(s.frame().scale, `${when} ms`).toBeLessThan(whole * 0.95)
+      s.engine.carouselTo(from)
+      s.clock.advance(when)
+      s.engine.setCarouselBubble(null)
+      s.settle()
+      expect(s.levels, `${when} ms, back`).toEqual([])
+    }
+    s.engine.destroy()
+  })
+
   it('全景是第 1 级；对准星座区到第 2 级并报出区；回全景报 null 与 1', () => {
     const s = sky()
     expect(s.engine.zoomLevel).toBe(1)
@@ -140,7 +177,7 @@ describe('引擎的三级', () => {
 })
 
 describe('画布上的星座区数据', () => {
-  it('起点与锁定照 regionProgress；序号与星卡的第 n 颗同序', () => {
+  it('状态与起点照 regionProgress；序号与星卡的第 n 颗同序', () => {
     const s = sky()
     const scene = s.scene()
     const ordered = orderedStars(s.map)
@@ -150,12 +187,9 @@ describe('画布上的星座区数据', () => {
       if (!regionById(nebula.topicId)) return
       const progress = regionProgress(s.map, nebula.topicId)
       if (progress.state !== 'untouched') return
-      if (progress.startUnitId === null && progress.startBlockedBy !== null) expect(scene.regionState[n]).toBe(REGION_LOCKED)
-      else {
-        untouched += 1
-        expect(scene.regionState[n]).toBe(REGION_UNTOUCHED)
-        expect(ordered[scene.regionStart![n]]?.unitId).toBe(progress.startUnitId)
-      }
+      untouched += 1
+      expect(scene.regionState[n]).toBe(REGION_UNTOUCHED)
+      expect(ordered[scene.regionStart![n]]?.unitId).toBe(progress.nextUnitId)
     })
     expect(untouched).toBeGreaterThan(0)
     // 卡 137 I：与学习顺序条、星卡同一个次序（regionMembers：重组表星序），不是 unit.order。

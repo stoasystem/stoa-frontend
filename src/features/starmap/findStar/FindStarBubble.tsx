@@ -50,12 +50,12 @@ export function FindStarBubble({ star, first, path = [], startable = () => true,
       watch={watch}
       onDismiss={onDismiss}
       scheduler={scheduler}
-      ways={({ jumpFrom }) => (
+      ways={() => (
         <>
           {startable(first) && (
             <>
               <Button asChild {...WAY_FIRST}>
-                <Link to={firstChapter} onClick={jumpFrom(first.unitId, firstChapter)} data-find-star-way="start">
+                <Link to={firstChapter} data-find-star-way="start">
                   {t('findStar.start', { name: first.name })}
                 </Link>
               </Button>
@@ -68,7 +68,7 @@ export function FindStarBubble({ star, first, path = [], startable = () => true,
           )}
           {startable(star) && (
             <Button asChild {...WAY_TEXT}>
-              <Link to={starChapter} onClick={jumpFrom(star.unitId, starChapter)} data-find-star-way="direct">
+              <Link to={starChapter} data-find-star-way="direct">
                 {t('findStar.direct', { name: star.name })}
               </Link>
             </Button>

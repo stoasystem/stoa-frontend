@@ -9,8 +9,7 @@
  * follows to that galaxy if it is not the one in focus), and Murmi stands
  * by the region holding the recommended star (`cluster`): on the subject's
  * carousel, which rests on that region, beside the card's primary button
- * (`CarouselLanding.tsx`). That one bubble says where to begin and takes the
- * place of the regions' hint for a newcomer. The carousel's "Start" takes a
+ * (`CarouselLanding.tsx`). That one bubble says where to begin. The carousel's "Start" takes a
  * newcomer straight into that star's chapter (`StarMapRoute`) and ends the
  * landing here (`openCluster`, `leaving`). A region tapped on the whole view
  * ends it too: the recommended one opens on that star (`clusterPath`), its
@@ -39,9 +38,8 @@
  */
 import { useCallback, useEffect, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { firstLandingFor, isNewcomer, startableSubjects } from '@/features/starmap/onboarding/firstLanding'
+import { firstLandingFor, isClusterSky, isNewcomer, startableSubjects } from '@/features/starmap/onboarding/firstLanding'
 import { subjectOfNebula, type Galaxy, type Star, type StarMap } from '@/features/starmap/model/starMap'
-import { isClusterSky } from '@/features/starmap/onboarding/ClusterHint'
 import { clusterPath, pathForTarget, type LayerTarget } from '@/features/starmap/view/layers'
 
 const DISMISSED_KEY = 'stoa.starmap.firstLanding.dismissed'

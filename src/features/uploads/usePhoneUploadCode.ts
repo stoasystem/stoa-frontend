@@ -35,6 +35,9 @@ const UPLOAD_LIFETIME_MS = 30 * 60 * 1000
  *   so. Whoever scans first holds the code (stoa-backend#171, audit item M1).
  * - `failed`: the photo did not arrive, or did not pass.
  * - `expired`: ten minutes went by without a photo.
+ * - `lost`: asking how far the phone has got failed (offline, a 5xx), so no
+ *   countdown runs on as if all were well (#788); `checking` while it is
+ *   asked again.
  */
 export type PhoneCodeView =
   | { step: 'making' }
@@ -51,6 +54,7 @@ export type PhoneCodeView =
     }
   | { step: 'failed' }
   | { step: 'expired' }
+  | { step: 'lost'; checking: boolean }
 
 type Made = 'making' | UploadCode | { problem: 'rateLimited' | 'failed' }
 
@@ -108,7 +112,9 @@ export function usePhoneUploadCode(conversationId: string | null) {
     queryKey: uploadCodeKeys.status(code?.uploadId ?? ''),
     queryFn: ({ signal }) => readUploadCode(code?.uploadId ?? '', signal),
     enabled: Boolean(code),
-    refetchInterval: (query) => (stillGoing(query.state.data?.status) ? UPLOAD_CODE_POLL_MS : false),
+    // A read that failed stops the asking: the card says so, and asks again on the student's word.
+    refetchInterval: (query) =>
+      query.state.status !== 'error' && stillGoing(query.state.data?.status) ? UPLOAD_CODE_POLL_MS : false,
     refetchIntervalInBackground: true,
     // Each card asks afresh; a code is never shown from a cache.
     gcTime: 0,
@@ -125,7 +131,8 @@ export function usePhoneUploadCode(conversationId: string | null) {
     gcTime: 0,
   })
 
-  const now = useNow(Boolean(code) && stillGoing(state?.status))
+  const lost = Boolean(code) && status.isError
+  const now = useNow(Boolean(code) && stillGoing(state?.status) && !lost)
 
   let view: PhoneCodeView | null = null
   if (current) {
@@ -150,10 +157,15 @@ export function usePhoneUploadCode(conversationId: string | null) {
       // phone's upload token's.
       const remainingMs = Date.parse(state?.expiresAt ?? made.expiresAt) - now
       if (state?.status === 'expired' || remainingMs <= 0) view = { step: 'expired' }
+      // Out of touch with the server: said, with a way to ask again, not a countdown that means nothing.
+      else if (lost) view = { step: 'lost', checking: status.isFetching }
       else if (state?.status === 'uploading') view = { step: 'uploading' }
       else view = { step: 'waiting', code: made, remainingMs }
     }
   }
 
-  return { view, start, close }
+  const { refetch } = status
+  const retry = useCallback(() => void refetch(), [refetch])
+
+  return { view, start, close, retry }
 }

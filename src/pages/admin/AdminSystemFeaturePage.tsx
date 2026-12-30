@@ -18,13 +18,13 @@ import { WindowSwitch, useWindowParam } from '@/components/admin/systemHealth/Wi
 import { Pill } from '@/components/base'
 import { Breadcrumbs } from '@/components/common/Breadcrumbs'
 import { EmptyState } from '@/components/common/EmptyState'
-import { ErrorState } from '@/components/common/ErrorState'
 import { PageContainer } from '@/components/common/PageContainer'
 import { PageHeader } from '@/components/common/PageHeader'
 import { Skeleton } from '@/components/common/Skeleton'
 import { useSystemFeatureQuery } from '@/hooks/admin/useSystemHealth'
 import { DashboardLayout } from '@/layouts/DashboardLayout'
 import { toUserFacingError } from '@/lib/userFacingText'
+import { AdminPageError } from '@/pages/admin/AdminPageError'
 import {
   isSystemFeature,
   type FeatureFrontendError,
@@ -132,7 +132,11 @@ function FeatureDetail({ data }: { data: SystemFeatureResponse }) {
         {hasRequests ? (
           <FeatureTimeline series={series} window={data.window} limitMs={feature.p95LimitMs} />
         ) : (
-          <EmptyState title={t('systemHealth.detail.chart.empty')} description={t('systemHealth.detail.chart.emptyHint')} />
+          <EmptyState
+            murmi={false}
+            title={t('systemHealth.detail.chart.empty')}
+            description={t('systemHealth.detail.chart.emptyHint')}
+          />
         )}
       </Section>
 
@@ -238,6 +242,7 @@ export function AdminSystemFeaturePage() {
         />
         {!feature ? (
           <EmptyState
+            murmi={false}
             title={t('systemHealth.detail.unknownFeature')}
             description={t('systemHealth.detail.unknownFeatureHint')}
             action={
@@ -253,9 +258,10 @@ export function AdminSystemFeaturePage() {
             <Skeleton className="h-40 rounded-card" />
           </div>
         ) : query.isError && !query.data ? (
-          <ErrorState
+          <AdminPageError
             title={t('systemHealth.detail.loadFailed')}
             message={toUserFacingError(query.error, t('systemHealth.detail.loadFailed'))}
+            query={query}
           />
         ) : query.data ? (
           <FeatureDetail data={query.data} />

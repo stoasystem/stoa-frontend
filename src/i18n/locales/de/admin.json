@@ -835,6 +835,7 @@
         "curriculum_capability_required": "Ihrem Konto fehlt die Lehrplan-Berechtigung für diese Aktion.",
         "stale_pointer": "In der Zwischenzeit wurde eine andere Version veröffentlicht. Laden Sie die Arbeitsliste neu und prüfen Sie die aktuelle Version.",
         "active_assignments_block_archive": "Diese Lektion ist noch Lernenden zugewiesen und kann noch nicht archiviert werden.",
+        "live_version_blocks_archive": "Diese Version ist live und wird von Lernenden gelesen. Nehmen Sie die Lektion offline oder veröffentlichen Sie eine andere Version, bevor Sie diese archivieren.",
         "curriculum_version_not_found": "Diese Version existiert nicht mehr. Laden Sie die Arbeitsliste neu.",
         "curriculum_unit_not_found": "Diese Lehrplaneinheit existiert nicht mehr. Laden Sie die Arbeitsliste neu.",
         "validation_failed": "Der Inhalt hat die Validierung nicht bestanden. Starten Sie die Validierung, um die betroffenen Felder zu sehen.",
@@ -984,6 +985,13 @@
       "days": "Tage"
     },
     "paymentReferenceLabel": "Zahlungsreferenz (Pflicht)",
+    "packageLabel": "Gekauftes Paket (Pflicht)",
+    "packageChoose": "Paket wählen",
+    "packageHint": "Dies ist die erste Zahlung dieser Eltern: Sie erhalten danach automatisch die Willkommens-E-Mail mit dem gewählten Paket.",
+    "welcomeEmail": {
+      "sent": "Die Willkommens-E-Mail wurde gesendet.",
+      "failed": "Die Willkommens-E-Mail konnte nicht gesendet werden. Bitte begrüssen Sie die Eltern selbst."
+    },
     "noteLabel": "Notiz (optional)",
     "paidHint": "Eine bezahlte Verlängerung zählt in ganzen Monaten und nennt die Zahlung ausserhalb der Plattform: die Referenz der Überweisung oder die Quittungsnummer.",
     "giftedHint": "Ein Geschenk kann Tage oder Monate umfassen, bis {{max}}, und nennt keine Zahlung.",
@@ -999,6 +1007,7 @@
       "paidInMonths": "Eine bezahlte Verlängerung zählt in Monaten.",
       "paymentReference": "Geben Sie die Zahlungsreferenz ein.",
       "paymentReferenceTooLong": "Die Zahlungsreferenz darf höchstens 200 Zeichen lang sein.",
+      "package": "Wählen Sie das gekaufte Paket.",
       "noteTooLong": "Die Notiz darf höchstens 1000 Zeichen lang sein."
     },
     "correctionHint": "Ein gewähltes Enddatum wird als Korrektur festgehalten und braucht einen Grund. Es kann vor oder nach dem aktuellen Ende liegen. Um eine Zahlung oder ein Geschenk festzuhalten, fügen Sie stattdessen Zeit hinzu.",

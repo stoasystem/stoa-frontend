@@ -32,7 +32,7 @@ import type { SupportedLanguage } from '@/i18n/languages'
 import type { ChatMessage, Conversation, ConversationListResponse, ConversationSummary } from '@/types/chat'
 import type { NotificationPreferenceMatrix } from '@/types/notification'
 import type { ReviewCard, ReviewDueResponse, ReviewSummary } from '@/types/practice'
-import type { StudentProfile } from '@/types/student'
+import type { InterfaceMode, StudentProfile } from '@/types/student'
 import { SCHOOL_YEAR } from '@/features/starmap/fold/schoolYear'
 
 let language: SupportedLanguage = 'en'
@@ -369,6 +369,16 @@ function mapYearGrade(): string | null {
 }
 
 /**
+ * `&tier=simple` / `&tier=full` (ADR 0009): the demo student chose that
+ * interface, given as the profile's own `interfaceMode`, so the app decides as
+ * it does for a real student. Without it the profile has no such field.
+ */
+function chosenInterface(): { interfaceMode?: InterfaceMode } {
+  const tier = new URLSearchParams(window.location.search).get('tier')
+  return tier === 'simple' || tier === 'full' ? { interfaceMode: tier } : {}
+}
+
+/**
  * The student's profile as the backend reads it back: the demo one, with what
  * /me and "About you" saved. A newcomer has said nothing yet (#591): no year
  * group and no subjects, so "About you" asks.
@@ -381,6 +391,7 @@ export function demoProfileNow(): StudentProfile {
     answerStyle: answerStyle ?? data.demoProfile.answerStyle,
     grade: mapYearGrade() ?? grade ?? (server.newcomer ? '' : data.demoProfile.grade),
     primarySubjects: primarySubjects ?? (server.newcomer ? [] : data.demoProfile.primarySubjects),
+    ...chosenInterface(),
   }
 }
 

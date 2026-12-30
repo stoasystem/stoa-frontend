@@ -64,6 +64,17 @@ function scan(file: string, text?: string) {
   return { imports, reads }
 }
 
+/**
+ * `scan` of a file on disk, once for the whole test file: the pages share most of
+ * their modules. A file `scan` throws on is not kept, so it fails every page that reaches it.
+ */
+const scanned = new Map<string, ReturnType<typeof scan>>()
+function scanFile(file: string) {
+  const found = scanned.get(file) ?? scan(file)
+  scanned.set(file, found)
+  return found
+}
+
 /** The TypeScript module an import names, or null for a package, a stylesheet or JSON. */
 function resolveModule(from: string, specifier: string): string | null {
   if (!specifier.startsWith('@/') && !specifier.startsWith('.')) return null
@@ -94,7 +105,7 @@ function staticClosure(entry: string): Set<string> {
     const file = queue.pop() as string
     if (seen.has(file)) continue
     seen.add(file)
-    for (const specifier of scan(file).imports) {
+    for (const specifier of scanFile(file).imports) {
       const imported = resolveModule(file, specifier)
       if (imported) queue.push(imported)
     }
@@ -106,7 +117,7 @@ function staticClosure(entry: string): Set<string> {
 function onDemandCopyOf(pageName: string): string[] {
   const module = pageModules.get(pageName)
   if (!module) throw new Error(`no module for ${pageName} in the route manifest`)
-  const reads = new Set([...staticClosure(module)].flatMap((file) => [...scan(file).reads]))
+  const reads = new Set([...staticClosure(module)].flatMap((file) => [...scanFile(file).reads]))
   return ON_DEMAND.filter((namespace) => reads.has(namespace))
 }
 

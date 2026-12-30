@@ -724,6 +724,22 @@
     },
     {
       "theme": "ask",
+      "fg": "--ink",
+      "bg": "--fill",
+      "over": "--surface",
+      "kind": "text",
+      "use": "Ask: the primary tier's photo, talk and write buttons (#902)"
+    },
+    {
+      "theme": "ask",
+      "fg": "--lit",
+      "bg": "--fill",
+      "over": "--surface",
+      "kind": "ui",
+      "use": "Ask: the icon on the photo, talk and write buttons (#902)"
+    },
+    {
+      "theme": "ask",
       "fg": "--secondary",
       "bg": "--ground",
       "kind": "text",

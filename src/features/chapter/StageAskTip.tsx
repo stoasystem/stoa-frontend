@@ -18,10 +18,11 @@
  *   or the composer is ringed once with it. Ask open, a quiz (Ask off), or the
  *   phone's sheet up: not shown.
  * - Not a modal: it takes no focus, the exercise stays usable, and what it
- *   says is read out once (`role="status"`). It fades in; nothing moves with
- *   reduced motion (`askGuide.css`).
+ *   says is read out once (`role="status"`). It comes out of the tab or the
+ *   composer and goes back into it (`src/motion`, role `companion`); over the
+ *   composer the exercise makes room for it as it comes.
  */
-import { useCallback, useEffect, useId, useLayoutEffect, useState, type RefObject } from 'react'
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/base'
 import { Murmi } from '@/components/brand/Murmi'
@@ -31,6 +32,7 @@ import { WAY_FIRST } from '@/features/starmap/components/bubbleWays'
 import { useTipsReset } from '@/features/starmap/onboarding/shownOnce'
 import { useConversationsQuery } from '@/hooks/chat/useConversationsQuery'
 import { cn } from '@/lib/utils'
+import { useTravellingSurface } from '@/motion'
 import { useAuthStore } from '@/store/authStore'
 import '@/features/ask/askGuide.css'
 
@@ -159,8 +161,14 @@ export function useEdgeTipPlace(host: RefObject<HTMLElement | null>, active: boo
     const size = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure)
     size?.observe(node)
     window.addEventListener('resize', measure)
+    // Ask leaving gives the exercise its width back little by little: where it is once it has it.
+    const arrived = ({ target }: Event) => {
+      if ((target as Element).matches('[data-stage-page]')) measure()
+    }
+    node.addEventListener('transitionend', arrived)
     return () => {
       size?.disconnect()
+      node.removeEventListener('transitionend', arrived)
       window.removeEventListener('resize', measure)
     }
   }, [host, active])
@@ -175,34 +183,51 @@ export function useEdgeTipPlace(host: RefObject<HTMLElement | null>, active: boo
 export function StageAskTipBubble({ edge, place = null, onDismiss }: { edge: boolean; place?: EdgeTipPlace | null; onDismiss: () => void }) {
   const { t } = useTranslation('chat')
   const titleId = useId()
+  const [leaving, setLeaving] = useState(false)
+  const leave = () => setLeaving(true)
+  const pointedAt = useCallback(() => document.querySelector(edge ? '[data-ask-handle]' : '[data-ask-docked] [data-composer]'), [edge])
+  // Ask opened while it stands there: a copy sees it out.
+  const { surfaceRef, traveller } = useTravellingSurface({ role: 'companion', linger: 'copy', from: pointedAt })
+  const going = useRef(false)
+  const dismissRef = useRef(onDismiss)
+  useLayoutEffect(() => {
+    dismissRef.current = onDismiss
+  }, [onDismiss])
+  useLayoutEffect(() => {
+    if (!leaving || going.current) return
+    going.current = true
+    traveller.home(pointedAt(), () => dismissRef.current())
+  }, [leaving, pointedAt, traveller])
 
   // Escape waves Murmi away wherever focus is -- the tip does not take it -- and only Murmi:
   // Ask's own Escape waits for the next press. Not while a dialog (Ask's sheet) is open, nor
   // while the docked field's recent conversations (`AskRecent`) are: that Escape is theirs.
   // A layout effect: heard from the moment it shows, or an Escape in between would go to what is under it.
   useLayoutEffect(() => {
+    if (leaving) return
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== 'Escape' || event.defaultPrevented) return
       if (document.querySelector('[role="dialog"][aria-modal="true"], [data-ask-recent]')) return
       event.stopPropagation()
-      onDismiss()
+      setLeaving(true)
     }
     window.addEventListener('keydown', onKey, true)
     return () => window.removeEventListener('keydown', onKey, true)
-  }, [onDismiss])
+  }, [leaving])
 
   const above = edge && place?.side === 'above'
   // Narrow, Murmi stands over the line, so the line keeps the width.
   const narrow = edge && place !== null && place.width < EDGE_TIP.minBeside
-  return (
+  const tip = (
     <aside
+      ref={surfaceRef}
       data-stage-ask-tip={edge ? 'edge' : 'docked'}
       data-stage-ask-tip-side={edge ? (place?.side ?? 'beside') : undefined}
-      data-ask-guide-in
       aria-labelledby={titleId}
       className={cn(
         'z-10 space-y-2 rounded-[var(--corner-card)] border border-solid border-[color:var(--accent-on-sky)] px-4 py-3 text-on-sky',
-        !edge && 'relative w-full',
+        !edge && 'absolute top-0 left-0 w-full',
+        leaving && 'pointer-events-none',
         edge && !above && 'relative',
         // Above the tab: out of the tab's row, its right edge EDGE_TIP.edge in from the stage's.
         above && 'absolute bottom-full mb-3',
@@ -234,10 +259,12 @@ export function StageAskTipBubble({ edge, place = null, onDismiss }: { edge: boo
         </h2>
       </div>
       <div className="flex justify-end">
-        <Button {...WAY_FIRST} onClick={onDismiss}>
+        <Button {...WAY_FIRST} onClick={leave}>
           {t('ask.stageTip.close')}
         </Button>
       </div>
     </aside>
   )
+  // In the composer's column it takes its room, and the gap under it, as it comes, and gives them back as it goes.
+  return edge ? tip : <div data-motion-room className="relative -mb-1.5 w-full">{tip}</div>
 }

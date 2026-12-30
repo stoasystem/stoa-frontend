@@ -1,11 +1,14 @@
 import { flushSync } from 'react-dom'
 import type { PointerEvent, RefObject, SyntheticEvent } from 'react'
+import { createPaint, reducedMs } from './paint'
 import { takeCopy, type Copy } from './copy'
 import { dismisses, DRAG_SLOP, offsetFor, pullFor, releaseSpeed, settleLevel, trackSample, type DragSample } from './drag'
 import { lastInputWasKey } from './input'
+import { carriedBy } from './settledBox'
+import { createPlaces } from './places'
 import { createProgress } from './progress'
 import { MOTION_ROLES, type MotionRole, type MotionRoleSpec, type Spring } from './roles'
-import { clamp, DRIFT, growthAt, growthFrom, partsAt, presence, smoothstep, type Growth } from './shape'
+import { clamp, HEAD, DRIFT, growthAt, growthFrom, mix, partsAt, presence, smoothstep, type Growth } from './shape'
 
 /** An element, by ref or looked up when it is needed. */
 export type MotionTarget = RefObject<HTMLElement | null> | (() => HTMLElement | null)
@@ -30,7 +33,7 @@ export type EngineOptions = {
   role: MotionRole
   open: boolean
   surface: MotionTarget
-  origin?: MotionTarget | 'bottom'
+  origin?: MotionTarget | 'bottom' | 'top'
   anchor?: string
   lead?: 'corner'
   backdrop?: MotionTarget | readonly MotionTarget[]
@@ -39,6 +42,8 @@ export type EngineOptions = {
   linger: boolean | 'copy'
   detent?: { fraction: number; onReach: () => void }
   levels?: Levels
+  place?: string
+  passes?: string
   reducedMotion: boolean
   onClose: (reason: CloseReason) => void
 }
@@ -49,32 +54,6 @@ const dimsOf = (backdrop: EngineOptions['backdrop']) =>
   (!backdrop ? [] : Array.isArray(backdrop) ? (backdrop as readonly MotionTarget[]) : [backdrop as MotionTarget])
     .map(find)
     .filter((dim) => dim !== null)
-
-/** `--motion-reduced`: the linear crossfade that stands in for all of it. */
-function reducedMs() {
-  const said = getComputedStyle(document.documentElement).getPropertyValue('--motion-reduced').trim()
-  const value = Number.parseFloat(said)
-  // The build writes `200ms` as `.2s`.
-  return Number.isFinite(value) ? value * (/[\d.]s$/.test(said) ? 1000 : 1) : 200
-}
-
-/** Inline styles painted over the component's own, and put back as they were. */
-function createPaint() {
-  const kept = new Map<HTMLElement, Map<string, string>>()
-  return {
-    set(element: HTMLElement | null | undefined, name: string, value: string) {
-      if (!element) return
-      const before = kept.get(element) ?? new Map<string, string>()
-      kept.set(element, before)
-      if (!before.has(name)) before.set(name, element.style.getPropertyValue(name))
-      element.style.setProperty(name, value)
-    },
-    clear() {
-      for (const [element, before] of kept) for (const [name, value] of before) element.style.setProperty(name, value)
-      kept.clear()
-    },
-  }
-}
 
 /** The surface as measured when it sets out. */
 type Scene = {
@@ -90,6 +69,12 @@ type Scene = {
   hairline: string
   anchor: HTMLElement | null
   anchorBy: { x: number; y: number }
+  /** The matched part is as wide as the origin there and as itself here; none, they are as wide. */
+  widens: { element: HTMLElement; from: number; to: number } | null
+  /** The origin, where that may still be on its way to its own place. */
+  late: HTMLElement | null
+  /** The origin, not seen while a copy of its twin is on its way to it. */
+  hidden: HTMLElement | null
   /** Parts of the origin's twin: how far from their own places they start, or null for those the origin has not. */
   twins: { element: HTMLElement; by: number | null }[]
   edges: HTMLElement[]
@@ -168,6 +153,13 @@ export function createSurfaceEngine(
   let levelGoal: number | null = null
   let levelSpan = 0
   let hairline: Animation | null = null
+  /** The origin was used while its copy was on the way to it. */
+  let gaveWay = false
+  let using: AbortController | null = null
+  /** From one place it is laid out in to another, under whatever else it is doing. */
+  const places = createPlaces(() => ({ surface: surfaceNow(), dims: primaryDim() ? dimsOf(options().backdrop) : [], reducedMotion: options().reducedMotion }), { frame: placing, arrived: placed })
+  /** What is seen of it as it is about to be laid out so. */
+  let seenAt: { left: number; top: number; right: number; bottom: number } | null = null
   /** Watches the surface's size while it moves. */
   let size: ResizeObserver | null = null
   let goal: Goal = 'open'
@@ -183,6 +175,8 @@ export function createSurfaceEngine(
   const spec = (): MotionRoleSpec => MOTION_ROLES[options().role]
   /** It grows out of its own bottom edge, by its height. */
   const rises = () => options().origin === 'bottom' && !options().reducedMotion
+  /** Its own top edge is there from the first: no line to carry along the clip. */
+  const topStays = () => options().lead === 'corner' || options().origin === 'top'
   /** As high as it is when open, or on its way between its levels. */
   const fullHeight = () => {
     const { levels } = options()
@@ -196,6 +190,65 @@ export function createSurfaceEngine(
   const slop = () => (options().levels && spec().drag?.tapSlop) || DRAG_SLOP
   const give = () => (options().detent ? 0 : (spec().drag?.give ?? 0))
 
+  /** The first of its dims is the one its place has or has not. */
+  const primaryDim = () => {
+    const { backdrop } = options()
+    return find(Array.isArray(backdrop) ? (backdrop as readonly MotionTarget[])[0] : (backdrop as MotionTarget | undefined))
+  }
+
+  /** Says on the element that it moves, and how. */
+  function mark(root: HTMLElement | null) {
+    if (!root) return
+    if (scene?.root === root) root.setAttribute('data-motion-moving', rises() ? 'height' : topStays() ? 'corner' : spec().grows)
+    else if (places.running) root.setAttribute('data-motion-moving', 'place')
+    else root.removeAttribute('data-motion-moving')
+  }
+
+  const paintDims = (openness: number) => {
+    for (const dim of [...(copy?.dims ?? dimsOf(options().backdrop)), ...places.leavingDims]) {
+      for (const animation of dim.getAnimations?.() ?? []) animation.cancel()
+      moving.set(dim, 'opacity', String(openness * places.dim))
+    }
+  }
+
+  /** A frame of its way to another place. */
+  function placing() {
+    if (scene) paint()
+    else paintDims(1)
+  }
+
+  /** There: measured anew if it is still opening or closing. */
+  function placed() {
+    if (scene) paint()
+    else moving.clear()
+    const root = surfaceNow()
+    mark(root)
+    tellSettled(root)
+  }
+
+  /** Its place itself moves: what was measured of it holds for one frame. */
+  function measureAgain() {
+    moving.clear()
+    const next = measure()
+    if (!next) return
+    scene = next
+    dropHairline()
+    if (next.growth && !topStays()) hairline = carryHairline(next.root, next.growth.inset.top)
+  }
+
+  const widen = (element: HTMLElement, width: number) => {
+    moving.set(element, 'box-sizing', 'border-box')
+    moving.set(element, 'flex', 'none')
+    moving.set(element, 'max-width', 'none')
+    moving.set(element, 'width', `${width}px`)
+  }
+
+  /** The origin is used before the copy has come to it: it is there at once, and the copy goes on without its twin. */
+  function giveWay() {
+    gaveWay = true
+    paint()
+  }
+
   function measure(): Scene | null {
     const { origin, anchor: match, behind } = options()
     const root = surfaceNow()
@@ -204,20 +257,29 @@ export function createSurfaceEngine(
     receded.clear()
     const box = root.getBoundingClientRect()
     if (!(box.width > 0) || !(box.height > 0)) return null
-    const from = origin === 'bottom' ? null : find(origin)
-    const home = from?.isConnected ? from.getBoundingClientRect() : null
+    const from = typeof origin === 'string' ? null : find(origin)
     const look = getComputedStyle(root)
+    const unfolds = origin === 'top'
+    // A copy goes to where that will be: it may be on its way there itself, with a page that has its room back.
+    const late = copy && from?.isConnected ? carriedBy(from) : null
+    const met = from?.isConnected ? from.getBoundingClientRect() : null
+    const home = unfolds ? { left: box.left, right: box.right, top: box.top, bottom: box.top + HEAD, width: box.width, height: HEAD } : met && late ? new DOMRect(met.left - late.x, met.top - late.y, met.width, met.height) : met
+    const matched = match ? root.querySelector<HTMLElement>(match) : null
     const growth = growthFrom({
       surface: box,
       origin: home,
       viewport: { width: window.innerWidth, height: window.innerHeight },
       grows: spec().grows,
       radius: Number.parseFloat(look.borderTopLeftRadius) || 0,
-      originRadius: from ? Number.parseFloat(getComputedStyle(from).borderTopLeftRadius) || 0 : 0,
+      originRadius: unfolds || from ? Number.parseFloat((from ? getComputedStyle(from) : look).borderTopLeftRadius) || 0 : 0,
       corner: options().lead === 'corner',
+      whole: matched !== null,
     })
     const parts = (name: string) => Array.from(root.querySelectorAll<HTMLElement>(`[data-motion-part="${name}"]`))
-    const matched = match ? root.querySelector<HTMLElement>(match) : null
+    const narrow = matched?.getBoundingClientRect()
+    const widens = matched && growth && home && narrow && narrow.width > 0 && home.width - box.width > 1 ? { element: matched, from: home.width, to: narrow.width } : null
+    // Matched as it is there, at the origin's width.
+    if (widens) widen(widens.element, widens.from)
     const own = matched?.getBoundingClientRect()
     const edges = parts('edge')
     const anchorBy =
@@ -230,11 +292,15 @@ export function createSurfaceEngine(
     const twins = Array.from((growth && matched?.querySelectorAll<HTMLElement>('[data-motion-twin]')) || []).map((element) => {
       const other = from?.querySelector(`[data-motion-twin="${element.dataset.motionTwin}"]`)
       if (!growth || !other) return { element, by: null }
-      return { element, by: other.getBoundingClientRect().left - element.getBoundingClientRect().left - anchorBy.x - growth.carry.x }
+      return { element, by: other.getBoundingClientRect().left - (late?.x ?? 0) - element.getBoundingClientRect().left - anchorBy.x - growth.carry.x }
     })
+    if (widens) moving.clear()
     recede(spec(), find(behind))
     return {
       root,
+      widens,
+      late: late && from ? from : null,
+      hidden: copy && matched && growth ? (from ?? null) : null,
       width: box.width,
       height: box.height,
       growth,
@@ -277,15 +343,19 @@ export function createSurfaceEngine(
       if (come) progress.hold(1 - (1 - come) ** 3)
       animation.cancel()
     }
-    root.setAttribute('data-motion-moving', rises() ? 'height' : (options().lead ?? spec().grows))
-    if (scene.growth && !options().lead) hairline = carryHairline(root, scene.growth.inset.top)
+    mark(root)
+    if (scene.growth && !topStays()) hairline = carryHairline(root, scene.growth.inset.top)
+    if (scene.hidden) {
+      using = new AbortController()
+      for (const type of ['input', 'pointerdown']) scene.hidden.addEventListener(type, giveWay, { signal: using.signal, capture: true })
+    }
     return true
   }
 
   /** Its size changed under way (a keyboard, a rotation): the same progress, of the new way. */
   function remeasure() {
     const root = scene?.root
-    if (!scene || !root || rises()) return
+    if (!scene || !root || rises() || places.running) return
     const box = root.getBoundingClientRect()
     const { width, height, growth } = scene
     // A carried or drifting surface keeps its size too, so the size alone tells.
@@ -301,7 +371,7 @@ export function createSurfaceEngine(
     }
     scene = next
     dropHairline()
-    if (next.growth && !options().lead) hairline = carryHairline(root, next.growth.inset.top)
+    if (next.growth && !topStays()) hairline = carryHairline(root, next.growth.inset.top)
     paint()
   }
 
@@ -320,12 +390,15 @@ export function createSurfaceEngine(
     receded.set(page, 'will-change', moves ? 'transform' : '')
   }
 
+  let placedLast = false
   function paint() {
     if (!scene) return
+    if (places.running || placedLast) measureAgain()
+    placedLast = places.running
     const { root, growth, base } = scene
     // Carried over what was pressed: letting go there, or a second press, is still for that.
     root.toggleAttribute('data-motion-passing', options().linger === 'copy' && options().lead === 'corner' && progress.value < CLEAR_OF_ORIGIN)
-    const { reducedMotion, anchor, backdrop, behind } = options()
+    const { reducedMotion, anchor, behind } = options()
     const role = spec()
     const p = progress.value
     const down = offset()
@@ -348,9 +421,21 @@ export function createSurfaceEngine(
       const at = growthAt(growth, p, anchored)
       moving.set(root, 'will-change', 'clip-path, opacity, transform')
       moving.set(root, 'clip-path', at.clipPath)
-      moving.set(root, 'opacity', String(presence(p, { anchored, homeward: closing })))
-      if (growth.carry.x !== 0 || growth.carry.y !== 0) {
-        moving.set(root, 'transform', `translate(${at.carry.x}px, ${at.carry.y}px) ${base}`)
+      // Nothing of the origin is seen before its copy is right over it.
+      moving.set(root, 'opacity', scene.hidden && !gaveWay ? '1' : String(presence(p, { anchored: anchored && !gaveWay, homeward: closing })))
+      if (scene.hidden) moving.set(scene.hidden, 'opacity', gaveWay ? '' : '0')
+      if (gaveWay) moving.set(scene.anchor, 'opacity', '0')
+      if (scene.widens) {
+        const { element, from, to } = scene.widens
+        widen(element, mix(from, to, at.wide))
+        // Its own ground goes as far as the clip does.
+        moving.set(root, 'border-left-color', 'transparent')
+        moving.set(root, 'box-shadow', `${Math.min(0, growth.inset.left) * (1 - at.wide)}px 0 0 ${scene.ground}`)
+      }
+      const late = scene.late ? carriedBy(scene.late) : { x: 0, y: 0 }
+      if (growth.carry.x !== 0 || growth.carry.y !== 0 || scene.late) {
+        const left = 1 - at.wide
+        moving.set(root, 'transform', `translate(${at.carry.x + late.x * left}px, ${at.carry.y + late.y * left}px) ${base}`)
       }
       move(scene.anchor, scene.anchorBy.x * (1 - at.wide), scene.anchorBy.y * (1 - at.wide))
       for (const { element, by } of scene.twins) {
@@ -372,10 +457,7 @@ export function createSurfaceEngine(
         for (const start of scene.starts) move(start, 0, parts.start)
       }
     }
-    for (const dim of copy?.dims ?? dimsOf(backdrop)) {
-      for (const animation of dim.getAnimations?.() ?? []) animation.cancel()
-      moving.set(dim, 'opacity', String(openness))
-    }
+    paintDims(openness)
     recede(role, find(behind), openness)
   }
 
@@ -394,7 +476,8 @@ export function createSurfaceEngine(
     recede(spec(), find(options().behind), 1, false)
     // Where it is now, before its transitions are given back.
     void was.root.offsetHeight
-    was.root.removeAttribute('data-motion-moving')
+    mark(was.root)
+    if (places.running) paintDims(1)
     was.root.removeAttribute('data-motion-passing')
     // What placed itself by a part that was moving looks again.
     for (const part of [...was.ends, ...was.starts]) part.dispatchEvent(new Event('scroll'))
@@ -403,6 +486,7 @@ export function createSurfaceEngine(
   /** Nothing left anywhere: the surface is closed, or another. */
   function reset() {
     clearTimeout(waiting)
+    places.reset()
     progress.hold(1)
     level.hold(level.value)
     sized.clear()
@@ -423,6 +507,9 @@ export function createSurfaceEngine(
     size?.disconnect()
     size = null
     dropHairline()
+    using?.abort()
+    using = null
+    gaveWay = false
     scene = null
   }
 
@@ -466,7 +553,12 @@ export function createSurfaceEngine(
       }
     } else if (goal === 'detent') {
       goal = 'open'
+      const box = scene?.root.getBoundingClientRect()
+      // Laid out there now: what is seen of it is that already.
+      const cut = Boolean(scene?.growth) && !options().reducedMotion
+      if (box) seenAt = { left: box.left, right: box.right, top: box.top + (cut ? offset() : 0), bottom: box.bottom - (cut ? 0 : offset()) }
       flushSync(() => options().detent?.onReach())
+      seenAt = null
     }
     rest()
   }
@@ -516,7 +608,10 @@ export function createSurfaceEngine(
     moving.clear()
     element.removeAttribute('data-motion-moving')
     element.removeAttribute('data-motion-passing')
-    return takeCopy(element, dims.filter((dim) => dim.isConnected))
+    // On its way to another place, it is taken as it is seen.
+    const taken = takeCopy(element, dims.filter((dim) => dim.isConnected))
+    places.reset()
+    return taken
   }
 
   function release(event: PointerEvent<HTMLElement>, cancelled: boolean) {
@@ -581,6 +676,38 @@ export function createSurfaceEngine(
   }
 
   return {
+    /** About to be laid out as `next`, another place. */
+    beforePlace(next: string) {
+      if (!seenAt) moving.clear()
+      places.capture(next, seenAt)
+    },
+    /** Laid out in `place` now. */
+    place(place: string) {
+      if (seenAt) progress.hold(1)
+      moving.clear()
+      if (places.moved(place)) {
+        // Somewhere else, with no way there: it comes up there.
+        progress.hold(0)
+        if (begin()) go('open', spec().open)
+        return
+      }
+      if (places.running) {
+        mark(surfaceNow())
+        placing()
+      } else if (scene) paint()
+    },
+    stands: (place: string) => places.stands(place),
+    get standsIn() {
+      return places.at
+    },
+    /** In the place of one that has just gone with its page. */
+    takesOver(place: string): boolean {
+      const { passes } = options()
+      if (!passes || !places.adopt(passes)) return false
+      rest()
+      this.place(place)
+      return true
+    },
     /** Laid out at its other level, or at the same one of another height: on from the height it has. */
     level() {
       const { levels, open } = options()
@@ -609,16 +736,18 @@ export function createSurfaceEngine(
       }
       dropCopy()
       const under = scene !== null
+      if (!under && (!animated || !options().entrance)) {
+        // There already, or coming in by its own CSS: that is not touched.
+        rest()
+        if (surfaceNow()?.getBoundingClientRect().height) recede(spec(), find(options().behind), 1, false)
+        return
+      }
       if (!begin()) {
         if (under) reset()
         return
       }
       if (under) {
         go('open', spec().open)
-        return
-      }
-      if (!animated || !options().entrance) {
-        rest()
         return
       }
       progress.hold(0)
@@ -643,6 +772,8 @@ export function createSurfaceEngine(
     },
     /** Its element, just before it is off the page: for a surface that leaves as a copy. */
     detach(element: HTMLElement) {
+      const { passes } = options()
+      if (passes && !scene && options().linger !== 'copy') places.hand(passes)
       if (options().linger === 'copy' && !copy) taken = copyOf(element)
     },
     /** Closed by the parent, and off the page with this commit: a copy of it sees itself out. */

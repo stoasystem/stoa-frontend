@@ -24,6 +24,12 @@ import type { RouteStep } from '@/features/starmap/lighthouse/treeRoute'
 
 const ANGLES = 18
 const SAMPLES = 40
+/** What each of a bend's four points has of each sample. */
+const SHARES = Array.from({ length: SAMPLES + 1 }, (_, i) => {
+  const t = i / SAMPLES
+  const u = 1 - t
+  return [u * u * u, 3 * u * u * t, 3 * u * t * t, t * t * t] as const
+})
 /** How far each end holds its direction, shares of the way across. */
 const HOLDS = [0.25, 0.6]
 /** A node's `r` is its planet's with the progress ring, this much wider. */
@@ -66,7 +72,10 @@ export function nameBoxOf(node: OrbitNode, at: Point): Box {
 /** How near a line may come to the middle of a planet it does not join: its edge, and a planet's radius more. */
 export const clearOf = (node: { r: number }) => 2 * node.r - RING
 
-const far = (a: Point, b: Point) => Math.sqrt((a.x - b.x) ** 2 + (a.y - b.y) ** 2)
+const far = (a: Point, b: Point) => {
+  const [dx, dy] = [a.x - b.x, a.y - b.y]
+  return Math.sqrt(dx * dx + dy * dy)
+}
 /** How near the stretch from `a` to `b` comes to `c`. */
 function nearest(a: Point, b: Point, c: Point): number {
   const [dx, dy] = [b.x - a.x, b.y - a.y]
@@ -96,7 +105,7 @@ function seen(points: readonly Point[], box: Box): number {
   return length
 }
 /** Whether two lines cross. */
-function cross(one: readonly Point[], other: readonly Point[]): boolean {
+export function cross(one: readonly Point[], other: readonly Point[]): boolean {
   const side = (a: Point, b: Point, p: Point) => (b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x)
   for (let i = 1; i < one.length; i += 1) {
     const [a, b] = [one[i - 1], one[i]]
@@ -117,24 +126,42 @@ const apart = (a: number, b: number) => {
   return turn > Math.PI ? 2 * Math.PI - turn : turn
 }
 
-/** A bend from `a`, leaving at angle `out`, to `b`, met at angle `into` of its edge. */
-function bend(a: End, b: End, out: number, into: number, hold: number, holdIn: number): Way {
-  const [p0, p3] = [
-    { x: a.x + Math.cos(out) * a.r, y: a.y + Math.sin(out) * a.r },
-    { x: b.x + Math.cos(into) * b.r, y: b.y + Math.sin(into) * b.r },
-  ]
-  const across = Math.hypot(p3.x - p0.x, p3.y - p0.y) || 1
-  const p1 = { x: p0.x + Math.cos(out) * across * hold, y: p0.y + Math.sin(out) * across * hold }
-  const p2 = { x: p3.x + Math.cos(into) * across * holdIn, y: p3.y + Math.sin(into) * across * holdIn }
-  const points: Point[] = []
-  for (let i = 0; i <= SAMPLES; i += 1) {
-    const t = i / SAMPLES
-    const u = 1 - t
-    const [k0, k1, k2, k3] = [u * u * u, 3 * u * u * t, 3 * u * t * t, t * t * t]
-    points.push({ x: k0 * p0.x + k1 * p1.x + k2 * p2.x + k3 * p3.x, y: k0 * p0.y + k1 * p1.y + k2 * p2.y + k3 * p3.y })
+/** A bend from `a`, leaving at angle `out`, to `b`, met at angle `into` of its edge. Hundreds are weighed for one line and few looked at: its points are made when asked for. */
+type Bend = { start: End; cost: number; way: () => Way; /** Pulled taut, once it was: the same whatever else is drawn. */ taut?: Way }
+function bend(a: End, b: End, out: number, into: number, hold: number, holdIn: number): Bend {
+  const [x0, y0] = [a.x + Math.cos(out) * a.r, a.y + Math.sin(out) * a.r]
+  const [x3, y3] = [b.x + Math.cos(into) * b.r, b.y + Math.sin(into) * b.r]
+  const across = Math.hypot(x3 - x0, y3 - y0) || 1
+  const [x1, y1] = [x0 + Math.cos(out) * across * hold, y0 + Math.sin(out) * across * hold]
+  const [x2, y2] = [x3 + Math.cos(into) * across * holdIn, y3 + Math.sin(into) * across * holdIn]
+  // As `wayOf` weighs the points.
+  let [length, turning, tight, last, x, y] = [0, 0, 0, out, x0, y0]
+  for (let i = 1; i <= SAMPLES; i += 1) {
+    const [k0, k1, k2, k3] = SHARES[i]
+    const nextX = k0 * x0 + k1 * x1 + k2 * x2 + k3 * x3
+    const nextY = k0 * y0 + k1 * y1 + k2 * y2 + k3 * y3
+    const [dx, dy] = [nextX - x, nextY - y]
+    const step = Math.sqrt(dx * dx + dy * dy)
+    const heading = Math.atan2(dy, dx)
+    const turn = apart(heading, last)
+    length += step
+    turning += turn
+    tight = Math.max(tight, turn / Math.max(step, 4))
+    last = heading
+    x = nextX
+    y = nextY
   }
-  return wayOf(points, out, into)
+  let made: Way | null = null
+  const way = () =>
+    (made ??= wayOf(
+      SHARES.map(([k0, k1, k2, k3]): Point => ({ x: k0 * x0 + k1 * x1 + k2 * x2 + k3 * x3, y: k0 * y0 + k1 * y1 + k2 * y2 + k3 * y3 })),
+      out,
+      into,
+    ))
+  return { start: a, cost: costOf(turning, length, across, tight), way }
 }
+
+const costOf = (turning: number, length: number, across: number, tight: number) => turning * 3 + (length / across - 1) * 6 + tight * 100
 
 /** The way through `points`: dearer the more it turns, the tighter, the longer. */
 function wayOf(points: Point[], out: number, into: number): Way {
@@ -156,7 +183,7 @@ function wayOf(points: Point[], out: number, into: number): Way {
   }
   const [first, end] = [points[0], points[points.length - 1]]
   const across = Math.hypot(end.x - first.x, end.y - first.y) || 1
-  return { points, out, into, room, cost: turning * 3 + (length / across - 1) * 6 + tight * 100 }
+  return { points, out, into, room, cost: costOf(turning, length, across, tight) }
 }
 
 /** Flies `steps` together, so that they keep apart; and apart from the lines already there, by their steps' keys. */
@@ -198,10 +225,11 @@ export function flightPaths(nodes: readonly OrbitNode[], at: ReadonlyMap<string,
       for (const id of shared) {
         if (apart(id === step.from ? way.out : way.into, id === other.from ? other.out : other.into) < FORK) cost += 25
       }
-      const by = balls.filter((ball) => shared.includes(ball.id))
-      const free = way.points.filter((p) => by.every((ball) => far(p, ball) > ball.r + 2 * LINE_GAP))
-      const close = free.filter((p) => other.points.some((q) => far(p, q) < LINE_GAP)).length
-      if (close > 0) cost += 20 + close
+      if (!outside(way.room, other.room, LINE_GAP)) {
+        const by = balls.filter((ball) => shared.includes(ball.id))
+        const close = way.points.filter((p) => by.every((ball) => far(p, ball) > ball.r + 2 * LINE_GAP) && other.points.some((q) => far(p, q) < LINE_GAP)).length
+        if (close > 0) cost += 20 + close
+      }
       if (!outside(way.room, other.room, 0) && cross(way.points, other.points)) cost += CROSSING
       if (cost >= enough) return cost
     }
@@ -210,52 +238,65 @@ export function flightPaths(nodes: readonly OrbitNode[], at: ReadonlyMap<string,
 
   /** A way pulled taut like a string, pushed off what it runs into; its ends slide round their planets. */
   const taut = (way: Way, step: RouteStep, a: End, b: End, rounds = ROUNDS, roomy = true): Way => {
-    const points = way.points.map((p) => ({ ...p }))
-    const last = points.length - 1
+    // Most of what drawing the lines costs is here: plain numbers, not points.
+    const last = way.points.length - 1
+    const xs = Float64Array.from(way.points, (p) => p.x)
+    const ys = Float64Array.from(way.points, (p) => p.y)
     const about = names.filter((box) => !outside(way.room, box, 60))
     const away = balls
       .filter((ball) => ball.id !== step.from && ball.id !== step.to && !outside(way.room, { left: ball.x, right: ball.x, top: ball.y, bottom: ball.y }, 90))
       .map((ball) => ({ x: ball.x, y: ball.y, r: roomy ? clearOf(ball) + 2 : ball.r + 3 }))
     away.push(a, b)
-    const slide = (end: End, i: number, next: Point) => {
+    const slide = (end: End, i: number, next: number) => {
       if (end.r === 0) return
-      const d = Math.hypot(next.x - end.x, next.y - end.y) || 1
-      points[i] = { x: end.x + ((next.x - end.x) / d) * end.r, y: end.y + ((next.y - end.y) / d) * end.r }
+      const [dx, dy] = [xs[next] - end.x, ys[next] - end.y]
+      const d = Math.hypot(dx, dy) || 1
+      xs[i] = end.x + (dx / d) * end.r
+      ys[i] = end.y + (dy / d) * end.r
     }
     for (let round = 0; round < rounds; round += 1) {
+      // The last rounds only smooth what the pushing left.
+      const push = round <= rounds - 6
       for (let i = 1; i < last; i += 1) {
-        const p = points[i]
-        const [before, after] = [points[i - 1], points[i + 1]]
-        p.x += ((before.x + after.x) / 2 - p.x) * 0.5
-        p.y += ((before.y + after.y) / 2 - p.y) * 0.5
-        // The last rounds only smooth what the pushing left.
-        if (round > rounds - 6) continue
-        for (const ball of away) {
-          if (Math.abs(p.x - ball.x) >= ball.r || Math.abs(p.y - ball.y) >= ball.r) continue
-          const d = far(p, ball) || 1
-          if (d >= ball.r) continue
-          p.x += ((p.x - ball.x) / d) * (ball.r - d)
-          p.y += ((p.y - ball.y) / d) * (ball.r - d)
+        let x = xs[i]
+        let y = ys[i]
+        x += ((xs[i - 1] + xs[i + 1]) / 2 - x) * 0.5
+        y += ((ys[i - 1] + ys[i + 1]) / 2 - y) * 0.5
+        if (push) {
+          for (let k = 0; k < away.length; k += 1) {
+            const ball = away[k]
+            const dx = x - ball.x
+            const dy = y - ball.y
+            if (dx >= ball.r || dx <= -ball.r || dy >= ball.r || dy <= -ball.r) continue
+            const d = Math.sqrt(dx * dx + dy * dy) || 1
+            if (d >= ball.r) continue
+            x += (dx / d) * (ball.r - d)
+            y += (dy / d) * (ball.r - d)
+          }
+          for (let k = 0; k < about.length; k += 1) {
+            const box = about[k]
+            const l = x - box.left + NAME_GAP + 2
+            if (l <= 0) continue
+            const r = box.right + NAME_GAP + 2 - x
+            if (r <= 0) continue
+            const t = y - box.top + NAME_GAP + 2
+            if (t <= 0) continue
+            const u = box.bottom + NAME_GAP + 2 - y
+            if (u <= 0) continue
+            const least = Math.min(l, r, t, u)
+            if (least === l) x -= l
+            else if (least === r) x += r
+            else if (least === t) y -= t
+            else y += u
+          }
         }
-        for (const box of about) {
-          const l = p.x - box.left + NAME_GAP + 2
-          if (l <= 0) continue
-          const r = box.right + NAME_GAP + 2 - p.x
-          if (r <= 0) continue
-          const t = p.y - box.top + NAME_GAP + 2
-          if (t <= 0) continue
-          const u = box.bottom + NAME_GAP + 2 - p.y
-          if (u <= 0) continue
-          const least = Math.min(l, r, t, u)
-          if (least === l) p.x -= l
-          else if (least === r) p.x += r
-          else if (least === t) p.y -= t
-          else p.y += u
-        }
+        xs[i] = x
+        ys[i] = y
       }
-      slide(a, 0, points[2])
-      slide(b, last, points[last - 2])
+      slide(a, 0, 2)
+      slide(b, last, last - 2)
     }
+    const points = way.points.map((_, i): Point => ({ x: xs[i], y: ys[i] }))
     const angle = (end: End, p: Point) => (end.r === 0 ? -Math.PI / 2 : Math.atan2(p.y - end.y, p.x - end.x))
     return wayOf(points, angle(a, points[0]), angle(b, points[last]))
   }
@@ -342,7 +383,7 @@ export function flightPaths(nodes: readonly OrbitNode[], at: ReadonlyMap<string,
     return wayOf(even, a ? Math.atan2(even[0].y - a.y, even[0].x - a.x) : -Math.PI / 2, Math.atan2(even[even.length - 1].y - b.y, even[even.length - 1].x - b.x))
   }
 
-  const bends = new Map<string, (Way & { start: End })[]>()
+  const bends = new Map<string, Bend[]>()
   const bendsOf = (step: RouteStep, b: End) => {
     const known = bends.get(stepKey(step))
     if (known) return known
@@ -352,7 +393,7 @@ export function flightPaths(nodes: readonly OrbitNode[], at: ReadonlyMap<string,
     const around = Array.from({ length: ANGLES }, (_, i) => (i / ANGLES) * 2 * Math.PI)
     const ways = starts.flatMap((a) =>
       (source ? around : [-Math.PI / 2]).flatMap((out) =>
-        around.flatMap((into) => HOLDS.flatMap((hold) => HOLDS.map((holdIn) => ({ ...bend(a, b, out, into, hold, holdIn), start: a })))),
+        around.flatMap((into) => HOLDS.flatMap((hold) => HOLDS.map((holdIn) => bend(a, b, out, into, hold, holdIn)))),
       ),
     )
     ways.sort((one, other) => one.cost - other.cost)
@@ -368,7 +409,7 @@ export function flightPaths(nodes: readonly OrbitNode[], at: ReadonlyMap<string,
       if (!target || drawn.some((other) => stepKey(other) === stepKey(step))) continue
       const b: End = { ...at.get(step.to)!, r: target.r + ORBIT.clear }
       const ways = bendsOf(step, b)
-      let best: Way = ways[0]
+      let best: Way = ways[0].way()
       let least = Infinity
       const tryOut = (way: Way) => {
         const cost = way.cost + inTheWay(way, step, least - way.cost)
@@ -377,16 +418,17 @@ export function flightPaths(nodes: readonly OrbitNode[], at: ReadonlyMap<string,
       for (const way of ways) {
         // The dear ones only wind about: the search below does better.
         if (way.cost >= Math.min(least, ways[0].cost + WINDING)) break
-        tryOut(way)
+        tryOut(way.way())
       }
       // Not clear, or only by going far round: the cheapest bend through each part of the stage, pulled taut round what is in its way.
       if (least > ways[0].cost + 2) {
         const tried = new Set<string>()
-        for (const way of ways) {
+        for (const bent of ways) {
+          const way = bent.way()
           const place = [0.3, 0.6].map((share) => Math.round(way.points[Math.round(SAMPLES * share)].x / 24)).join()
           if (tried.has(place)) continue
           tried.add(place)
-          tryOut(taut(way, step, way.start, b))
+          tryOut((bent.taut ??= taut(way, step, bent.start, b)))
           if (tried.size >= SEEDS) break
         }
       }

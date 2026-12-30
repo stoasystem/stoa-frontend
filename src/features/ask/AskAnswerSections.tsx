@@ -1,6 +1,8 @@
 import { useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { TOUCH_REACH } from '@/components/base/Button'
 import { MathRenderer } from '@/components/ui/MathRenderer'
+import { cn } from '@/lib/utils'
 import type { CommonMistake, KnowledgePoint, MessageQuote, StructuredAnswer } from '@/types/chat'
 
 /** A step's place in its answer, as a quote names it (stoa-backend#132). */
@@ -105,7 +107,8 @@ export function AskAnswerSections({
                     type="button"
                     data-ask-about-step={index}
                     onClick={() => onAskAboutStep({ messageId, index, text: step })}
-                    className="min-h-[28px] rounded-[8px] text-left text-[13px] font-medium text-accent underline-offset-2 hover:underline"
+                    // To a finger 44: 34 drawn and the 10 px under it, so neither this step's words nor the next one's are covered.
+                    className={`${TOUCH_REACH} [--touch-reach:10px] pointer-coarse:before:inset-x-0 pointer-coarse:before:top-0 min-h-[28px] pointer-coarse:min-h-[34px] cursor-pointer rounded-[8px] text-left text-[13px] font-medium text-accent underline-offset-2 hover:underline`}
                   >
                     {t('ask.answer.stepUnclear')}{' '}
                     <span className="sr-only">({t('ask.answer.stepNumber', { n: index + 1 })})</span>
@@ -164,7 +167,7 @@ export function AskAnswerSections({
         next={t('ask.answer.nextExercise')}
       />
       {points.length > 0 && (
-        <ul aria-label={t('ask.answer.related')} data-answer-section="knowledgePoints" className="m-0 flex list-none flex-wrap gap-1.5 p-0">
+        <ul aria-label={t('ask.answer.related')} data-answer-section="knowledgePoints" className="m-0 flex list-none flex-wrap gap-1.5 p-0 pointer-coarse:gap-y-2.5">
           {points.map((point, index) => {
             const unitId = point.unitId
             const chip = 'inline-flex min-h-[26px] items-center rounded-full bg-fill px-2.5 text-[12px] font-medium text-ink'
@@ -174,7 +177,8 @@ export function AskAnswerSections({
                   <button
                     type="button"
                     onClick={() => onKnowledgePoint({ ...point, unitId })}
-                    className={`${chip} hover:bg-[color-mix(in_srgb,var(--fill),black_8%)]`}
+                    // Reaches up and down only: the label beside it is 6 px away.
+                    className={`${chip} ${TOUCH_REACH} [--touch-reach:9px] pointer-coarse:before:inset-x-0 cursor-pointer hover:bg-[color-mix(in_srgb,var(--fill),black_8%)]`}
                   >
                     {point.name}
                   </button>
@@ -196,18 +200,21 @@ export function AskAnswerSections({
  * keyboard stays on the button -- until the last one, when the button goes and
  * the keyboard moves onto what it opened instead of being dropped.
  */
-function RevealOneByOne({
+export function RevealOneByOne({
   section,
   items,
   label,
   first,
   next,
+  large = false,
 }: {
-  section: 'hints' | 'similarExercises'
+  section: 'hints' | 'similarExercises' | 'commonMistakes'
   items: string[]
   label: string
   first: string
   next: string
+  /** The simple tier's (#905): 17 text and a 48 button. */
+  large?: boolean
 }) {
   const [shown, setShown] = useState(0)
   const listId = useId()
@@ -235,7 +242,7 @@ function RevealOneByOne({
             ref={index === shown - 1 ? lastShown : undefined}
             tabIndex={-1}
             className="whitespace-pre-wrap break-words rounded-[12px] bg-fill"
-            style={{ padding: '8px 12px', fontSize: 14, lineHeight: 1.45 }}
+            style={large ? { padding: '12px 14px', fontSize: 17, lineHeight: 1.5 } : { padding: '8px 12px', fontSize: 14, lineHeight: 1.45 }}
           >
             <MathRenderer>{item}</MathRenderer>
           </li>
@@ -246,7 +253,11 @@ function RevealOneByOne({
           type="button"
           aria-controls={listId}
           onClick={open}
-          className="inline-flex min-h-[32px] items-center rounded-full border border-[color:var(--card-border)] px-3 text-[13px] font-semibold text-accent hover:bg-accent-tint"
+          // The reach starts inside the 1 px border, so 7 makes 32 a 44.
+          className={cn(
+            'inline-flex cursor-pointer items-center rounded-full border border-[color:var(--card-border)] font-semibold text-accent hover:bg-accent-tint',
+            large ? 'min-h-[48px] px-5 text-left text-[17px]' : `${TOUCH_REACH} [--touch-reach:7px] min-h-[32px] px-3 text-[13px]`,
+          )}
         >
           {shown === 0 ? first : next}
           <span aria-hidden="true" className="ml-1.5 font-normal text-caption">

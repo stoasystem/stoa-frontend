@@ -1,0 +1,121 @@
+/*
+ * A planet's map on the page (stoa-frontend#859), and the way down to it. The
+ * map's own colours are in `planetMap/`; here are those of the way down, the
+ * same flat palette as the solar-system home.
+ */
+.planet-surface {
+  position: relative;
+  overflow: hidden;
+  background: var(--sky);
+  color: var(--on-sky-text);
+}
+
+.planet-surface[data-planet='earth'] {
+  --ground-cloud: var(--planet-ice);
+  --ground-cloud-shade: #D3DCE6;
+  --ground-band-rim: var(--planet-ice);
+}
+
+.planet-surface[data-planet='saturn'] {
+  --ground-cloud: var(--planet-ice);
+  --ground-cloud-shade: #D9D6CB;
+  --ground-band-rim: var(--planet-saturn-light);
+}
+
+.planet-surface[data-planet='mars'] {
+  --ground-cloud: #EFCDB6;
+  --ground-cloud-shade: #DBA98B;
+  --ground-band-rim: var(--planet-mars-cap);
+}
+
+.planet-surface[data-planet='jupiter'] {
+  --ground-cloud: #FBF3E6;
+  --ground-cloud-shade: #E3C6A6;
+  --ground-band-rim: var(--planet-jupiter-light);
+}
+
+.planet-surface__scroll {
+  position: absolute;
+  inset: 0;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+
+/* What is drawn past the map's edges makes nothing to scroll to. */
+.planet-surface__reach {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+}
+
+.planet-surface__places {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.planet-surface__place {
+  position: absolute;
+  padding: 0;
+  border: 0;
+  border-radius: var(--corner-card);
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+.planet-surface__place > svg {
+  position: absolute;
+  inset: 0 auto auto 0;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.planet-surface__name {
+  position: absolute;
+  display: grid;
+  place-content: center;
+  border-radius: 14px;
+  background: var(--sky-card);
+  box-shadow: 2px 2px 0 color-mix(in srgb, var(--planet-shade) 28%, transparent);
+  font-family: var(--font-system);
+  font-weight: 800;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.planet-surface__murmi {
+  position: absolute;
+  pointer-events: none;
+}
+
+/* The landing (`LandingScene.tsx`). Its timing is in `src/motion`. */
+.planet-landing {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.planet-landing__piece {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: block;
+}
+
+.planet-landing__piece[width='1'] {
+  overflow: visible;
+}
+
+/* A place comes up out of its foot, Murmi comes down onto its feet. */
+.planet-surface[data-landing] .planet-surface__place {
+  transform-origin: 50% 68%;
+}
+
+.planet-surface[data-landing] .planet-surface__murmi {
+  transform-origin: 50% 100%;
+}

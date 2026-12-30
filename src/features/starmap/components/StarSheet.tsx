@@ -30,11 +30,11 @@ import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { Button } from '@/components/base'
 import { cn } from '@/lib/utils'
-import { primaryLook, STAR_TITLE_ID, StarCardDetails, StarCardProgress, useStarCardAction, type StarCardProps } from '@/features/starmap/components/StarCard'
+import { primaryLook, STAR_TITLE_ID, StarCardDetails, StarCardProgress, useFocusStays, useStarCardAction, useStarOrder, type StarCardProps } from '@/features/starmap/components/StarCard'
 import { StarGlyph } from '@/features/starmap/components/StarGlyph'
 import { starLook } from '@/features/starmap/model/starMap'
 import { SHEET } from '@/features/starmap/view/semanticZoom'
-import { useMotionSurface } from '@/motion'
+import { MotionSwap, useMotionSurface } from '@/motion'
 
 export type SheetState = 'collapsed' | 'expanded'
 
@@ -88,9 +88,14 @@ export function StarSheet({ map, demo = false, star, reducedMotion, onClose, onR
     if (open) restRef.current?.(restPx, state)
   }, [open, restPx, state])
 
+  const sheet = useRef<HTMLElement>(null)
+  useFocusStays(sheet, star?.unitId ?? '')
+  const order = useStarOrder(map, star)
+
   if (!star) return null
   return (
     <article
+      ref={sheet}
       aria-labelledby={STAR_TITLE_ID}
       // Focusable from code: a star asked for from Ask opens with its sheet focused (#487).
       tabIndex={-1}
@@ -102,17 +107,18 @@ export function StarSheet({ map, demo = false, star, reducedMotion, onClose, onR
     >
       {/* Its own corners and ink: the copy that sees itself out has no article around it. */}
       <div ref={motion.surfaceRef} className="starmap-flat absolute inset-x-0 bottom-0 flex h-full flex-col overflow-hidden rounded-[var(--corner-card)] text-on-sky">
-        <StarSheetBody
-          key={star.unitId}
-          map={map}
-          demo={demo}
-          star={star}
-          reducedMotion={reducedMotion}
-          state={state}
-          setState={setState}
-          setExpandedPx={setExpandedPx}
-          dragHandle={motion.dragHandle}
-        />
+        <MotionSwap id={star.unitId} role="card" order={order} className="flex h-full w-full flex-col">
+          <StarSheetBody
+            map={map}
+            demo={demo}
+            star={star}
+            reducedMotion={reducedMotion}
+            state={state}
+            setState={setState}
+            setExpandedPx={setExpandedPx}
+            dragHandle={motion.dragHandle}
+          />
+        </MotionSwap>
       </div>
     </article>
   )
@@ -135,15 +141,15 @@ function StarSheetBody({
   dragHandle: ComponentProps<'div'>
 }) {
   const { t } = useTranslation('starmap')
-  const glyph = useRef<HTMLDivElement>(null)
   const details = useRef<HTMLDivElement>(null)
   const detailsId = useId()
   const hintId = useId()
-  const { action, chapterTo, jump } = useStarCardAction(star, demo, glyph)
+  const { action, chapter } = useStarCardAction(map, star, demo)
 
   const measure = useCallback(() => {
     const content = details.current
-    if (!content) return
+    // On its way out, it says nothing about the sheet any more.
+    if (!content || content.closest('[data-motion-swap="out"]')) return
     const room = (content.closest<HTMLElement>('[data-star-sheet]')?.offsetParent as HTMLElement | null)?.clientHeight ?? 0
     const natural = SHEET.collapsedPx + content.scrollHeight
     const most = room > 0 ? Math.max(SHEET.collapsedPx, Math.floor(room * SHEET.expandedMax)) : natural
@@ -186,7 +192,7 @@ function StarSheetBody({
           <span className="block h-[5px] w-9 rounded-[var(--corner-pill)] bg-[color:var(--shell136-line-strong)]" />
         </div>
         <div className="flex min-h-0 flex-1 items-center gap-2.5 px-3 pb-2">
-          <div ref={glyph} className="shrink-0">
+          <div className="shrink-0">
             <StarGlyph
               state={starLook(star)}
               size={36}
@@ -226,7 +232,7 @@ function StarSheetBody({
           </div>
           {action && (
             <Button asChild lift={star.state !== 'lit'} variant="onSky" size="regular" className={cn(primaryLook(star), 'shrink-0')}>
-              <Link to={chapterTo} onClick={jump} data-star-primary={primaryLook(star) === 'starmap-outline' ? 'outline' : 'gold'}>{action}</Link>
+              <Link {...chapter} data-star-primary={primaryLook(star) === 'starmap-outline' ? 'outline' : 'gold'}>{action}</Link>
             </Button>
           )}
         </div>

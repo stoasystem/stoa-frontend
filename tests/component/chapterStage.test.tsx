@@ -4,7 +4,8 @@
  * exercise, on real data -- waits for the star map's read model (#48); here
  * the practice API is mocked at `src/services`.
  *
- * - `/chapter/:unitId` lists the unit's lessons in their order, with progress;
+ * - `/chapter/:unitId` is the point's island (#859): the unit's lessons in
+ *   their order, with progress;
  * - `/chapter/:unitId/:lessonId` checks an answer with the backend, shows the
  *   feedback, and finishing the lesson moves the chapter's progress on;
  * - Ask beside the stage sends which exercise is on screen as the structured
@@ -14,14 +15,13 @@
  *   reduced motion.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { I18nextProvider } from 'react-i18next'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { PHI } from '@/components/base/sizes'
 import { useAskQuoteStore } from '@/features/ask/practiceContext'
-import { jumpFrameAt, JUMP, JUMP_MS } from '@/features/chapter/jump'
+import { backToCard, backToConstellation } from '@/features/chapter/chapterFrom'
 import { chipTop } from '@/features/chapter/QuoteSelection'
 import { StarCard } from '@/features/starmap/components/StarCard'
 import { skyMap } from './starmapHarness'
@@ -39,6 +39,7 @@ import {
   getPracticeRoadmap,
   submitChallengeAnswer,
 } from '@/services/practice/practiceApi'
+import { KNOWLEDGE_MAP_KEY } from '@/hooks/practice/useKnowledgeMapQuery'
 import { resetAsk, useAskStore } from '@/store/askStore'
 import { type CurrentUser, useAuthStore } from '@/store/authStore'
 import type { KnowledgeMapResponse, PracticeLesson, PracticeRoadmap, RoadmapLessonStatus } from '@/types/practice'
@@ -70,7 +71,7 @@ vi.mock('@/services/teacherHelp/teacherHelpApi', () => ({
   createTeacherHelpRequest: vi.fn(),
 }))
 vi.mock('@/services/student/studentApi', () => ({
-  getStudentProfile: vi.fn(async () => ({ grade: '8', primarySubjects: ['math'] })),
+  getStudentProfile: vi.fn(async () => ({ grade: '8', primarySubjects: ['physics'] })),
   // The shell reads the usage period for its reminder (#616); not what this is about: years away.
   getStudentEntitlement: vi.fn(async () => ({
     effectivePlan: 'basic',
@@ -104,6 +105,8 @@ const LESSONS = [
   { id: 'l-3', title: 'Equations with brackets', order: 3, exercises: 4 },
 ]
 let completed: Set<string>
+/** The lessons that only deepen the point, as the roadmap marks them. */
+let extensions: string[] = []
 
 function statusOf(id: string): RoadmapLessonStatus {
   if (completed.has(id)) return 'completed'
@@ -115,10 +118,10 @@ function roadmap(): PracticeRoadmap {
   // Served out of order: the chapter puts them in theirs.
   const served = [LESSONS[1], LESSONS[2], LESSONS[0]]
   return {
-    subjectId: 'math',
+    subjectId: 'physics',
     topicId: 'algebra',
     gradeLevel: '8',
-    topic: { id: 'algebra', subjectId: 'math', gradeLevel: '8', title: 'Algebra', description: '', progress: 0 },
+    topic: { id: 'algebra', subjectId: 'physics', gradeLevel: '8', title: 'Algebra', description: '', progress: 0 },
     progress: 0,
     units: [
       {
@@ -132,11 +135,12 @@ function roadmap(): PracticeRoadmap {
           order: lesson.order,
           status: statusOf(lesson.id),
           estimatedMinutes: 10,
-          subjectId: 'math',
+          subjectId: 'physics',
           gradeLevel: '8',
           topicId: 'algebra',
           unitId: 'u-5',
-          challengeCount: 3,
+          challengeCount: lesson.exercises,
+          ...(extensions.includes(lesson.id) ? { extension: true as const } : {}),
         })),
       },
     ],
@@ -170,9 +174,9 @@ const FRACTIONS: KnowledgeMapResponse['stars'][number] = {
 
 function knowledgeMap(): KnowledgeMapResponse {
   return {
-    subjectId: 'math',
-    galaxies: [{ subjectId: 'math', name: 'Maths', lit: 0, total: 1, enrolled: true }],
-    nebulae: [{ topicId: 'algebra', name: 'Algebra', order: 1, subjectId: 'math' }],
+    subjectId: 'physics',
+    galaxies: [{ subjectId: 'physics', name: 'Physics', lit: 0, total: 1, enrolled: true }],
+    nebulae: [{ topicId: 'algebra', name: 'Algebra', order: 1, subjectId: 'physics' }],
     stars: [
       {
         unitId: 'u-5',
@@ -199,11 +203,11 @@ const catalog = {
   subjects: [],
   topics: [],
   units: [
-    { id: 'u-5', subjectId: 'math', gradeLevel: '8', topicId: 'algebra', title: 'Linear equations', description: '', rolloutState: 'active' as const, order: 2 },
+    { id: 'u-5', subjectId: 'physics', gradeLevel: '8', topicId: 'algebra', title: 'Linear equations', description: '', rolloutState: 'active' as const, order: 2 },
   ],
   lessons: LESSONS.map((lesson) => ({
     id: lesson.id,
-    subjectId: 'math',
+    subjectId: 'physics',
     gradeLevel: '8',
     unitId: 'u-5',
     topicId: 'algebra',
@@ -215,7 +219,7 @@ const catalog = {
     exerciseCount: lesson.exercises,
     source: 'test',
   })),
-  rolloutSubjects: ['math'],
+  rolloutSubjects: ['physics'],
   includePreview: false,
   source: 'test',
 }
@@ -227,7 +231,7 @@ const challenge = (id: string, rest: Partial<PracticeLesson['challenges'][number
   challengeId: id,
   lessonId: 'l-2',
   unitId: 'u-5',
-  subjectId: 'math',
+  subjectId: 'physics',
   gradeLevel: '8',
   topicId: 'algebra',
   topic: 'Solve for x.',
@@ -244,7 +248,7 @@ const challenge = (id: string, rest: Partial<PracticeLesson['challenges'][number
 const lesson: PracticeLesson = {
   id: 'l-2',
   unitId: 'u-5',
-  subjectId: 'math',
+  subjectId: 'physics',
   gradeLevel: '8',
   topicId: 'algebra',
   title: 'Balancing both sides',
@@ -297,7 +301,7 @@ const emptyThread = (id: string) =>
   ({
     id,
     title: 'Balancing',
-    subject: 'math',
+    subject: 'physics',
     grade: '8',
     updatedAt: '2026-09-28T10:00:00.000Z',
     messages: [],
@@ -307,11 +311,13 @@ const emptyThread = (id: string) =>
 // Harness
 // ---------------------------------------------------------------------------
 
-function emulate(width: number, { reducedMotion = false } = {}) {
+function emulate(width: number, { reducedMotion = false, height = 900 } = {}) {
   window.matchMedia = ((query: string) => {
     const min = query.match(/min-width:\s*(\d+)px/)
+    // A short window (#975) is asked by its height.
+    const maxHeight = query.match(/max-height:\s*(\d+)px/)
     return {
-      matches: query.includes('prefers-reduced-motion') ? reducedMotion : !min || width >= Number(min[1]),
+      matches: query.includes('prefers-reduced-motion') ? reducedMotion : maxHeight ? height <= Number(maxHeight[1]) : !min || width >= Number(min[1]),
       media: query,
       onchange: null,
       addEventListener: () => {},
@@ -332,10 +338,15 @@ function Where() {
   )
 }
 
-function open(at: string | { pathname: string; state: unknown }, { width = 1280, reducedMotion = false } = {}) {
-  emulate(width, { reducedMotion })
+function open(
+  at: string | { pathname: string; state: unknown },
+  { width = 1280, reducedMotion = false, fromMap = false, height = 900 } = {},
+) {
+  emulate(width, { reducedMotion, height })
   // A query that keeps its own retry (the sky's, #368) retries at once.
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, retryDelay: 0 } } })
+  // Come from the star map, which has read the sky.
+  if (fromMap) client.setQueryData(KNOWLEDGE_MAP_KEY, knowledgeMap())
   render(
     <I18nextProvider i18n={i18n}>
       <QueryClientProvider client={client}>
@@ -351,6 +362,14 @@ function open(at: string | { pathname: string; state: unknown }, { width = 1280,
     </I18nextProvider>,
   )
   return client
+}
+
+/** The island's stones: one link for each lesson. */
+const stones = () => within(screen.getByRole('list', { name: 'Lessons' })).getAllByRole('link')
+/** "More about this", opened. */
+async function openMore() {
+  await userEvent.click(screen.getByRole('button', { name: 'More about this' }))
+  return within(await screen.findByRole('dialog', { name: 'Linear equations' }))
 }
 
 const stage = () => document.querySelector<HTMLElement>('[data-stage-page]')!
@@ -383,6 +402,7 @@ const originalMatchMedia = window.matchMedia
 beforeEach(async () => {
   await i18n.changeLanguage('en')
   completed = new Set(['l-1'])
+  extensions = []
   star = { state: 'in_progress', unmetExercises: 7 }
   useAuthStore.setState({
     user: { id: 'u-1', name: 'Lina Meier', email: 'lina@example.com', role: 'student' } as CurrentUser,
@@ -432,108 +452,62 @@ afterEach(() => {
 // ---------------------------------------------------------------------------
 
 describe('the chapter', () => {
-  for (const [inner, by, width] of [
-    [400, 'card', 'var(--card-button-width)'],
-    [237, 'content', `min(100%, ${90 * PHI}px)`],
-  ] as const) {
-    it(`sizes "Continue ›" from its card: ${by} on a card ${inner} wide`, async () => {
-      // jsdom has no layout: the content (label, gap, chevron) is 90 here, the row (the card's inside) `inner`.
-      vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockImplementation(function (this: HTMLElement) {
-        return this.hasAttribute('data-card-button-content') ? 90 : 0
-      })
-      vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(function (this: HTMLElement) {
-        return this.hasAttribute('data-flight-actions') ? inner : 0
-      })
-      open('/chapter/u-5')
-      const goOn = await screen.findByRole('link', { name: 'Continue: Balancing both sides' })
-      await waitFor(() => expect(goOn).toHaveAttribute('data-card-button', by))
-      expect(goOn.style.width).toBe(width)
-      // Its label and height are shares of the card too (`CARD_BUTTON_CSS`).
-      expect(goOn.style.fontSize).toBe('var(--card-button-label)')
-      expect(goOn.style.height).toBe('var(--card-button-height)')
-      expect(goOn.style.getPropertyValue('--card-button-width')).toBe('38.197cqi')
-    })
-  }
-
   it('lists the lessons in their order, with how far the student is', async () => {
     open('/chapter/u-5')
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Linear equations' })).toBeInTheDocument()
-    // The way back and the heading one group; Murmi's line and the route their own (flightPath.css).
-    const head = screen.getByRole('heading', { level: 1, name: 'Linear equations' }).closest('.chapter-head')!
-    expect(head.querySelector('[data-chapter-back]')).not.toBeNull()
-    expect(head.parentElement).toHaveClass('chapter-page')
-    expect(document.querySelector('.chapter-page > .chapter-standing')).not.toBeNull()
-    expect(getPracticeRoadmap).toHaveBeenCalledWith('math', 'algebra')
-    const rows = within(document.querySelector<HTMLElement>('[data-chapter-lessons]')!).getAllByRole('listitem')
-    expect(rows.map((row) => row.textContent)).toEqual([
-      expect.stringContaining('What an equation says'),
-      expect.stringContaining('Balancing both sides'),
-      expect.stringContaining('Equations with brackets'),
+    expect(getPracticeRoadmap).toHaveBeenCalledWith('physics', 'algebra')
+    expect(stones().map((stone) => stone.textContent)).toEqual([
+      'What an equation says, Lesson 1, Done',
+      'Balancing both sides, Lesson 2, Up next',
+      'Equations with brackets, Lesson 3, Ready',
     ])
-    expect(rows.map((row) => row.getAttribute('data-lesson-status'))).toEqual(['completed', 'current', 'available'])
-    expect(within(rows[0]).getByText('Done')).toBeInTheDocument()
-    expect(within(rows[1]).getByText('Up next')).toBeInTheDocument()
-    // Exercise counts from the catalog, not the roadmap's estimate.
-    expect(within(rows[2]).getByText('10 min · 4 exercises')).toBeInTheDocument()
-
-    expect(screen.getByText('1 of 3 lessons done')).toBeInTheDocument()
+    expect(stones().map((stone) => stone.getAttribute('href'))).toEqual(['/chapter/u-5/l-1', '/chapter/u-5/l-2', '/chapter/u-5/l-3'])
+    // One lit stone: on with the lesson in progress.
+    expect(stones().map((stone) => stone.getAttribute('aria-current'))).toEqual([null, 'step', null])
+    const progress = screen.getByRole('progressbar', { name: 'Chapter progress' })
     // What the point still needs, as the star map counts it (#342): exercises
     // answered right, not lessons.
-    expect(screen.getByText('7 more exercises to answer right before this point lights.')).toBeInTheDocument()
-    const progress = screen.getByRole('progressbar', { name: 'Chapter progress' })
+    expect(progress).toHaveAttribute('aria-valuetext', '1 of 3 lessons done. 7 more exercises to answer right before this star lights up.')
     expect(progress).toHaveAttribute('aria-valuenow', '33')
-    // One lit button: on with the lesson in progress.
-    const goOn = screen.getByRole('link', { name: 'Continue: Balancing both sides' })
-    expect(goOn).toHaveAttribute('href', '/chapter/u-5/l-2')
-    // Not stretched across the card; its sizes are the card's shares (CARD_BUTTON), measured once laid out.
-    expect(goOn.style.lineHeight).toBe('1.618')
-    expect(goOn.querySelector('[data-card-button-content] svg.lucide-chevron-right')).not.toBeNull()
-    expect(goOn.className).not.toContain('w-full')
-    expect(within(rows[2]).getByRole('link', { name: /^Lesson 3:/ })).toHaveAttribute('href', '/chapter/u-5/l-3')
-    expect(within(rows[1]).getByRole('link', { name: /^Lesson 2:/ })).toHaveAttribute('aria-current', 'step')
-    // A lesson open to the student can be tested out of; a done one cannot (a locked one neither, #96).
-    expect(within(rows[0]).queryByRole('link', { name: /^Skip this lesson/ })).not.toBeInTheDocument()
-    expect(within(rows[2]).getByRole('link', { name: 'Skip this lesson: Equations with brackets' })).toHaveAttribute('href', '/chapter/u-5/l-3?mode=quiz')
+    // A lesson open to the student can be tested out of; a done one cannot (#96).
+    const more = await openMore()
+    expect(more.getAllByRole('link', { name: /^Skip this lesson/ }).map((link) => link.getAttribute('href'))).toEqual(['/chapter/u-5/l-2?mode=quiz', '/chapter/u-5/l-3?mode=quiz'])
   })
 
   describe('with a lesson that only deepens the point', () => {
-    const marking = (...ids: string[]) => ({
-      ...catalog,
-      lessons: catalog.lessons.map((lesson) => (ids.includes(lesson.id) ? { ...lesson, extension: true } : lesson)),
-    })
-    const stops = () => [...document.querySelectorAll('[data-chapter-lessons] > li')]
-
     it('counts the core lessons only, as the star card does, and marks the extension instead of numbering it', async () => {
-      vi.mocked(getCurriculumCatalog).mockResolvedValue(marking('l-2'))
+      extensions = ['l-2']
       open('/chapter/u-5')
       const bar = await screen.findByRole('progressbar')
-      expect(bar).toHaveAttribute('aria-valuetext', '1 of 2 lessons done')
-      expect(stops().map((stop) => stop.querySelector('a')!.textContent)).toEqual([
-        expect.stringContaining('Lesson 1: What an equation says'),
-        expect.stringContaining('Extension: Balancing both sides'),
-        expect.stringContaining('Lesson 2: Equations with brackets'),
+      expect(bar).toHaveAttribute('aria-valuetext', expect.stringMatching(/^1 of 2 lessons done\./))
+      expect(stones().map((stone) => stone.textContent)).toEqual([
+        'What an equation says, Lesson 1, Done',
+        expect.stringMatching(/^Balancing both sides, Extension, Up next/),
+        'Equations with brackets, Lesson 2, Ready',
       ])
-      expect(stops().map((stop) => stop.querySelector('[data-skill-extension]') !== null)).toEqual([false, true, false])
+      expect(stones().map((stone) => stone.querySelector('.isle-button__tag') !== null)).toEqual([false, true, false])
     })
 
     it('is whole once the core is done, with the extension still open', async () => {
       completed = new Set(['l-1', 'l-2'])
-      vi.mocked(getCurriculumCatalog).mockResolvedValue(marking('l-3'))
+      extensions = ['l-3']
       open('/chapter/u-5')
-      expect(await screen.findByRole('progressbar')).toHaveAttribute('aria-valuetext', '2 of 2 lessons done')
-      expect(document.querySelector('[data-flight-current]')?.textContent).toContain('Equations with brackets')
+      expect(await screen.findByRole('progressbar')).toHaveAttribute('aria-valuetext', expect.stringMatching(/^2 of 2 lessons done\./))
+      // Murmi is at the rocket; the extension is there to open all the same.
+      expect(document.querySelector('[data-isle-murmi]')).toHaveAttribute('data-isle-murmi', '3')
+      expect(stones()[2]).toHaveAttribute('href', '/chapter/u-5/l-3')
     })
 
     it('counts every lesson of a point that has nothing but extensions, which lights from all of them', async () => {
-      vi.mocked(getCurriculumCatalog).mockResolvedValue(marking('l-1', 'l-2', 'l-3'))
+      extensions = ['l-1', 'l-2', 'l-3']
       open('/chapter/u-5')
-      expect(await screen.findByRole('progressbar')).toHaveAttribute('aria-valuetext', '1 of 3 lessons done')
-      expect(document.querySelector('[data-skill-extension]')).toBeNull()
+      expect(await screen.findByRole('progressbar')).toHaveAttribute('aria-valuetext', expect.stringMatching(/^1 of 3 lessons done\./))
+      expect(document.querySelector('.isle-button__tag')).toBeNull()
     })
 
     it('says "Extension" on the stage in place of a number, and does not move the count when done', async () => {
-      vi.mocked(getCurriculumCatalog).mockResolvedValue(marking('l-2'))
+      extensions = ['l-2']
       open('/chapter/u-5/l-2')
       await waitFor(() => expect(document.querySelector('[data-stage-strip]')?.textContent).toMatch(/Extension · Question 1 of 2/i))
       expect(document.querySelector('[data-stage-strip]')?.textContent).not.toMatch(/Lesson \d/)
@@ -602,6 +576,33 @@ describe('the practice stage', () => {
     // Right answered: the answers hold still, and the one lit button goes on.
     expect(screen.getByRole('radio', { name: /x = 5/ })).toBeDisabled()
     expect(screen.getByRole('button', { name: 'Next question' })).toBeEnabled()
+  })
+
+  it('keeps a reading text over the questions about it (stoa-backend#807)', async () => {
+    const passage = { title: 'Seven minutes', text: '[1] The clock was slow.\n\n[2] It was slow on purpose.' }
+    vi.mocked(getPracticeLesson).mockResolvedValue({
+      ...lesson,
+      challenges: lesson.challenges.map((item) => ({ ...item, passage })),
+    })
+    vi.mocked(submitChallengeAnswer).mockResolvedValue({ correct: true } as Awaited<ReturnType<typeof submitChallengeAnswer>>)
+    open('/chapter/u-5/l-2')
+
+    const text = await screen.findByRole('region', { name: 'Seven minutes' })
+    const stage = document.querySelector<HTMLElement>('[data-stage-scroll]')!
+    const question = screen.getByRole('heading', { level: 2, name: '3x + 5 = 20' })
+    expect(text.compareDocumentPosition(question) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    await userEvent.click(within(text).getByRole('button', { name: 'Hide text' }))
+
+    await userEvent.click(screen.getByRole('radio', { name: /x = 5/ }))
+    await userEvent.click(screen.getByRole('button', { name: 'Check answer' }))
+    stage.scrollTop = 300
+    await userEvent.click(await screen.findByRole('button', { name: 'Next question' }))
+    const next = await screen.findByRole('heading', { level: 2, name: 'What is 12 ÷ 4?' })
+    // The keyboard is on the question, the stage at the text's title.
+    expect(next).toHaveFocus()
+    expect(stage.scrollTop).toBe(0)
+    // Folded away for the first question, so for the next one too.
+    expect(screen.getByRole('button', { name: 'Show text' })).toBeInTheDocument()
   })
 
   it('marks a wrong choice as wrong once checked, never gold with a tick (#180)', async () => {
@@ -725,7 +726,7 @@ describe('the practice stage', () => {
 
   it('on a phone, a press on the docked field is the way back to a conversation, with no round button beside it (#180, #645)', async () => {
     vi.mocked(getConversations).mockResolvedValue({
-      items: [{ id: 'c-old', title: 'Old chat', subject: 'math', grade: '8', updatedAt: '2026-09-28T10:00:00.000Z' }],
+      items: [{ id: 'c-old', title: 'Old chat', subject: 'physics', grade: '8', updatedAt: '2026-09-28T10:00:00.000Z' }],
     } as Awaited<ReturnType<typeof getConversations>>)
     vi.mocked(getConversation).mockResolvedValue(emptyThread('c-old'))
     open('/chapter/u-5/l-2', { width: 375 })
@@ -809,8 +810,9 @@ describe('the practice stage', () => {
     expect(next).toHaveAttribute('href', '/chapter/u-5/l-3')
 
     await userEvent.click(screen.getByRole('link', { name: 'Back to the chapter' }))
-    expect(await screen.findByText('2 of 3 lessons done')).toBeInTheDocument()
-    expect(screen.getByRole('progressbar', { name: 'Chapter progress' })).toHaveAttribute('aria-valuenow', '67')
+    await waitFor(() => expect(screen.getByRole('progressbar', { name: 'Chapter progress' })).toHaveAttribute('aria-valuenow', '67'))
+    expect(screen.getByRole('progressbar', { name: 'Chapter progress' })).toHaveAttribute('aria-valuetext', expect.stringMatching(/^2 of 3 lessons done\./))
+    expect(stones()[1]).toHaveTextContent('Balancing both sides, Lesson 2, Done')
   })
 
   it('sends the last lesson to the star map, where the point lights, and keeps the way back second (#182)', async () => {
@@ -825,7 +827,7 @@ describe('the practice stage', () => {
 
     expect(await screen.findByText('Every lesson in Linear equations is done.')).toBeInTheDocument()
     // The star's own address: the lighting plays there.
-    expect(screen.getByRole('link', { name: 'See it on the star map' })).toHaveAttribute('href', '/map/math/algebra/u-5')
+    expect(screen.getByRole('link', { name: 'See it on the star map' })).toHaveAttribute('href', '/map/physics/algebra/u-5')
     expect(screen.getByRole('link', { name: 'Back to the chapter' })).toHaveAttribute('href', '/chapter/u-5')
     expect(screen.queryByRole('link', { name: /^Next lesson/ })).not.toBeInTheDocument()
     // The whole chapter: one of Murmi's big moments, cheering and moving (#592).
@@ -923,6 +925,29 @@ describe('the lit button and the verdict stay in view (card 136 review)', () => 
     expect(screen.getByRole('button', { name: 'Next question' })).toHaveFocus()
   })
 
+  // #975 review: under about 500 px the page scrolls, not the exercise: the verdict and the lit button are brought up there.
+  it('scrolls the page in a window under 500 px tall, the lit button in view with the verdict', async () => {
+    const rect = HTMLElement.prototype.getBoundingClientRect as unknown as ReturnType<typeof vi.fn>
+    rect.mockImplementation(function (this: HTMLElement) {
+      const [top, bottom] = this.hasAttribute('data-stage-page')
+        ? [0, 390]
+        : this.hasAttribute('data-stage-feedback')
+          ? [300, 360]
+          : this.hasAttribute('data-stage-action-bar')
+            ? [370, 440]
+            : [0, 0]
+      return { top, bottom, left: 0, right: 0, width: 0, height: bottom - top, x: 0, y: top, toJSON: () => ({}) } as DOMRect
+    })
+    open('/chapter/u-5/l-2', { width: 844, height: 390 })
+    await userEvent.click(await screen.findByRole('radio', { name: /x = 5/ }))
+    await userEvent.click(screen.getByRole('button', { name: 'Check answer' }))
+    expect(await screen.findByText('Correct')).toBeInTheDocument()
+    expect(scrollTo).toHaveBeenCalledTimes(1)
+    expect(scrollTo.mock.contexts[0]).toBe(stage())
+    // Down to the lit button's row, which stands after the verdict here.
+    expect(scrollTo.mock.calls[0][0]).toEqual({ top: 50, behavior: 'smooth' })
+  })
+
   it('jumps instead of gliding under reduced motion', async () => {
     open('/chapter/u-5/l-2', { reducedMotion: true })
     await userEvent.click(await screen.findByRole('radio', { name: /x = 5/ }))
@@ -1009,14 +1034,13 @@ describe('a lesson a backend from before ADR 0004 still calls locked', () => {
     expect(screen.queryByText(/locked/i)).not.toBeInTheDocument()
   })
 
-  it('reads it as open in the chapter: a row to open', async () => {
+  it('reads it as open in the chapter: a stone to open', async () => {
     vi.mocked(getPracticeRoadmap).mockImplementation(async () => lockedRoadmap())
     open('/chapter/u-5')
 
     await screen.findByRole('heading', { level: 1, name: 'Linear equations' })
-    const rows = within(document.querySelector<HTMLElement>('[data-chapter-lessons]')!).getAllByRole('listitem')
-    expect(rows.map((row) => row.getAttribute('data-lesson-status'))).not.toContain('locked')
-    expect(document.querySelector('a[href="/chapter/u-5/l-2"]')).not.toBeNull()
+    expect(stones()[1]).toHaveAttribute('href', '/chapter/u-5/l-2')
+    expect(screen.queryByText(/locked/i)).not.toBeInTheDocument()
   })
 
   it('shows no exercise while the chapter is still saying whether the lesson is open', async () => {
@@ -1052,7 +1076,7 @@ describe('Ask beside the stage', () => {
     vi.mocked(createConversation).mockResolvedValue({
       id: 'c-new',
       title: 'Balancing',
-      subject: 'math',
+      subject: 'physics',
       grade: '8',
       updatedAt: '2026-09-28T10:00:00.000Z',
       messages: [],
@@ -1060,7 +1084,7 @@ describe('Ask beside the stage', () => {
     vi.mocked(getConversation).mockResolvedValue({
       id: 'c-new',
       title: 'Balancing',
-      subject: 'math',
+      subject: 'physics',
       grade: '8',
       updatedAt: '2026-09-28T10:00:00.000Z',
       messages: [],
@@ -1113,7 +1137,7 @@ describe('Ask beside the stage', () => {
 
   it('keeps earlier conversations behind the history button, not standing in the panel (card 136)', async () => {
     vi.mocked(getConversations).mockResolvedValue({
-      items: [{ id: 'c-old', title: 'Old chat', subject: 'math', grade: '8', updatedAt: '2026-09-28T10:00:00.000Z' }],
+      items: [{ id: 'c-old', title: 'Old chat', subject: 'physics', grade: '8', updatedAt: '2026-09-28T10:00:00.000Z' }],
     } as Awaited<ReturnType<typeof getConversations>>)
     vi.mocked(getConversation).mockResolvedValue(emptyThread('c-old'))
     open('/chapter/u-5/l-2')
@@ -1172,6 +1196,71 @@ describe('Ask beside the stage', () => {
     expect(screen.queryByRole('dialog', { name: 'Ask' })).not.toBeInTheDocument()
     expect(stage()).not.toHaveAttribute('inert')
     expect(dockedField()).toHaveFocus()
+  })
+
+  describe('in a short window (#975)', () => {
+    it('on a phone, makes the docked composer one button that opens the sheet and takes the keyboard back', async () => {
+      vi.mocked(createConversation).mockImplementation(() => new Promise(() => {}))
+      open('/chapter/u-5/l-2', { width: 375, height: 667 })
+      await screen.findByRole('heading', { level: 2, name: '3x + 5 = 20' })
+      const docked = document.querySelector<HTMLElement>('[data-ask-docked]')!
+      expect(docked).toHaveAttribute('data-ask-compact')
+      expect(within(docked).queryByRole('textbox')).not.toBeInTheDocument()
+      expect(stage()).toHaveAttribute('data-stage-short')
+
+      const button = within(docked).getByRole('button', { name: 'Ask' })
+      await userEvent.click(button)
+      const sheet = screen.getByRole('dialog', { name: 'Ask' })
+      expect(within(sheet).getByRole('textbox', { name: 'Your question' })).toHaveFocus()
+
+      await userEvent.keyboard('{Escape}')
+      expect(screen.queryByRole('dialog', { name: 'Ask' })).not.toBeInTheDocument()
+      expect(within(document.querySelector<HTMLElement>('[data-ask-docked]')!).getByRole('button', { name: 'Ask' })).toHaveFocus()
+    })
+
+    it('on a phone, keeps Skip beside Check rather than under it', async () => {
+      open('/chapter/u-5/l-2', { width: 375, height: 667 })
+      await screen.findByRole('heading', { level: 2, name: '3x + 5 = 20' })
+      const row = document.querySelector<HTMLElement>('[data-stage-actions]')!
+      expect(row.className).not.toMatch(/flex-col/)
+      expect(within(row).getByRole('button', { name: 'Skip' })).toBeInTheDocument()
+    })
+
+    it('on a wide screen, leaves the tab on the edge as the way into Ask, with no composer docked', async () => {
+      open('/chapter/u-5/l-2', { width: 1280, height: 700 })
+      await screen.findByRole('heading', { level: 2, name: '3x + 5 = 20' })
+      expect(document.querySelector('[data-ask-docked]')).toBeNull()
+      expect(screen.getByRole('button', { name: /^Ask: / })).toBeInTheDocument()
+    })
+
+    it('starts the next question at the top of the page that scrolls under 500 px', async () => {
+      open('/chapter/u-5/l-2', { width: 844, height: 390 })
+      await userEvent.click(await screen.findByRole('radio', { name: /x = 5/ }))
+      await userEvent.click(screen.getByRole('button', { name: 'Check answer' }))
+      const next = await screen.findByRole('button', { name: 'Next question' })
+      stage().scrollTop = 240
+      await userEvent.click(next)
+      await screen.findByRole('heading', { level: 2, name: 'What is 12 ÷ 4?' })
+      expect(stage().scrollTop).toBe(0)
+    })
+
+    it('keeps room for the Ask button as wide as it is, beside the action row and the cards’ button', async () => {
+      const width = vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockImplementation(function (this: HTMLElement) {
+        return this.closest('[data-ask-compact]') ? 125 : 0
+      })
+      open('/chapter/u-5/l-2', { width: 375, height: 667 })
+      await screen.findByRole('heading', { level: 2, name: '3x + 5 = 20' })
+      expect(stage()).toHaveAttribute('data-ask-compact-room')
+      expect(stage().closest<HTMLElement>('[data-stage-host]')!.style.getPropertyValue('--ask-compact-width')).toBe('125px')
+      width.mockRestore()
+    })
+
+    it('is not short at full height: the composer stays docked', async () => {
+      open('/chapter/u-5/l-2', { width: 375, height: 812 })
+      await screen.findByRole('heading', { level: 2, name: '3x + 5 = 20' })
+      expect(dockedField()).toBeInTheDocument()
+      expect(stage()).not.toHaveAttribute('data-stage-short')
+    })
   })
 
   describe('in a conversation already open', () => {
@@ -1341,7 +1430,7 @@ describe('「问这段」, ask about this', () => {
     vi.mocked(getConversation).mockResolvedValue({
       id: 'c1',
       title: 'Balancing',
-      subject: 'math',
+      subject: 'physics',
       grade: '8',
       updatedAt: '2026-09-28T10:00:00.000Z',
       messages: [
@@ -1379,29 +1468,17 @@ describe('where 「问这段」 sits', () => {
   })
 })
 
-describe('the jump from a star', () => {
-  it('keeps its timing: bloom 120, streaks 300, settle 140, once', () => {
-    expect(JUMP).toEqual({ bloomMs: 120, streaksMs: 300, settleMs: 140 })
-    expect(JUMP_MS).toBe(560)
-    const start = jumpFrameAt(0)
-    expect(start.veil).toBe(1)
-    expect(start.streakAlpha).toBe(0)
-    expect(jumpFrameAt(JUMP.bloomMs).bloom).toBeGreaterThan(start.bloom)
-    expect(jumpFrameAt(JUMP.bloomMs + JUMP.streaksMs).streak).toBeCloseTo(1)
-    const end = jumpFrameAt(JUMP_MS)
-    expect(end.veil).toBe(0)
-    expect(end.bloomAlpha).toBe(0)
-    expect(end.streakAlpha).toBe(0)
-  })
+describe('from a star and back', () => {
+  const card = { chapterFrom: { star: '/map/physics/trig/u-5?points=9', constellation: '/map/physics/trig?points=9', lit: false } }
 
-  it('leaves the star with where it was', async () => {
+  it('leaves the card with where it is open, and where its constellation is', async () => {
     emulate(1280)
     const map = skyMap(10)
     const star = map.stars.find((candidate) => candidate.unitId === 'demo-sine-cosine')!
     const nebula = map.nebulae.find((candidate) => candidate.topicId === star.nebulaId)!
     render(
       <I18nextProvider i18n={i18n}>
-        <MemoryRouter initialEntries={['/map/math/trigonometry/demo-sine-cosine']}>
+        <MemoryRouter initialEntries={['/map/math/trigonometry/demo-sine-cosine?points=10']}>
           <Routes>
             <Route path="/map/*" element={<StarCard map={map} star={star} nebula={nebula} reducedMotion={false} />} />
             <Route path="*" element={null} />
@@ -1414,69 +1491,27 @@ describe('the jump from a star', () => {
     await userEvent.click(screen.getByRole('link', { name: 'Continue' }))
 
     expect(screen.getByTestId('where')).toHaveTextContent('/chapter/demo-sine-cosine')
-    expect(JSON.parse(screen.getByTestId('where').dataset.state ?? 'null')).toEqual({ jump: { x: 0, y: 0 } })
+    expect(JSON.parse(screen.getByTestId('where').dataset.state ?? 'null')).toEqual({
+      chapterFrom: { star: '/map/math/trigonometry/demo-sine-cosine?points=10', constellation: `/map/math/${star.nebulaId}?points=10`, lit: false },
+    })
   })
 
-  it('plays once on a canvas over the chapter, then forgets it was asked to', async () => {
-    const context = new Proxy(
-      {},
-      {
-        get: (_target, name) =>
-          name === 'createRadialGradient' ? () => ({ addColorStop: () => {} }) : typeof name === 'string' ? vi.fn() : undefined,
-      },
-    )
-    vi.mocked(HTMLCanvasElement.prototype.getContext).mockReturnValue(context as unknown as CanvasRenderingContext2D)
-    open({ pathname: '/chapter/u-5', state: { jump: { x: 200, y: 300 } } })
-
-    expect(document.querySelector('[data-jump-canvas]')).not.toBeNull()
-    expect(document.querySelector('[data-jump-canvas]')).toHaveAttribute('aria-hidden', 'true')
-    // The state is dropped, so going back or reloading does not jump again.
-    await vi.waitFor(() => expect(screen.getByTestId('where').dataset.state).toBe('null'))
-    await vi.waitFor(() => expect(document.querySelector('[data-jump-canvas]')).toBeNull(), { timeout: 2000 })
-    expect(await screen.findByRole('heading', { level: 1, name: 'Linear equations' })).toBeInTheDocument()
+  // An island goes back to its planet's map (`islandPage859.test.tsx`); this is what the pages beside it go by.
+  it('leads back to the card, and to the constellation once the star was lit here', () => {
+    const { star: at, constellation } = card.chapterFrom
+    expect(backToCard(card, false)).toBe(at)
+    expect(backToCard(card, true)).toBe(constellation)
+    expect(backToCard({ chapterFrom: { ...card.chapterFrom, lit: true } }, true)).toBe(at)
   })
 
-  it('covers the chapter from the first paint, before any animation frame', async () => {
-    const fillRect = vi.fn()
-    const context = new Proxy(
-      {},
-      {
-        get: (_target, name) =>
-          name === 'fillRect'
-            ? fillRect
-            : name === 'createRadialGradient'
-              ? () => ({ addColorStop: () => {} })
-              : typeof name === 'string'
-                ? vi.fn()
-                : undefined,
-      },
-    )
-    vi.mocked(HTMLCanvasElement.prototype.getContext).mockReturnValue(context as unknown as CanvasRenderingContext2D)
-    // No animation frame ever runs.
-    vi.spyOn(window, 'requestAnimationFrame').mockImplementation(() => 1)
-    open({ pathname: '/chapter/u-5', state: { jump: { x: 200, y: 300 } } })
-
-    expect(document.querySelector('[data-jump-canvas]')).not.toBeNull()
-    // The sky veil of frame 0 is already drawn over the whole window.
-    expect(fillRect).toHaveBeenCalledWith(0, 0, window.innerWidth, window.innerHeight)
-    await screen.findByRole('heading', { level: 1, name: 'Linear equations' })
-  })
-
-  it('becomes a crossfade under reduced motion, with nothing drawn', async () => {
-    open({ pathname: '/chapter/u-5', state: { jump: { x: 200, y: 300 } } }, { reducedMotion: true })
-
-    expect(await screen.findByRole('heading', { level: 1, name: 'Linear equations' })).toBeInTheDocument()
-    expect(document.querySelector('[data-jump="crossfade"]')).toHaveAttribute('data-chapter-motion', 'crossfade')
-    expect(document.querySelector('[data-jump-canvas]')).toBeNull()
-    expect(HTMLCanvasElement.prototype.getContext).not.toHaveBeenCalled()
-  })
-
-  it('does not play for a chapter opened from a link', async () => {
-    open('/chapter/u-5')
-
-    expect(await screen.findByRole('heading', { level: 1, name: 'Linear equations' })).toBeInTheDocument()
-    expect(document.querySelector('[data-jump]')).toBeNull()
-    expect(document.querySelector('[data-jump-canvas]')).toBeNull()
+  it('takes no other address from the state', () => {
+    for (const bad of ['https://evil.example/map/', '//evil.example', '/me', 3, null]) {
+      expect(backToCard({ chapterFrom: { ...card.chapterFrom, star: bad } }, false)).toBeNull()
+      expect(backToCard({ chapterFrom: { ...card.chapterFrom, constellation: bad } }, true)).toBeNull()
+      expect(backToConstellation({ chapterFrom: { ...card.chapterFrom, constellation: bad } })).toBeNull()
+    }
+    expect(backToCard(null, false)).toBeNull()
+    expect(backToConstellation(null)).toBeNull()
   })
 })
 
@@ -1486,13 +1521,9 @@ describe('lit is the star map\'s word (#342)', () => {
     star = { state: 'in_progress', unmetExercises: 2 }
     open('/chapter/u-5')
 
-    expect(await screen.findByText('3 of 3 lessons done')).toBeInTheDocument()
-    expect(screen.getByText('2 more exercises to answer right before this point lights.')).toBeInTheDocument()
-    expect(screen.queryByText('This knowledge point is lit.')).not.toBeInTheDocument()
-    // Not the marmot's delight either: the point is not whole yet.
-    const card = screen.getByRole('progressbar', { name: 'Chapter progress' }).parentElement!
-    expect(card.querySelector('[data-murmi]')).toHaveAttribute('data-murmi', 'watching')
-    expect(card.querySelector('[data-murmi]')).not.toHaveAttribute('data-murmi-animated')
+    expect(await screen.findByRole('progressbar', { name: 'Chapter progress' })).toHaveAttribute('aria-valuetext', '3 of 3 lessons done. 2 more exercises to answer right before this star lights up.')
+    expect(screen.getByText('2 more exercises to answer right before this star lights up.')).toBeVisible()
+    expect(screen.queryByText('This star is lit.')).not.toBeInTheDocument()
   })
 
   it('calls it lit when the sky does', async () => {
@@ -1500,18 +1531,18 @@ describe('lit is the star map\'s word (#342)', () => {
     star = { state: 'lit', unmetExercises: 0 }
     open('/chapter/u-5')
 
-    expect(await screen.findByText('This knowledge point is lit.')).toBeInTheDocument()
+    expect(await screen.findByText('This star is lit.')).toBeInTheDocument()
     // The whole chapter: cheering, and moving (#592).
-    const card = screen.getByRole('progressbar', { name: 'Chapter progress' }).parentElement!
-    expect(card.querySelector('[data-murmi]')).toHaveAttribute('data-murmi', 'cheering')
-    expect(card.querySelector('[data-murmi]')).toHaveAttribute('data-murmi-animated')
+    const murmi = document.querySelector('[data-isle-murmi] [data-murmi]')
+    expect(murmi).toHaveAttribute('data-murmi', 'cheering')
+    expect(murmi).toHaveAttribute('data-murmi-animated')
   })
 
   it('says only how many lessons are left when the sky cannot be read', async () => {
     vi.mocked(getKnowledgeMap).mockRejectedValue(new ApiError('upstream', { status: 503 }))
     open('/chapter/u-5')
 
-    expect(await screen.findByText('2 lessons to go.')).toBeInTheDocument()
+    expect(await screen.findByRole('progressbar', { name: 'Chapter progress' })).toHaveAttribute('aria-valuetext', '1 of 3 lessons done. 2 lessons to go.')
     expect(screen.queryByText(/lights|is lit/)).not.toBeInTheDocument()
   })
 })
@@ -1583,6 +1614,35 @@ describe('a lesson read again in the background (#342)', () => {
   })
 })
 
+describe('where the chapter learns its topic (stoa-backend#844)', () => {
+  it('takes it from the sky on hand, without the whole catalog', async () => {
+    open('/chapter/u-5', { fromMap: true })
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Linear equations' })).toBeInTheDocument()
+    expect(stones()).toHaveLength(3)
+    expect(getPracticeRoadmap).toHaveBeenCalledTimes(1)
+    expect(getPracticeRoadmap).toHaveBeenCalledWith('physics', 'algebra')
+    expect(getCurriculumCatalog).not.toHaveBeenCalled()
+  })
+
+  it('opened on its own, needs only the first of the sky and the catalog to arrive', async () => {
+    vi.mocked(getCurriculumCatalog).mockRejectedValue(new ApiError('upstream', { status: 503 }))
+    open('/chapter/u-5')
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Linear equations' })).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('asks the catalog about a point the sky does not hold', async () => {
+    vi.mocked(getKnowledgeMap).mockImplementation(async () => ({ ...knowledgeMap(), stars: [] }))
+    open('/chapter/u-5')
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Linear equations' })).toBeInTheDocument()
+    expect(getCurriculumCatalog).toHaveBeenCalledTimes(1)
+    expect(getPracticeRoadmap).toHaveBeenCalledTimes(1)
+  })
+})
+
 describe('a chapter read again in the background (#417)', () => {
   const upstream = () => new ApiError('upstream', { status: 503 })
 
@@ -1624,13 +1684,15 @@ describe('a chapter read again in the background (#417)', () => {
     expect(screen.getByRole('link', { name: 'Next lesson: Equations with brackets' })).toHaveAttribute('href', '/chapter/u-5/l-3')
   })
 
-  it('keeps them when the catalog cannot be read again', async () => {
-    vi.mocked(getCurriculumCatalog).mockResolvedValueOnce(catalog).mockRejectedValue(upstream())
+  it('keeps them, and leaves the catalog alone, when no sky places the point', async () => {
+    vi.mocked(getKnowledgeMap).mockRejectedValue(upstream())
     open('/chapter/u-5/l-2')
 
     await finishLesson()
-    await waitFor(() => expect(getCurriculumCatalog).toHaveBeenCalledTimes(2))
+    await waitFor(() => expect(getPracticeRoadmap).toHaveBeenCalledTimes(2))
     await settle()
+    // Finishing a lesson changes nothing in it (stoa-backend#844).
+    expect(getCurriculumCatalog).toHaveBeenCalledTimes(1)
 
     expect(screen.getByText('2 of 3 lessons in Linear equations done')).toBeInTheDocument()
     expect(ringFilled()).toBeCloseTo(2 / 3)
@@ -1648,7 +1710,7 @@ describe('a chapter read again in the background (#417)', () => {
 
     expect(screen.getByText('Every lesson in Linear equations is done.')).toBeInTheDocument()
     expect(ringFilled()).toBeCloseTo(1)
-    expect(screen.getByRole('link', { name: 'See it on the star map' })).toHaveAttribute('href', '/map/math/algebra/u-5')
+    expect(screen.getByRole('link', { name: 'See it on the star map' })).toHaveAttribute('href', '/map/physics/algebra/u-5')
   })
 
   it('keeps the chapter on its page when the roadmap still cannot be read', async () => {
@@ -1663,11 +1725,12 @@ describe('a chapter read again in the background (#417)', () => {
     await waitFor(() => expect(getPracticeRoadmap).toHaveBeenCalledTimes(3))
     await settle()
     expect(screen.getByRole('heading', { level: 1, name: 'Linear equations' })).toBeInTheDocument()
-    expect(within(document.querySelector<HTMLElement>('[data-chapter-lessons]')!).getAllByRole('listitem')).toHaveLength(3)
+    expect(stones()).toHaveLength(3)
     expect(screen.queryByText('The chapter could not be loaded.')).not.toBeInTheDocument()
   })
 
   it('keeps the chapter on its page when the catalog cannot be read again', async () => {
+    vi.mocked(getKnowledgeMap).mockRejectedValue(upstream())
     const client = open('/chapter/u-5')
     expect(await screen.findByRole('heading', { level: 1, name: 'Linear equations' })).toBeInTheDocument()
 
@@ -1677,11 +1740,12 @@ describe('a chapter read again in the background (#417)', () => {
 
     expect(getCurriculumCatalog).toHaveBeenCalledTimes(2)
     expect(screen.getByRole('heading', { level: 1, name: 'Linear equations' })).toBeInTheDocument()
-    expect(screen.getByText('1 of 3 lessons done')).toBeInTheDocument()
+    expect(screen.getByRole('progressbar', { name: 'Chapter progress' })).toHaveAttribute('aria-valuetext', expect.stringMatching(/^1 of 3 lessons done\./))
     expect(screen.queryByText('The chapter could not be loaded.')).not.toBeInTheDocument()
   })
 
-  it('still says the chapter could not be loaded when the catalog never arrived', async () => {
+  it('still says the chapter could not be loaded when neither the sky nor the catalog arrived', async () => {
+    vi.mocked(getKnowledgeMap).mockRejectedValue(upstream())
     vi.mocked(getCurriculumCatalog).mockRejectedValueOnce(upstream())
     open('/chapter/u-5')
 
@@ -1710,17 +1774,15 @@ describe('a knowledge point that builds on points not lit yet (ADR 0004, #484)',
     star = { state: 'ready', unmetExercises: 9, unlitPrerequisiteIds: ['u-1'] }
     open('/chapter/u-5')
 
-    const first = await screen.findByRole('region', { name: 'Best learned first' })
-    expect(within(first).getByRole('link', { name: 'Fractions' })).toHaveAttribute('href', '/map/math/algebra/u-1')
-    // One capsule, not a loose line of words; its links are underlined and carry a chevron (card 136 review N11).
-    expect(first).toHaveClass('chapter-first-learn')
-    const link = within(first).getByRole('link', { name: 'Fractions' })
-    expect(link).toHaveClass('underline', 'min-h-11')
-    expect(link.querySelector('svg.lucide-chevron-right')).not.toBeNull()
-    const rows = within(document.querySelector<HTMLElement>('[data-chapter-lessons]')!).getAllByRole('listitem')
-    expect(rows.map((row) => row.getAttribute('data-lesson-status'))).not.toContain('locked')
-    expect(screen.getByRole('link', { name: /^(Continue|Start):/ })).toBeInTheDocument()
-    expect(screen.getAllByRole('link', { name: /^Skip this lesson/ }).length).toBeGreaterThan(0)
+    await screen.findByRole('heading', { level: 1, name: 'Linear equations' })
+    expect(stones().map((stone) => stone.getAttribute('href'))).toEqual(['/chapter/u-5/l-1', '/chapter/u-5/l-2', '/chapter/u-5/l-3'])
+    expect(screen.queryByText(/locked/i)).not.toBeInTheDocument()
+    const more = await openMore()
+    expect(more.getByRole('heading', { name: 'Best learned first' })).toBeInTheDocument()
+    const link = more.getByRole('link', { name: 'Fractions' })
+    expect(link).toHaveAttribute('href', '/map/physics/algebra/u-1')
+    expect(link).toHaveClass('min-h-11')
+    expect(more.getAllByRole('link', { name: /^Skip this lesson/ }).length).toBeGreaterThan(0)
   })
 
   it('opens a deep link on the exercise', async () => {
@@ -1735,7 +1797,7 @@ describe('a knowledge point that builds on points not lit yet (ADR 0004, #484)',
     open('/chapter/u-5')
 
     await screen.findByRole('heading', { level: 1, name: 'Linear equations' })
-    expect(screen.getByRole('link', { name: /^(Continue|Start):/ })).toBeInTheDocument()
+    expect(stones()[1]).toHaveAttribute('aria-current', 'step')
     expect(screen.queryByText(/locked/i)).not.toBeInTheDocument()
   })
 
@@ -1744,7 +1806,7 @@ describe('a knowledge point that builds on points not lit yet (ADR 0004, #484)',
     open('/chapter/u-5')
 
     await screen.findByRole('heading', { level: 1, name: 'Linear equations' })
-    expect(screen.queryByRole('region', { name: 'Best learned first' })).not.toBeInTheDocument()
+    expect((await openMore()).queryByRole('heading', { name: 'Best learned first' })).not.toBeInTheDocument()
   })
 })
 
@@ -1844,5 +1906,126 @@ describe('figures (#504)', () => {
     open('/chapter/u-5/l-2')
     await screen.findByRole('heading', { level: 2, name: '3x + 5 = 20' })
     expect(document.querySelector('[data-exercise-figure]')).toBeNull()
+  })
+})
+
+describe('the explanation cards and the strip (#788)', () => {
+  const sections = [
+    { id: 'card-1', title: 'What balancing means', body: 'Do the same to both sides.' },
+    { id: 'card-2', title: 'Undo in reverse', body: 'Take away first, then divide.' },
+  ]
+
+  it('counts no question and offers no hint while the cards are read, on a phone', async () => {
+    vi.mocked(getPracticeLesson).mockResolvedValue({ ...lesson, sections })
+    open('/chapter/u-5/l-2', { width: 375 })
+
+    await screen.findByRole('region', { name: 'Explanation' })
+    expect(screen.queryByText(/Question 1 of 2/)).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Hint' })).toBeNull()
+    expect(getPracticeHint).not.toHaveBeenCalled()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Start the exercises' }))
+    await screen.findByRole('heading', { level: 2, name: '3x + 5 = 20' })
+    expect(screen.getByText(/Question 1 of 2/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Hint' })).toBeInTheDocument()
+  })
+
+  it.each([375, 1280])('opens the cards again from an exercise and comes back to it as it was (%ipx)', async (width) => {
+    vi.mocked(getPracticeLesson).mockResolvedValue({ ...lesson, sections })
+    open('/chapter/u-5/l-2', { width })
+
+    // Not over the cards themselves.
+    await screen.findByRole('region', { name: 'Explanation' })
+    expect(screen.queryByRole('button', { name: 'Read the explanation again' })).toBeNull()
+    await userEvent.click(screen.getByRole('button', { name: 'Start the exercises' }))
+
+    await screen.findByRole('heading', { level: 2, name: '3x + 5 = 20' })
+    await userEvent.click(screen.getByRole('radio', { name: 'x = 5' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Check answer' }))
+    await screen.findByText('Correct')
+
+    await userEvent.click(screen.getByRole('button', { name: 'Read the explanation again' }))
+    const cards = await screen.findByRole('region', { name: 'Explanation' })
+    expect(within(cards).getByRole('heading', { level: 2, name: 'Explanation' })).toHaveFocus()
+    expect(screen.queryByText(/Question 1 of 2/)).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Start the exercises' })).toBeNull()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Back to the exercises' }))
+    // The answer checked and its verdict are still there, and the way on.
+    expect(await screen.findByRole('heading', { level: 2, name: '3x + 5 = 20' })).toBeInTheDocument()
+    expect(screen.getByText('Correct')).toBeInTheDocument()
+    expect(screen.getByRole('radio', { name: 'x = 5' })).toBeChecked()
+    expect(screen.getByText(/Question 1 of 2/)).toBeInTheDocument()
+    expect(submitChallengeAnswer).toHaveBeenCalledTimes(1)
+    await userEvent.click(screen.getByRole('button', { name: 'Next question' }))
+    expect(await screen.findByRole('heading', { level: 2, name: 'What is 12 ÷ 4?' })).toBeInTheDocument()
+  })
+
+  it('offers no way back to cards a lesson does not have', async () => {
+    vi.mocked(getPracticeLesson).mockResolvedValue({ ...lesson, sections: [] })
+    open('/chapter/u-5/l-2', { width: 375 })
+    await screen.findByRole('heading', { level: 2, name: '3x + 5 = 20' })
+    expect(screen.queryByRole('button', { name: 'Read the explanation again' })).toBeNull()
+  })
+})
+
+describe('a drawing on a grid in a lesson (#788)', () => {
+  const GRID = {
+    xMin: 0,
+    xMax: 10,
+    yMin: 0,
+    yMax: 8,
+    step: 1,
+    axes: true,
+    labels: ['A', 'B'],
+    given: { points: [], segments: [], polygons: [] },
+    limits: { points: 26, segments: 30, polygons: 6 },
+  }
+  const SOLUTION = { points: [{ label: 'A', x: 2, y: 3 }], segments: [], polygons: [] }
+
+  /** Lays the grid out at 1 px a viewbox unit (40 a step, 30 margin) and taps (x, y). */
+  function tap(x: number, y: number) {
+    const surface = document.querySelector<HTMLElement>('[data-grid-surface]')!
+    const svg = surface.querySelector('svg')!
+    svg.getBoundingClientRect = () => ({ left: 0, top: 0, width: 460, height: 380, right: 460, bottom: 380, x: 0, y: 0, toJSON: () => ({}) })
+    fireEvent.click(surface, { clientX: 30 + x * 40, clientY: 30 + (8 - y) * 40 })
+  }
+
+  async function drawAndCheck(correct: boolean) {
+    vi.mocked(getPracticeLesson).mockResolvedValue({
+      ...lesson,
+      challenges: [
+        challenge('grid-1', { type: 'grid_drawing', prompt: 'Draw the point A(2|3).', grid: GRID, options: undefined }),
+        lesson.challenges[1],
+      ],
+    })
+    vi.mocked(submitChallengeAnswer).mockResolvedValue({
+      challengeId: 'grid-1',
+      correct,
+      feedback: correct ? 'Right where it belongs.' : 'Look at the axes again.',
+      attemptsRemaining: correct ? 2 : 1,
+      standardDrawing: SOLUTION,
+    })
+    open('/chapter/u-5/l-2')
+    await screen.findByRole('heading', { level: 2, name: 'Draw the point A(2|3).' })
+    tap(2, 3)
+    await userEvent.click(screen.getByRole('button', { name: 'Check answer' }))
+    expect(submitChallengeAnswer).toHaveBeenCalledWith('grid-1', { answer: SOLUTION })
+  }
+
+  it('shows a right drawing under a right answer, as the review does', async () => {
+    await drawAndCheck(true)
+    await screen.findByText('Correct')
+    const block = document.querySelector<HTMLElement>('[data-stage-standard-drawing]')!
+    expect(block).not.toBeNull()
+    expect(within(block).getByText('A right drawing')).toBeInTheDocument()
+    expect(within(block).getByRole('img', { name: /^A right drawing: A\(2\|3\)$/ })).toBeInTheDocument()
+    expect(within(block).getByText('Other drawings can be right too.')).toBeInTheDocument()
+  })
+
+  it('holds it back from a wrong answer', async () => {
+    await drawAndCheck(false)
+    await screen.findByText('Not quite')
+    expect(document.querySelector('[data-stage-standard-drawing]')).toBeNull()
   })
 })

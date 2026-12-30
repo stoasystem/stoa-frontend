@@ -219,18 +219,6 @@ export async function acknowledgeLitUnits(unitIds: readonly string[]) {
   return response.data.acknowledged
 }
 
-export function normalizeCurriculumSubjectId(subjectId?: string | null) {
-  const normalized = subjectId?.trim().toLowerCase()
-  if (!normalized) return undefined
-  const aliases: Record<string, string> = {
-    mathematics: 'math',
-    mathematik: 'math',
-    deutsch: 'german',
-    englisch: 'english',
-  }
-  return aliases[normalized] ?? normalized
-}
-
 /**
  * The star map read model (stoa-backend#59). `subjectId` is the galaxy in
  * focus. As a skeleton (#503): every star, none of its small stars; a backend

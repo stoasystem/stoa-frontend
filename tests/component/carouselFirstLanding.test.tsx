@@ -16,12 +16,12 @@ import { subjectOfNebula, type StarMap } from '@/features/starmap/model/starMap'
 import { StarMapRoute } from '@/features/starmap/StarMapRoute'
 import { HORIZON, horizonReach } from '@/features/starmap/render/constellations'
 import { KnowledgeMapSourceProvider } from '@/features/starmap/readModelSource'
-import { onceKey } from '@/features/starmap/onboarding/shownOnce'
 import { demoClusterMap } from '@/dev/demo/clusters/demoClusterMap'
 import i18n from '@/i18n'
 import { getKnowledgeMap, getReviewSummary } from '@/services/practice/practiceApi'
 import { useAuthStore } from '@/store/authStore'
 import type { KnowledgeMapResponse } from '@/types/practice'
+import { guideAlreadyOver } from '../fakes/guide'
 
 vi.mock('@/services/practice/practiceApi', async (original) => ({
   ...(await original<typeof import('@/services/practice/practiceApi')>()),
@@ -45,6 +45,7 @@ beforeEach(async () => {
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null)
   vi.mocked(getReviewSummary).mockReset()
   vi.mocked(getReviewSummary).mockResolvedValue({ dueCount: 0, scheduledCount: 0, nextDueAt: '' })
+  guideAlreadyOver(OWNER)
 })
 
 afterEach(() => {
@@ -89,7 +90,6 @@ function mountNewcomer({ lit, offTable = false }: { lit?: string; offTable?: boo
     prerequisites: map.prerequisites,
     summary: map.summary,
   })
-  localStorage.removeItem(onceKey('clusterHint', OWNER))
   useAuthStore.setState({ user: { id: OWNER, name: 'Ada', email: 'ada@example.com', role: 'student', mustChangePassword: false } as never, accessToken: 'token', isAuthenticated: true })
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } })
   return render(
@@ -114,7 +114,7 @@ function mountNewcomer({ lit, offTable = false }: { lit?: string; offTable?: boo
 const cardOf = (container: HTMLElement) =>
   waitFor(() => {
     container.querySelector<HTMLElement>('[data-tree-to-carousel]')?.click()
-    const found = container.querySelector<HTMLElement>('[data-carousel-card]')
+    const found = container.querySelector<HTMLElement>('[data-carousel-card]:not([data-motion-copy] *)')
     expect(found).not.toBeNull()
     return found!
   })
@@ -134,9 +134,8 @@ describe('the carousel’s primary button during a newcomer’s first landing', 
     // The constellation Murmi's line is about is the one the carousel rests on.
     expect(landing.getAttribute('data-cluster-landing')).toBe(card.dataset.carouselRegion)
     expect(card.querySelector('[data-carousel-primary="start"]')).not.toBeNull()
-    expect(landing.textContent).toContain('Each constellation is a chapter, and its stars are what you’ll learn. Start with the first one.')
-    // One bubble: no clusters' hint, no star card.
-    expect(view.container.querySelector('[data-cluster-hint]')).toBeNull()
+    expect(landing.textContent).toContain('Every planet has islands. Do an island’s lessons and its star lights up. Start with the first planet.')
+    // One bubble: no star card.
     expect(view.container.querySelector('[data-first-landing]')).toBeNull()
   })
 
@@ -147,7 +146,7 @@ describe('the carousel’s primary button during a newcomer’s first landing', 
     const primary = card.querySelector<HTMLButtonElement>('[data-carousel-primary="start"]')
     expect(primary, 'a newcomer is offered to start').not.toBeNull()
     const map = demoClusterMap('en')
-    const startUnitId = regionProgress({ ...map, stars: map.stars.map((star) => ({ ...star, state: 'ready' as const })) }, card.dataset.carouselRegion!).startUnitId!
+    const startUnitId = regionProgress({ ...map, stars: map.stars.map((star) => ({ ...star, state: 'ready' as const })) }, card.dataset.carouselRegion!).nextUnitId!
 
     act(() => {
       fireEvent.click(primary!)
@@ -158,13 +157,12 @@ describe('the carousel’s primary button during a newcomer’s first landing', 
     expect(view.container.querySelector('[data-chapter-page]')).not.toBeNull()
     expect(sessionStorage.getItem(`stoa.starmap.firstLanding.dismissed.${OWNER}`)).toBeNull()
 
-    // Back on the sky the landing is over: no Murmi by the card again, nor the clusters' hint.
+    // Back on the sky the landing is over: no Murmi by the card again.
     act(() => seen.back())
     await waitFor(() => expect(seen.path).toBe('/map/math'))
     await treeOf(view.container)
     await act(async () => {})
     expect(view.container.querySelector('[data-cluster-landing]')).toBeNull()
-    expect(view.container.querySelector('[data-cluster-hint]')).toBeNull()
   })
 
   it('still goes into the chapter once Murmi was waved away', async () => {
@@ -243,8 +241,8 @@ describe('the carousel’s primary button names its star to the page', () => {
     const newcomer = { ...map, stars: map.stars.map((star) => ({ ...star, state: 'ready' as const, progress: 0 })) }
     const laid = layoutConstellationSky(newcomer, 'en', { seed: 116 })
     const full: StarMap = { ...newcomer, nebulae: laid.nebulae, stars: laid.stars, figures: laid.figures }
-    const regionId = full.nebulae.find((nebula) => regionById(nebula.topicId) && regionProgress(full, nebula.topicId).startUnitId)!.topicId
-    return { map: full, regionId, startUnitId: regionProgress(full, regionId).startUnitId! }
+    const regionId = full.nebulae.find((nebula) => regionById(nebula.topicId) && regionProgress(full, nebula.topicId).nextUnitId)!.topicId
+    return { map: full, regionId, startUnitId: regionProgress(full, regionId).nextUnitId! }
   }
 
   function mount(map: StarMap, regionId: string, onOpen?: (regionId: string, unitId: string) => boolean) {
@@ -253,7 +251,7 @@ describe('the carousel’s primary button names its star to the page', () => {
         <MemoryRouter initialEntries={['/map/math?points=10']}>
           <Where />
           <Routes>
-            <Route path="*" element={<Carousel map={map} regionId={regionId} prevId={null} nextId={null} wide slotY={200} titleTop={120} onTurn={() => {}} onTurnTo={() => {}} onZoomIn={() => {}} onOpen={onOpen} />} />
+            <Route path="*" element={<Carousel map={map} regionId={regionId} prevId={null} nextId={null} wide slotY={200} titleTop={120} onTurn={() => {}} onZoomIn={() => {}} onOpen={onOpen} />} />
           </Routes>
         </MemoryRouter>
       </I18nextProvider>,

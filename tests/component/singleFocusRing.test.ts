@@ -123,18 +123,22 @@ const OUTLINE_OFF_SITES: Record<string, { why: ('moved' | 'programmatic')[]; mar
   // The usage period banner's close button (#616): drawn in the strip's own colours, light or sky.
   'components/shell/UsagePeriodBanner.tsx': { why: ['moved'], marker: /group-focus-visible:outline-2/ },
   'components/common/LanguageSwitcher.tsx': { why: ['programmatic'] },
-  // A review's verdict, focused by code when a right answer takes Check's place (#342).
-  'components/practice/ReviewSession.tsx': { why: ['programmatic'] },
+  // A review's question, focused by code when Next goes on to it, and its
+  // verdict, when a right answer takes Check's place (#342).
+  'components/practice/ReviewSession.tsx': { why: ['programmatic', 'programmatic'] },
   // Ask's title, focused by code when a conversation opens, or when the way
   // back finds no row and no list (#408).
   'features/ask/AskPanel.tsx': { why: ['programmatic'] },
   // Ask's list, focused by code on the way back from a conversation not in it (#408).
   'features/ask/AskConversationList.tsx': { why: ['programmatic'] },
+  // The simple tier's step, whole answer and answer block, focused by code as "Got it" brings them (#905).
+  'features/ask/AskJuniorAnswer.tsx': { why: ['programmatic', 'programmatic', 'programmatic'] },
   // The exercise prompt, the quiz's "Not yet", the lesson-done heading, the
-  // heading of a refused quiz and the heading of a star quiz's end (#486):
-  // each is focused by code when it appears.
+  // heading of a refused quiz, the heading of a star quiz's end (#486) and
+  // the explanation cards' heading when they are opened again (#788): each is
+  // focused by code when it appears.
   'features/chapter/LessonStage.tsx': {
-    why: ['programmatic', 'programmatic', 'programmatic', 'programmatic', 'programmatic'],
+    why: ['programmatic', 'programmatic', 'programmatic', 'programmatic', 'programmatic', 'programmatic'],
   },
   // The help sheet, and the stage, which takes focus when a choice removes the link it was on (#330 M2).
   'features/starmap/components/StarMapView.tsx': { why: ['programmatic', 'programmatic'] },

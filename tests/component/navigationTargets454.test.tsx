@@ -24,7 +24,7 @@ import { act, useEffect, useRef } from 'react'
 import { I18nextProvider } from 'react-i18next'
 import { BrowserRouter, Link, MemoryRouter, createPath, resolvePath, useLocation, useNavigate, type To } from 'react-router-dom'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
-import { askPathFor, classroomPathFor, legacyRedirects, moderationPathFor, teacherRequestPathFor, usagePeriodPathFor } from '@/app/router/routeManifest'
+import { askPathFor, childReportPathFor, classroomPathFor, legacyRedirects, moderationPathFor, teacherRequestPathFor, usagePeriodPathFor } from '@/app/router/routeManifest'
 import {
   NOTIFICATION_EVENT_TARGETS,
   NOTIFICATION_TARGETS,
@@ -143,6 +143,8 @@ function builtTargets(): Built[] {
     add('usagePeriodPathFor', id, usagePeriodPathFor(id))
     add('classroomPathFor', id, classroomPathFor(id))
     add('classroomPathFor (request)', id, classroomPathFor('c1', id))
+    add('childReportPathFor', id, childReportPathFor(id, '2026-12-14'))
+    add('childReportPathFor (week)', id, childReportPathFor('stu-1', id))
     add('teacherPracticePathFor', id, teacherPracticePathFor(id))
     add('teacherPracticePathFor (request)', id, teacherPracticePathFor('stu-1', id))
     add('reviewReturnPath', id, reviewReturnPath(id))
@@ -194,12 +196,12 @@ function builtTargets(): Built[] {
 
   // What AppRoutes' useRedirectTarget hands <Navigate>, for every old route.
   for (const redirect of legacyRedirects) {
-    const prefix = redirect.from.replace(/\/(\*|:conversationId)$/, '')
+    const prefix = redirect.from.replace(/\/(\*|:.*)$/, '')
     for (const role of [undefined, ...ROLES]) {
       for (const id of HOSTILE_STRINGS) {
         for (const pathname of [`${prefix}/${id}`, `${prefix}/${encodeURIComponent(id)}`]) {
           const search = new URLSearchParams({ conversationId: id, next: id })
-          const input = { params: { conversationId: id, '*': id }, search, pathname, role }
+          const input = { params: { conversationId: id, childId: id, week: id, '*': id }, search, pathname, role }
           const to = typeof redirect.to === 'string' ? redirect.to : redirect.to(input)
           add(`legacy ${redirect.from}`, { pathname, role }, to)
           if (redirect.carryContext) add(`legacy ${redirect.from}, context carried`, { pathname, role }, { pathname: to, search: `?${search}`, hash: `#${id}` })
@@ -382,6 +384,8 @@ describe('#454: the real redirects and links keep hostile ids on this site', () 
       ['student', `/chat?conversationId=${segment}#${segment}`],
       ['student', `/assistant?conversationId=${segment}`],
       ['parent', `/assistant?conversationId=${segment}`],
+      ['parent', `/parent/children/${segment}/reports/2026-12-14`],
+      ['parent', `/parent/children/stu-1/reports/${segment}`],
       ['teacher', `/tutor/requests/${segment}`],
       ['teacher', `/tutor/${segment}`],
     ] as const

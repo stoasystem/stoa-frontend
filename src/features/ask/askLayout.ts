@@ -23,8 +23,6 @@ export const ASK_PANEL = {
   /** Placement: "right, 420 wide, over the sky". */
   width: 420,
   headerHeight: 56,
-  /** Motion: slides 40 px from the right and fades. */
-  slideFrom: 40,
 } as const
 
 export const ASK_SHEET = {
@@ -57,9 +55,9 @@ export const DOCKED_COMPOSER = {
  * The 420 panel beside the map (`ASK_PANEL`) is where Ask goes once the student
  * follows a star from it, so map and conversation are read side by side.
  *
- * Motion: grows up from the composer's height and fades in, and goes back into
- * it when closed; under reduced motion the same crossfade as the panel and the
- * sheet.
+ * Motion: opens out of the docked composer and goes back into it when closed
+ * (`src/motion`, a `surface`); under reduced motion the same crossfade as the
+ * panel and the sheet.
  */
 export const ASK_RISE = {
   width: DOCKED_COMPOSER.desktop.width,

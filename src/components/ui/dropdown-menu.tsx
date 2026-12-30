@@ -66,15 +66,17 @@ export const DropdownMenuTrigger = React.forwardRef<
 >((props, ref) => <DropdownMenuPrimitive.Trigger ref={useBothRefs(useMenuMotion().trigger, ref)} {...props} />)
 DropdownMenuTrigger.displayName = DropdownMenuPrimitive.Trigger.displayName
 
-/** The menu itself, with no look of its own. */
+/**
+ * The menu itself, with no look of its own. `portal={false}` keeps it where it
+ * is written, for one that takes its colours from what is around it.
+ */
 export const DropdownMenuPanel = React.forwardRef<
   React.ElementRef<typeof DropdownMenuPrimitive.Content>,
-  React.ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.Content>
->((props, ref) => (
-  <DropdownMenuPrimitive.Portal>
-    <DropdownMenuPrimitive.Content ref={useBothRefs<HTMLDivElement>(useMenuMotion().surfaceRef, ref)} {...props} />
-  </DropdownMenuPrimitive.Portal>
-))
+  React.ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.Content> & { portal?: boolean }
+>(({ portal = true, ...props }, ref) => {
+  const content = <DropdownMenuPrimitive.Content ref={useBothRefs<HTMLDivElement>(useMenuMotion().surfaceRef, ref)} {...props} />
+  return portal ? <DropdownMenuPrimitive.Portal>{content}</DropdownMenuPrimitive.Portal> : content
+})
 DropdownMenuPanel.displayName = 'DropdownMenuPanel'
 
 export const DropdownMenuGroup = DropdownMenuPrimitive.Group

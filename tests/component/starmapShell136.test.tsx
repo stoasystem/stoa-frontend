@@ -13,8 +13,6 @@ import type { StarMap } from '@/features/starmap/model/starMap'
 import { ReviewReminderCorner } from '@/features/starmap/reviewReminder/ReviewReminderMurmi'
 import { STATE_GLYPH } from '@/features/starmap/render/glyph'
 import { StarGlyph } from '@/features/starmap/components/StarGlyph'
-import { ClusterHintBubble } from '@/features/starmap/onboarding/ClusterHint'
-import { onceKey, shownBefore } from '@/features/starmap/onboarding/shownOnce'
 import type { LayerTarget } from '@/features/starmap/view/layers'
 import i18n from '@/i18n'
 import en from '@/i18n/locales/en/starmap.json'
@@ -102,9 +100,8 @@ describe('the subjects as planets (card 136)', () => {
     expect(switcher.className).toContain('right-full')
     expect(switcher.className).toContain('w-max')
     expect(switcher).not.toHaveAttribute('data-planet-stacked')
-    // Animated, and not under reduced motion.
-    expect(switcher.className).toContain('starting:opacity-0')
-    expect(switcher.className).toContain('motion-reduce:transition-none')
+    // It fades with the motion of the whole site (`MotionAside`), with no timing of its own.
+    expect(switcher.className).not.toMatch(/transition|starting:/)
 
     await user.keyboard('{Escape}')
     expect(toggle).toHaveAttribute('aria-expanded', 'false')
@@ -400,32 +397,6 @@ describe('card 136, third round', () => {
     const ready = render(<StarGlyph state="ready" size={40} />).container
     const box = Number(ready.querySelector('svg')!.getAttribute('viewBox')!.split(' ')[2])
     expect(Number(ready.querySelector('circle')!.getAttribute('r')) / box).toBeCloseTo(STATE_GLYPH.ready.ring, 5)
-  })
-
-  it('remembers the new hint under a new key, so a student who waved the old one away sees it once', () => {
-    expect(onceKey('clusterHint', 'u-9')).toBe('stoa.starmap.constellationHint.u-9')
-    localStorage.setItem('stoa.starmap.clusterHint.u-9', '1')
-    expect(shownBefore('clusterHint', 'u-9')).toBe(false)
-    localStorage.clear()
-  })
-
-  it('stands the hint in one place, bottom right on a wide stage and over the composer on a phone, folded to a line there', () => {
-    const view = render(
-      <I18nextProvider i18n={i18n}>
-        <ClusterHintBubble clusterId="algebra" changed onDismiss={vi.fn()} />
-      </I18nextProvider>,
-    )
-    const aside = view.container.querySelector<HTMLElement>('[data-cluster-hint] aside')!
-    expect(aside.className).toMatch(/(^|\s)md:right-6(\s|$)/)
-    expect(aside.className).toContain('md:bottom-[calc(1.5rem+var(--page-bottom-inset,0px))]')
-    expect(aside.className).toContain('bottom-[calc(0.75rem+var(--page-bottom-inset,0px))]')
-    expect(aside.textContent).toContain(en.clusterGuide.hintTitleChanged)
-    const body = aside.querySelector<HTMLElement>('[data-hint-body]')!
-    expect(body.className).toMatch(/(^|\s)hidden(\s|$)/)
-    expect(body.className).toContain('md:block')
-    act(() => screen.getByRole('button', { name: en.clusterGuide.more }).click())
-    expect(body.className).not.toMatch(/(^|\s)hidden(\s|$)/)
-    expect(aside.hasAttribute('data-hint-open')).toBe(true)
   })
 
   it('shows no streak at 0 days, as the home page does', () => {

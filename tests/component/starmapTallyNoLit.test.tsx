@@ -51,7 +51,7 @@ it('on a wide stage the tally has the streak and no lit count; the where-you-are
   expect(tally!.children).toHaveLength(1)
   expect(tally!.textContent).not.toContain(lit)
 
-  const topLine = page.querySelector('[data-starmap-stage] > [data-starmap-overlay]')!
+  const topLine = page.querySelector('[data-starmap-map-rows] > [data-starmap-overlay]')!
   const said = topLine.textContent!.split(lit).length - 1
   expect(said, 'the lit count, once, under the subject name').toBe(1)
   expect(topLine.querySelector('h1')?.parentElement?.textContent).toContain(lit)

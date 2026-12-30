@@ -163,10 +163,11 @@ export function useAskQuestion({
         if (kept?.idempotencyKey === pending.idempotencyKey && kept.unconfirmed) {
           writePendingMessage(id, { ...kept, unconfirmed: undefined })
         }
+        return null
       },
-      () => {
-        // Left unconfirmed: opening the conversation sends it again, same key.
-      },
+      // Left unconfirmed: opening the conversation sends it again, same key.
+      // One already open is waiting for this send, and is told why it failed (#921).
+      (error: unknown) => error,
     )
     trackSending(pending.idempotencyKey, sent)
     return true

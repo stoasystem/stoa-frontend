@@ -25,8 +25,8 @@ import { demoStarMap } from '@/dev/demo/sky/demoStarMap'
 import { DEMO_KNOWLEDGE_POINT } from '@/dev/demo/sky/demoSky'
 import { asNewcomer } from '@/dev/demo/sky/newcomer'
 import { firstLandingFor, isFirstLit, isNewcomer, startableSubjects } from '@/features/starmap/onboarding/firstLanding'
-import { BUBBLE_EXIT_MS, dockedPlace, FirstLandingBubble } from '@/features/starmap/onboarding/FirstLandingBubble'
-import { CarouselLandingBubble, carouselPrimarySpot, jumpFromCarousel, placeOverCard } from '@/features/starmap/onboarding/CarouselLanding'
+import { dockedPlace, FirstLandingBubble } from '@/features/starmap/onboarding/FirstLandingBubble'
+import { CarouselLandingBubble, carouselPrimarySpot, placeOverCard } from '@/features/starmap/onboarding/CarouselLanding'
 import { useFirstLanding, type FirstLanding } from '@/features/starmap/onboarding/useFirstLanding'
 import { REVEAL_FLIGHT_MS, REVEAL_HOLD_MS, useFirstReveal, type FirstReveal } from '@/features/starmap/onboarding/useFirstReveal'
 import { framedView } from '@/features/starmap/view/layers'
@@ -37,6 +37,9 @@ import { resolveTarget, type LayerTarget } from '@/features/starmap/view/layers'
 import i18n from '@/i18n'
 import { StarMapEngine } from '@/features/starmap/engine/starMapEngine'
 import { fakeClock, recordingRenderer, THEME } from './starmapHarness'
+
+/** A bubble's way home is a spring's (`src/motion`): it is over well within this. */
+const BUBBLE_HOME_MS = 500
 
 const KP = DEMO_KNOWLEDGE_POINT.unitId
 const TOPIC = DEMO_KNOWLEDGE_POINT.topicId
@@ -421,14 +424,14 @@ describe('the first reveal on a constellation sky (2026-12)', () => {
     engine.destroy()
   })
 
-  it('says the first star is lit, what a whole constellation becomes, and which star is next, in all four languages', async () => {
+  it('says the first star is lit, what a whole planet becomes, and which star is next, in all four languages', async () => {
     const map = asRegions(newcomerMap(1000, ALL_LESSONS))
     const next = map.stars.find((star) => star.recommendation && subjectOfNebula(map, star.nebulaId) === 'math')!
     const expected = {
-      en: ['Your first star is lit!', `When a whole constellation is lit, it goes into your collection. Next: ${next.name}`],
-      de: ['Dein erster Stern leuchtet!', `Wenn ein ganzes Sternbild leuchtet, kommt es in deine Sammlung. Als Nächstes: ${next.name}`],
-      fr: ['Ta première étoile brille !', `Quand toute une constellation brille, elle rejoint ta collection. Ensuite : ${next.name}`],
-      it: ['La tua prima stella è accesa!', `Quando un’intera costellazione è accesa, entra nella tua collezione. Prossima: ${next.name}`],
+      en: ['Your first star is lit!', `When every star on a planet is lit, the planet goes into your collection. Next: ${next.name}`],
+      de: ['Dein erster Stern leuchtet!', `Wenn alle Sterne eines Planeten leuchten, kommt er in deine Sammlung. Als Nächstes: ${next.name}`],
+      fr: ['Ta première étoile brille !', `Quand toutes les étoiles d’une planète brillent, elle rejoint ta collection. Ensuite : ${next.name}`],
+      it: ['La tua prima stella è accesa!', `Quando tutte le stelle di un pianeta sono accese, il pianeta entra nella tua collezione. Poi: ${next.name}`],
     } as const
     for (const [lang, [title, body]] of Object.entries(expected)) {
       await i18n.changeLanguage(lang)
@@ -485,7 +488,7 @@ describe('the first-lit bubble', () => {
     fireEvent.keyDown(document.body, { key: 'Escape' })
     expect(layer.querySelector('[data-leaving]')).not.toBeNull()
     act(() => {
-      vi.advanceTimersByTime(BUBBLE_EXIT_MS)
+      vi.advanceTimersByTime(BUBBLE_HOME_MS)
     })
     expect(dismissed).toBe(1)
     expect(document.activeElement?.getAttribute('data-unit')).toBe(star.unitId)
@@ -567,7 +570,6 @@ describe("the landing's bubble over the carousel's card (2026-12)", () => {
     vi.spyOn(view.container.querySelector<HTMLElement>('[data-carousel-primary]')!, 'getBoundingClientRect').mockReturnValue(rect(520, 760, 180, 48))
     expect(carouselPrimarySpot('numbers')).toEqual({ x: 520 + 90 - 100, y: 610 - 50, size: 0, left: 520 - 100, middle: 784 - 50, legend: null })
     expect(carouselPrimarySpot('shapes')).toBeNull()
-    expect(jumpFromCarousel('numbers')).toEqual({ jump: { x: 610, y: 784 } })
     vi.restoreAllMocks()
   })
 
@@ -587,11 +589,11 @@ describe("the landing's bubble over the carousel's card (2026-12)", () => {
     act(() => clock.advance(500))
     expect(layer.querySelector('[data-shown]')).not.toBeNull()
     expect(layer.querySelector<HTMLElement>('aside')!.dataset.side).toBe('above')
-    expect(screen.getByRole('status').textContent).toBe('Each constellation is a chapter, and its stars are what you’ll learn. Start with the first one.')
+    expect(screen.getByRole('status').textContent).toBe('Every planet has islands. Do an island’s lessons and its star lights up. Start with the first planet.')
     vi.useFakeTimers()
     fireEvent.click(screen.getByRole('button', { name: 'Look around first' }))
     act(() => {
-      vi.advanceTimersByTime(BUBBLE_EXIT_MS)
+      vi.advanceTimersByTime(BUBBLE_HOME_MS)
     })
     expect(dismissed).toBe(1)
     vi.useRealTimers()

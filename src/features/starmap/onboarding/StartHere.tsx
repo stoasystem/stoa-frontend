@@ -1,13 +1,13 @@
 /*
  * 卡 137 入口指引：一个学科一颗星都还没开始时，首次进它的全景，顶部出一条「从这里开始：<星座> · <起点星>」。
  * 点了飞进那个星座区并选中起点星；关掉或点过就不再出，同一会话里每个学科只出一次。
- * 推荐星座：放着推荐星的那个区，否则按全景顺序第一个有起点的区。
+ * 星座与星就是这一科的下一步（regions.ts 的 nextStepOf）。
  */
 import { X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
-import { inRegion, subjectRegionProgress, type ConstellationRegion } from '@/features/starmap/constellation/regions'
+import { nextStepOf, subjectRegionProgress, type ConstellationRegion } from '@/features/starmap/constellation/regions'
 import type { Star, StarMap } from '@/features/starmap/model/starMap'
 import { clusterPath } from '@/features/starmap/view/layers'
 import { markSeenInSession, seenInSession } from '@/lib/attention'
@@ -16,16 +16,9 @@ export type StartHerePick = { region: ConstellationRegion; star: Star }
 
 /** 学科一颗都没开始时，从哪个区的哪颗星开始；有进度或没有可开始的星时为 null。 */
 export function startHereOf(map: StarMap, subjectId: string = map.subject.subjectId): StartHerePick | null {
-  const all = subjectRegionProgress(map, subjectId)
-  const counted = all.filter((p) => p.total > 0)
-  if (counted.length === 0 || counted.some((p) => p.state !== 'untouched')) return null
-  const recommended = map.stars.filter((s) => s.recommendation)
-  const withStart = counted.filter((p) => p.startUnitId !== null)
-  // 推荐星不在重组表里时（演示知识点）按它布局到的区算，与首次落地、转盘的起点同一个区。
-  const pick = withStart.find((p) => recommended.some((star) => inRegion(star, p.region))) ?? withStart[0]
-  if (!pick) return null
-  const star = map.stars.find((s) => s.unitId === pick.startUnitId)
-  return star ? { region: pick.region, star } : null
+  if (subjectRegionProgress(map, subjectId).some((p) => p.state !== 'untouched')) return null
+  const step = nextStepOf(map, subjectId)
+  return step?.region ? { region: step.region, star: step.star } : null
 }
 
 const key = (ownerId: string, subjectId: string) => `startHere.${ownerId}.${subjectId}`

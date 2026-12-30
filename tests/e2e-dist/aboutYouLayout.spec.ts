@@ -2,7 +2,6 @@ import { readFileSync } from 'node:fs'
 import type { Locator, Page } from '@playwright/test'
 import type { MockBackend } from './support/backend'
 import { expect, test } from './support/fixtures'
-import { guideAlreadySeen } from './support/guide'
 import { signInAsStudent, signInOnTheMap } from './support/signIn'
 import { StudentWorld } from './support/student'
 
@@ -80,7 +79,7 @@ async function intoNebula(page: Page) {
 async function expectTopLineReads(page: Page) {
   const line = (await page.evaluate(`(() => {
     const stage = document.querySelector('[data-starmap-stage]')
-    const overlay = stage.querySelector(':scope > [data-starmap-overlay]')
+    const overlay = stage.querySelector('[data-starmap-map-rows] > [data-starmap-overlay]')
     const where = overlay.querySelector('[data-starmap-top-where]').getBoundingClientRect()
     const tools = overlay.querySelector('[data-starmap-top-tools]')
     const column = tools.getBoundingClientRect()
@@ -140,7 +139,7 @@ const CONTROLS: Record<string, (page: Page) => Locator> = {
   'the zoom pair': (page) => page.locator('[data-starmap-zoom]'),
   "Ask's docked composer": (page) => page.locator('[data-composer=docked]'),
   // The stage's first overlay: the where-you-are line, the subject switcher, the tally.
-  'the top line': (page) => page.locator('[data-starmap-stage] > [data-starmap-overlay]').first().locator('> *'),
+  'the top line': (page) => page.locator('[data-starmap-map-rows] > [data-starmap-overlay]').first().locator('> *'),
 }
 
 type Box = { x: number; y: number; width: number; height: number }
@@ -314,7 +313,7 @@ async function expectCornerControls(page: Page, viewport: { width: number; heigh
 type Drawn = { x: number; y: number; width: number; height: number }
 
 /**
- * 卡 140：星座树的「一次看一座」自成角上按钮，叠在缩放这一对上方（窄屏上方会压到树的一座时在它左边），
+ * 卡 140：星座树的「一次看一座」自成角上按钮，叠在缩放这一对上方（矮屏上方放不下时在它左边），
  * 不压缩放、帮助星、Ask、轮播卡与树上的星座，点得到。转盘上没有它：返回 false。
  */
 async function expectViewToggle(page: Page, pairBox: Drawn, box: Drawn, tap: number) {
@@ -498,7 +497,7 @@ for (const language of LANGUAGES) {
 }
 
 // 卡 140：星座树（第 1 级默认）上，「一次看一座」与缩放这一对各占一处，互不相压（合并后它曾正好盖住「放大」）。
-// 数学是最大的一棵树：窄手机上它最右下的那一座伸进角上的按钮道。
+// 数学是最大的一棵树。灯塔抽屉自己打开着：矮手机上按钮叠不到缩放上方，站到它左边，树得让出那一条。
 type Region = { regionId: string; subjectId: string; units: string[] }
 const REGIONS = JSON.parse(
   /export const REGIONS_137[^=]*=\s*(\[.*?\])\s*$/ms.exec(readFileSync(new URL('../../src/features/starmap/constellation/constellationSky.data.ts', import.meta.url), 'utf8'))![1],
@@ -550,7 +549,6 @@ for (const viewport of [
     new StudentWorld(backend).install()
     mathTree(backend)
     await page.setViewportSize(viewport)
-    await guideAlreadySeen(page)
     await signInOnTheMap(page)
     await expect(page.locator('[data-constellation-tree]')).toBeVisible()
     await expect(page.locator('[data-sonner-toast]')).toHaveCount(0, { timeout: 10_000 })
@@ -563,3 +561,41 @@ for (const viewport of [
     expect(span.width, 'zoom in is hit at its centre').toBeGreaterThan(0)
   })
 }
+
+// 树会滚动：按钮那一条竖道里一座也不能有，不只是此刻不压着。灯塔抽屉开着、放下，各看一遍。
+test('no planet can be scrolled under the corner buttons of a phone, with the lighthouse drawer up or put aside', async ({ page, backend }) => {
+  test.setTimeout(120_000)
+  new StudentWorld(backend).install()
+  mathTree(backend)
+  await page.setViewportSize({ width: 390, height: 844 })
+  await signInOnTheMap(page)
+  const drawer = page.locator('[data-lighthouse-drawer]')
+  await expect(drawer).toBeVisible()
+  const beside: string[] = []
+  const look = async (when: string) => {
+    for (const [width, height] of [[320, 568], [320, 700], [360, 640], [375, 667], [390, 844], [412, 915], [430, 932], [640, 360]]) {
+      const at = `${width} x ${height}, ${when}`
+      await page.setViewportSize({ width, height })
+      await holdStill(page, ['[data-starmap-zoom]', '[data-starmap-view-toggle]', '[data-tree-node]'])
+      const toggle = page.locator('[data-starmap-view-toggle]')
+      // A stage too low for the drawer and the buttons: they step aside (`placeCornerControl`).
+      if (!(await toggle.isVisible())) {
+        expect(when, `${at}: the buttons are there`).toBe('drawer up')
+        continue
+      }
+      const t = (await toggle.boundingBox())!
+      const pair = (await page.locator('[data-starmap-zoom]').boundingBox())!
+      if (t.x + t.width < pair.x) beside.push(at)
+      const lane = Math.min(t.x, pair.x)
+      const rights = await page.locator('[data-tree-node]').evaluateAll((nodes) => nodes.map((node) => node.getBoundingClientRect().right))
+      expect(rights.length).toBeGreaterThan(20)
+      expect(Math.max(...rights), `${at}: every planet stands left of the buttons`).toBeLessThanOrEqual(lane)
+    }
+  }
+  await look('drawer up')
+  expect(beside, 'the toggle was seen beside the pair').not.toEqual([])
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.locator('[data-lighthouse-later]').click()
+  await expect(drawer).toHaveCount(0)
+  await look('drawer put aside')
+})
