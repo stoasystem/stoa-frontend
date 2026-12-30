@@ -794,6 +794,38 @@ describe('the practice stage', () => {
     expect(within(verdict).getAllByText(/^Correct\.?$/)).toHaveLength(1)
   })
 
+  it('reads the verdict out once, its formulas in words, not again when they are typeset (#974)', async () => {
+    vi.mocked(submitChallengeAnswer).mockResolvedValueOnce({
+      challengeId: 'ch-1',
+      correct: true,
+      feedback: '**Well done.**',
+      explanation: '$3x = 15$, so $x = \\frac{15}{3}$.',
+      attemptsRemaining: 2,
+    })
+    open('/chapter/u-5/l-2')
+
+    await screen.findByRole('heading', { level: 2, name: '3x + 5 = 20' })
+    const announcer = document.querySelector('[data-stage-verdict-announcer]') as HTMLElement
+    // There before the verdict, so what arrives in it is read.
+    expect(announcer).toHaveAttribute('aria-live', 'polite')
+    expect(announcer).toBeEmptyDOMElement()
+    await userEvent.click(screen.getByRole('radio', { name: /x = 5/ }))
+    await userEvent.click(screen.getByRole('button', { name: 'Check answer' }))
+
+    await waitFor(() => expect(announcer).not.toBeEmptyDOMElement())
+    const said = announcer.textContent
+    expect(said).toContain('Correct')
+    expect(said).toContain('Well done.')
+    expect(said).toContain('x equals 15 over 3')
+    expect(said).not.toMatch(/[$*\\]/)
+    // The card itself is drawn outside any live region: setting its formulas changes nothing read out.
+    const verdict = document.querySelector('[data-stage-feedback]') as HTMLElement
+    expect(verdict.closest('[aria-live]:not([aria-live="off"])')).toBeNull()
+    await waitFor(() => expect(verdict.querySelectorAll('.katex').length).toBe(2))
+    expect(announcer.textContent).toBe(said)
+    expect(document.querySelectorAll('[data-stage-verdict-announcer]')).toHaveLength(1)
+  })
+
   it('finishes the lesson, and the chapter reads its progress again', async () => {
     open('/chapter/u-5/l-2')
 

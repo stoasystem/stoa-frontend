@@ -30,7 +30,7 @@ import { Numerals } from '@/components/common/Numerals'
 import { MathRenderer } from '@/components/ui/MathRenderer'
 import { pathForTarget } from '@/features/starmap/view/layers'
 import type { AskPractice } from '@/features/ask/practiceContext'
-import { AnswerInput, BankText, revealVerdict, bodyOnSky, drawnOnGrid, FeedbackCard, figureChoices, flatCard, HARD_CAST, StandardDrawing, withoutBreaksAroundDisplayMath } from '@/features/chapter/answerControls'
+import { AnswerInput, BankText, revealVerdict, bodyOnSky, drawnOnGrid, FeedbackCard, feedbackSpokenText, figureChoices, flatCard, HARD_CAST, StandardDrawing, withoutBreaksAroundDisplayMath } from '@/features/chapter/answerControls'
 import { ExerciseFigure } from '@/features/chapter/ExerciseFigure'
 import { ExercisePassage } from '@/features/chapter/ExercisePassage'
 import type { PassagePlace } from '@/features/chapter/passage'
@@ -788,12 +788,28 @@ function Hint({ run }: { run: LessonRun }) {
 }
 
 function Feedback({ run, challenge, anchor }: { run: LessonRun; challenge: PracticeExercise; anchor?: Ref<HTMLDivElement> }) {
-  const { t } = useTranslation('chapter')
+  const { t, i18n } = useTranslation('chapter')
   const feedback = run.feedback
   const said = Boolean(feedback) || run.checkFailed || Boolean(run.trouble && !run.trouble.inQuiz)
+  const standard = Boolean(feedback?.correct && challenge.grid && feedback.standardDrawing)
+  const hearts = run.quiz && feedback && !feedback.correct ? (run.quiz.hearts > 0 ? t('quiz.heartLost', { count: run.quiz.hearts }) : t('quiz.noHeartsLeft')) : null
+  const spoken = feedback
+    ? feedbackSpokenText(feedback, t, i18n.resolvedLanguage ?? i18n.language, [
+        ...(standard ? [t('stage.grid.standard'), t('stage.grid.standardNote')] : []),
+        ...(hearts ? [hearts] : []),
+      ])
+    : ''
   return (
+    <>
+    {/* The verdict is read once, from its words (#974): the card below is
+      * not live, so its formulas being set when KaTeX arrives is not read
+      * again. There before the verdict, so the verdict arriving is read. The
+      * failures below are alerts of their own. */}
+    <p role="status" aria-live="polite" className="sr-only" data-stage-verdict-announcer>
+      {spoken}
+    </p>
     <MotionUnfold open={said} role="reply">
-    <div ref={anchor} role="status" aria-live="polite" data-stage-feedback={feedback ? (feedback.correct ? 'correct' : 'wrong') : undefined}>
+    <div ref={anchor} data-stage-feedback={feedback ? (feedback.correct ? 'correct' : 'wrong') : undefined}>
       {feedback && (
         <FeedbackCard correct={feedback.correct} feedback={feedback.feedback} explanation={feedback.explanation}>
           {/* The student's drawing stays in the grid above; under a right one,
@@ -802,9 +818,9 @@ function Feedback({ run, challenge, anchor }: { run: LessonRun; challenge: Pract
           {feedback.correct && challenge.grid && feedback.standardDrawing && (
             <StandardDrawing data-stage-standard-drawing grid={challenge.grid} drawing={feedback.standardDrawing} />
           )}
-          {run.quiz && !feedback.correct && (
+          {hearts && (
             <p data-quiz-hearts-left className={cn('m-0 text-[15px]', bodyOnSky)}>
-              {run.quiz.hearts > 0 ? t('quiz.heartLost', { count: run.quiz.hearts }) : t('quiz.noHeartsLeft')}
+              {hearts}
             </p>
           )}
         </FeedbackCard>
@@ -821,6 +837,7 @@ function Feedback({ run, challenge, anchor }: { run: LessonRun; challenge: Pract
       )}
     </div>
     </MotionUnfold>
+    </>
   )
 }
 

@@ -9,6 +9,7 @@ import { useId, type HTMLAttributes, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { MathRenderer } from '@/components/ui/MathRenderer'
 import { hasFormula, speakable } from '@/components/ui/mathSpeech'
+import { announcementText } from '@/components/ui/spokenAnnouncement'
 import { ExerciseFigure, type FigureChoices } from '@/features/chapter/ExerciseFigure'
 import { GridDrawingFigure, GridDrawingInput } from '@/features/chapter/GridDrawingInput'
 import { cn } from '@/lib/utils'
@@ -166,6 +167,27 @@ export function SpokenMath({ children, plain = false }: { children: string; plai
 function repeatsVerdict(text: string, verdict: string) {
   const bare = (value: string) => value.toLocaleLowerCase().replace(/[^\p{L}\p{N}]+/gu, '')
   return bare(text) === bare(verdict)
+}
+
+/**
+ * What `FeedbackCard` says, as one live region announces it (#974): the
+ * verdict, the backend's feedback when it says more, the working once the
+ * answer is right, and whatever the screen adds (`extra`), with formulas in
+ * words and no Markdown marks. Read from here, not from the card: the card's
+ * formulas are set once KaTeX has loaded, and a live region around it would
+ * read the source first and the typeset formula again after.
+ */
+export function feedbackSpokenText(
+  { correct, feedback, explanation }: { correct: boolean; feedback?: string | null; explanation?: string | null },
+  t: (key: string) => string,
+  language: string | undefined,
+  extra: readonly string[] = [],
+): string {
+  const verdict = correct ? t('stage.correct') : t('stage.notQuite')
+  return [verdict, feedback && !repeatsVerdict(feedback, verdict) ? feedback : '', correct && explanation ? explanation : '', ...extra]
+    .filter(Boolean)
+    .map((part) => announcementText(part, language))
+    .join('\n')
 }
 
 /**

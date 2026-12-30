@@ -1,0 +1,169 @@
+/**
+ * What Ask reads out (#974): an answer, a teacher's reply, an answer in its
+ * sections, said with its formulas in words (#973) and without Markdown's
+ * marks. The thread itself keeps drawing them typeset; only the live region
+ * that reads a finished reply out changes. Driven through the real panel,
+ * a reply arriving while a teacher's help is open (the thread is read again
+ * every few seconds then).
+ */
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { act, render, screen, within } from '@testing-library/react'
+import { I18nextProvider } from 'react-i18next'
+import { MemoryRouter } from 'react-router-dom'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { AskHost } from '@/features/ask/AskHost'
+import { AskServerProvider } from '@/features/ask/server/askServer'
+import { announcementText } from '@/components/ui/spokenAnnouncement'
+import i18n from '@/i18n'
+import { resetAsk } from '@/store/askStore'
+import { type CurrentUser, useAuthStore } from '@/store/authStore'
+import type { ChatMessage, Conversation, StructuredAnswer } from '@/types/chat'
+import { createFakeAskServer, type FakeAskServer } from '../fakes/askServer'
+
+let server: FakeAskServer
+
+function message(id: string, role: ChatMessage['role'], content: string, extra: Partial<ChatMessage> = {}): ChatMessage {
+  return { id, conversationId: 'c1', role, content, createdAt: '2026-12-29T10:00:00.000Z', status: 'completed', ...extra }
+}
+
+function conversation(messages: ChatMessage[]): Conversation {
+  return { id: 'c1', title: 'Fractions', subject: 'math', grade: '6', updatedAt: '2026-12-29T10:00:00.000Z', messages }
+}
+
+function readBack(messages: ChatMessage[]) {
+  server.seed({ conversations: [conversation(messages)] })
+}
+
+function openAsk() {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  render(
+    <I18nextProvider i18n={i18n}>
+      <QueryClientProvider client={client}>
+        <MemoryRouter initialEntries={['/ask/c1']}>
+          <AskServerProvider value={server}>
+            <AskHost route={{ conversationId: 'c1' }} />
+          </AskServerProvider>
+        </MemoryRouter>
+      </QueryClientProvider>
+    </I18nextProvider>,
+  )
+  return within(screen.getByRole('dialog', { name: 'Ask' }))
+}
+
+function announcer() {
+  return document.querySelector('[data-ask-announcer]') as HTMLElement
+}
+
+async function advance(ms: number) {
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(ms)
+  })
+}
+
+/** Nothing left of the source: no formula dollar, no TeX command, no Markdown emphasis. */
+function expectSaid(text: string | null) {
+  expect(text).not.toMatch(/\$/)
+  expect(text).not.toMatch(/\\[a-zA-Z]/)
+  expect(text).not.toMatch(/\*/)
+}
+
+const BEFORE = [message('s1', 'student', 'Is 1/2 the same as 2/4?'), message('a0', 'assistant', 'Let me look.')]
+
+/** Opens Ask on a conversation with a teacher's help in progress, then lets `reply` arrive. */
+async function arrives(reply: ChatMessage) {
+  server.seed({ helpRequests: [{ requestId: 'r1', conversationId: 'c1', status: 'in_progress', teacherName: 'Ms Bergmann', createdAt: '2026-12-29T10:00:00.000Z' }] })
+  readBack(BEFORE)
+  const ask = openAsk()
+  await ask.findByText('Let me look.')
+  readBack([...BEFORE, reply])
+  await advance(5_100)
+  await vi.waitFor(() => expect(announcer().textContent).not.toBe(''))
+  return announcer().textContent
+}
+
+beforeEach(async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true })
+  await i18n.changeLanguage('en')
+  window.matchMedia = ((query: string) => {
+    const min = query.match(/min-width:\s*(\d+)px/)
+    return {
+      matches: !min || 1280 >= Number(min[1]),
+      media: query,
+      onchange: null,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      addListener: () => {},
+      removeListener: () => {},
+      dispatchEvent: () => false,
+    }
+  }) as typeof window.matchMedia
+  useAuthStore.setState({
+    user: { id: 'u-1', name: 'Lina Meier', email: 'lina@example.com', role: 'student' } as CurrentUser,
+    accessToken: 'token',
+    isAuthenticated: true,
+  })
+  resetAsk()
+  server = createFakeAskServer()
+})
+
+const originalMatchMedia = window.matchMedia
+afterEach(() => {
+  window.matchMedia = originalMatchMedia
+  vi.useRealTimers()
+  vi.clearAllMocks()
+  sessionStorage.clear()
+})
+
+describe('a finished reply, read out', () => {
+  it('says an answer without sections in words', async () => {
+    const said = await arrives(message('a1', 'assistant', '**Yes.** $\\frac{1}{2} = \\frac{2}{4}$, *both* halves.'))
+    expectSaid(said)
+    expect(said).toBe('Yes. 1 over 2 equals 2 over 4, both halves.')
+  })
+
+  it("says a teacher's reply in words, with who it is from", async () => {
+    const said = await arrives(message('t1', 'teacher', 'Well done: $x^2 = 9$ gives **two** answers.'))
+    expectSaid(said)
+    expect(said).toBe('Ms Bergmann: Well done: x squared equals 9 gives two answers.')
+  })
+
+  it('says an answer in its sections in words: its steps and its answer', async () => {
+    const structured: StructuredAnswer = {
+      kind: 'answer',
+      steps: ['**Add** the halves: $\\frac{1}{2} + \\frac{1}{2}$.', 'That is $\\sqrt{1}$.'],
+      answer: '$1$',
+      hints: ['Think of $\\frac{2}{2}$.'],
+      suggestTeacher: false,
+    }
+    const said = await arrives(message('a1', 'assistant', 'joined', { structured }))
+    expectSaid(said)
+    expect(said).toContain('Add the halves: 1 over 2 plus 1 over 2.')
+    expect(said).toContain('That is square root of 1.')
+    expect(said).not.toContain('Think of')
+  })
+
+  it('says a formula with a command the words do not know by the command\'s name, never its backslash', async () => {
+    const said = await arrives(message('a1', 'assistant', 'Here $\\mathbb{R}$ holds $\\frac{1}{2}$.'))
+    expectSaid(said)
+    expect(said).toContain('1 over 2')
+  })
+})
+
+describe('announcementText', () => {
+  it('takes away headings, list marks and code ticks, keeping the words', () => {
+    expect(announcementText('## Steps\n- **Add** `2` and $3$\n* then *halve*', 'en')).toBe('Steps\nAdd 2 and 3\nthen halve')
+  })
+
+  it('keeps an asterisk inside a formula as maths and leaves prices alone', () => {
+    expect(announcementText('$2 * 3$ costs 5 $', 'en')).not.toContain('*')
+    expect(announcementText('It costs $5 and the book $10.', 'en')).toBe('It costs $5 and the book $10.')
+  })
+
+  it('takes away emphasis that spans a formula', () => {
+    expect(announcementText('**so $x = 2$ here**', 'en')).toBe('so x equals 2 here')
+  })
+
+  it('says formulas in the language given', () => {
+    expect(announcementText('$\\frac{1}{2}$', 'de')).not.toBe(announcementText('$\\frac{1}{2}$', 'en'))
+  })
+})
