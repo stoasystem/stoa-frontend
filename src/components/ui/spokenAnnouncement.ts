@@ -1,15 +1,21 @@
 /**
- * Text as a live region says it (#974): its `$...$` formulas in words (#973)
- * and its Markdown marks taken away, so a screen reader announces "1 over 2
- * equals 2 over 4" where the screen shows the typeset formula, not the TeX
- * source and its asterisks.
+ * Text as a live region says it (#974): what the screen shows, read. Its
+ * formulas are said in words (#973); the emphasis MathRenderer draws is said
+ * without its asterisks; everything MathRenderer shows as typed is said as
+ * typed (a power `2**3`, a lone `*`, a heading's hashes, a list's dash). So a
+ * screen reader announces "1 over 2 equals 2 over 4" where the screen shows
+ * the typeset formula, not the TeX source.
+ *
+ * `plain`: text MathRenderer draws plain, with no emphasis at all (a teacher's
+ * reply, a student's message): only its formulas change. `2*3*4` stays `2*3*4`.
  *
  * A live region holds plain text only: no MathML for the screen reader to
  * read instead. So a formula with a command the words do not know is still
- * said as words, the unknown command by its name (`\mathbb{R}` → "mathbb R"),
- * rather than left out or read as source; that is where this parts from
- * `speakable`, which leaves such a formula to KaTeX's own reading where KaTeX
- * draws it. Only formula dollars go: a price ("$5") is words and stays.
+ * said as words, the unknown command by its name (`\mathbb{R}` → "mathbb R");
+ * that is where this parts from `speakable`. No dollar or backslash of a
+ * formula is left, also of one MathRenderer leaves as typed (`\(...\)`,
+ * `\[...\]`, a `$` never closed): they are read as formulas too. A price
+ * ("$5") is words and stays.
  */
 import { parseSegments } from './MathRenderer'
 import { texToSpeech } from './mathSpeech'
@@ -21,31 +27,36 @@ const FORMULA = '\u0000'
 const BOLD = /\*\*(?=\S)([\s\S]*?\S)\*\*/g
 const ITALIC = /\*{2,}|\*(?=[^\s*])([^*\n]*?[^\s*])\*(?!\*)/g
 
-function withoutMarks(text: string): string {
-  return (
-    text
-      .replace(BOLD, '$1')
-      .replace(ITALIC, (whole, inner: string | undefined) => inner ?? whole)
-      // A heading's hashes, a list's bullet, a quote's angle, at the start of a line.
-      .replace(/^[ \t]*(?:#{1,6}|[-*+•]|>)[ \t]+/gm, '')
-      // Code ticks; any run of asterisks the emphasis did not pair.
-      .replace(/`+/g, '')
-      .replace(/\*{2,}/g, '')
-  )
+const withoutEmphasis = (text: string) => text.replace(BOLD, '$1').replace(ITALIC, (whole, inner: string | undefined) => inner ?? whole)
+
+/** One formula in words, with nothing of its source left: a command the reading passes on as written is said by its name. */
+function said(tex: string, language: string | undefined): string {
+  return texToSpeech(tex, language)
+    .replace(/\\([a-zA-Z]+)/g, ' $1 ')
+    .replace(/[\\{}$]/g, ' ')
 }
 
-export function announcementText(text: string, language?: string): string {
+/** What MathRenderer leaves as typed but is a formula all the same: `\(...\)`, `\[...\]`, a `$` before TeX never closed. */
+function strayFormulas(text: string, language: string | undefined): string {
+  return text
+    .replace(/\\\(([\s\S]*?)\\\)|\\\[([\s\S]*?)\\\]/g, (_, inline?: string, block?: string) => ` ${said(inline ?? block ?? '', language)} `)
+    .replace(/\$(?=\s*\\)([^\n]*)/g, (_, tex: string) => ` ${said(tex, language)} `)
+    .replace(/\\([a-zA-Z]+)/g, '$1')
+    .replace(/\\/g, ' ')
+}
+
+export function announcementText(text: string, language?: string, { plain = false }: { plain?: boolean } = {}): string {
   const formulas: string[] = []
   const joined = parseSegments(text)
     .map((segment) => {
       if (segment.type === 'text') return segment.value.split(FORMULA).join('')
-      formulas.push(texToSpeech(segment.value, language))
+      formulas.push(said(segment.value, language))
       return FORMULA
     })
     .join('')
-  return withoutMarks(joined)
+  return (plain ? joined : withoutEmphasis(joined))
     .split(FORMULA)
-    .map((part, index) => (index === 0 ? part : ` ${formulas[index - 1] ?? ''} ${part}`))
+    .map((part, index) => strayFormulas(part, language) + (index < formulas.length ? ` ${formulas[index]} ` : ''))
     .join('')
     .replace(/[ \t]+/g, ' ')
     .replace(/ ?\n ?/g, '\n')

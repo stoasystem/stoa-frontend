@@ -151,11 +151,12 @@ export function SpokenMath({ children, plain = false, live = false }: { children
   const { i18n } = useTranslation()
   const language = i18n.resolvedLanguage ?? i18n.language
   // A formula with a command the words do not know is left to KaTeX's own reading, as before.
-  // In a live region it never is (#974): until KaTeX has loaded the formula is
-  // drawn as its source, which would be read out, and read again once it is
-  // typeset. There the words are always said, an unknown command by its name,
-  // and the drawing, hidden, can change without a word.
-  const spoken = !hasFormula(children) ? null : live ? announcementText(children, language) : speakable(children, language)
+  // In a live region (#974) a formula that can be said is said in words
+  // beside its hidden drawing: until KaTeX has loaded the drawing is the
+  // source, which would be read out, and read again once it is typeset. One
+  // that cannot (a matrix) keeps its drawing and KaTeX's MathML there too.
+  const known = hasFormula(children) ? speakable(children, language) : null
+  const spoken = known !== null && live ? announcementText(children, language) : known
   if (spoken === null) return <MathRenderer plain={plain}>{children}</MathRenderer>
   return (
     <>

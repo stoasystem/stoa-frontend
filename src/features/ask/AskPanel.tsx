@@ -916,7 +916,11 @@ function AskThread({
   const { i18n } = useTranslation()
   const speechLanguage = i18n.resolvedLanguage ?? i18n.language
   // Read out as words: formulas said (#973), Markdown's marks gone (#974).
-  const setAnnouncement = useCallback((words: string) => setSpoken(announcementText(words, speechLanguage)), [speechLanguage])
+  // `plain`: a teacher's reply, drawn with no emphasis, keeps its asterisks.
+  const setAnnouncement = useCallback(
+    (words: string, plain = false) => setSpoken(announcementText(words, speechLanguage, { plain })),
+    [speechLanguage],
+  )
   const leftWords = left?.text
   const onBack = useCallback((messageId: string) => {
     showStep.current = messageId
@@ -1165,7 +1169,7 @@ function useFinishedReplyAnnouncement(
     teacher: string
     /** What an answer up on one of its steps reads as (#905); `null` for any other. */
     stepOf: (message: ChatMessage) => string | null
-    announce: (words: string) => void
+    announce: (words: string, plain?: boolean) => void
   },
 ) {
   const stepWords = useRef(stepOf)
@@ -1192,12 +1196,8 @@ function useFinishedReplyAnnouncement(
     // A teacher's reply says who it is from; an answer is the assistant's, read
     // as it is shown: in sections, its steps and answer, not the hint (#506).
     if (latest) {
-      announce(
-        latest.role === 'teacher'
-          ? `${teacher}: ${latest.content}`
-          : stepWords.current(latest) ??
-              (hasSections(latest.structured) ? sectionsSpokenText(latest.structured) : latest.content),
-      )
+      if (latest.role === 'teacher') announce(`${teacher}: ${latest.content}`, true)
+      else announce(stepWords.current(latest) ?? (hasSections(latest.structured) ? sectionsSpokenText(latest.structured) : latest.content))
     }
   }, [announce, loaded, messages, teacher])
 }

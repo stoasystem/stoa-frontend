@@ -8,11 +8,13 @@
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, render, screen, within } from '@testing-library/react'
+import { I18nextProvider as Provider } from 'react-i18next'
 import { I18nextProvider } from 'react-i18next'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AskHost } from '@/features/ask/AskHost'
 import { AskServerProvider } from '@/features/ask/server/askServer'
+import { SpokenMath } from '@/features/chapter/answerControls'
 import { announcementText } from '@/components/ui/spokenAnnouncement'
 import i18n from '@/i18n'
 import { resetAsk } from '@/store/askStore'
@@ -122,9 +124,14 @@ describe('a finished reply, read out', () => {
   })
 
   it("says a teacher's reply in words, with who it is from", async () => {
-    const said = await arrives(message('t1', 'teacher', 'Well done: $x^2 = 9$ gives **two** answers.'))
+    const said = await arrives(message('t1', 'teacher', 'Well done: $x^2 = 9$ gives two answers.'))
     expectSaid(said)
     expect(said).toBe('Ms Bergmann: Well done: x squared equals 9 gives two answers.')
+  })
+
+  it("keeps a teacher's signs: a teacher's reply is drawn plain, its asterisks and dashes as typed", async () => {
+    const said = await arrives(message('t1', 'teacher', '2*3*4 = 24, and 3*4 and 5*6\n- 3 + 5 = 2'))
+    expect(said).toBe('Ms Bergmann: 2*3*4 = 24, and 3*4 and 5*6\n- 3 + 5 = 2')
   })
 
   it('says an answer in its sections in words: its steps and its answer', async () => {
@@ -150,8 +157,15 @@ describe('a finished reply, read out', () => {
 })
 
 describe('announcementText', () => {
-  it('takes away headings, list marks and code ticks, keeping the words', () => {
-    expect(announcementText('## Steps\n- **Add** `2` and $3$\n* then *halve*', 'en')).toBe('Steps\nAdd 2 and 3\nthen halve')
+  it('takes away the emphasis MathRenderer draws, and nothing it shows as typed', () => {
+    expect(announcementText('**Add** $2$ and *halve*', 'en')).toBe('Add 2 and halve')
+    // Shown as typed, so said as typed: headings, list marks, code ticks, a power, a lone pair.
+    expect(announcementText('## Steps\n- one `x`', 'en')).toBe('## Steps\n- one `x`')
+    expect(announcementText('2**3 and x ** 2, a * b, **open', 'en')).toBe('2**3 and x ** 2, a * b, **open')
+  })
+
+  it('plain (a teacher, a student): formulas in words, everything else as typed', () => {
+    expect(announcementText('2*3*4 = 24\n- 3 + 5 = 2, **so** $x^2$', 'en', { plain: true })).toBe('2*3*4 = 24\n- 3 + 5 = 2, **so** x squared')
   })
 
   it('keeps an asterisk inside a formula as maths and leaves prices alone', () => {
@@ -163,7 +177,39 @@ describe('announcementText', () => {
     expect(announcementText('**so $x = 2$ here**', 'en')).toBe('so x equals 2 here')
   })
 
+  it('leaves no dollar or backslash of a formula, however it is written', () => {
+    for (const text of ['$\\text{a \\textbf{b}}$', '$\\sqrt[\\alpha]{x}$', 'so \\(x^2\\) here', 'so \\[\\frac{1}{2}\\] here', 'half is $\\frac{1}{2}', '$\\begin{pmatrix}1\\\\2\\end{pmatrix}$']) {
+      for (const plain of [false, true]) {
+        const said = announcementText(text, 'en', { plain })
+        expect(said, text).not.toMatch(/[$\\]/)
+      }
+    }
+    expect(announcementText('so \\(x^2\\) here', 'en')).toBe('so x squared here')
+    expect(announcementText('half is $\\frac{1}{2}', 'en')).toBe('half is 1 over 2')
+  })
+
   it('says formulas in the language given', () => {
     expect(announcementText('$\\frac{1}{2}$', 'de')).not.toBe(announcementText('$\\frac{1}{2}$', 'en'))
+  })
+})
+
+describe('a formula in the verdict card (SpokenMath live)', () => {
+  const draw = (text: string) =>
+    render(
+      <Provider i18n={i18n}>
+        <SpokenMath live>{text}</SpokenMath>
+      </Provider>,
+    )
+
+  it('one it can say: the drawing hidden, the words beside it', () => {
+    const { container } = draw('So $\\frac{1}{2}$.')
+    expect(container.querySelector('[aria-hidden="true"]')).not.toBeNull()
+    expect(container.querySelector('.sr-only')).toHaveTextContent('So 1 over 2.')
+  })
+
+  it('one it cannot (a matrix): left to the drawing and its MathML, never hidden for good', () => {
+    const { container } = draw('$\\begin{pmatrix}1\\\\2\\end{pmatrix}$')
+    expect(container.querySelector('[aria-hidden="true"]')).toBeNull()
+    expect(container.querySelector('.sr-only')).toBeNull()
   })
 })
