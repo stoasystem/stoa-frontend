@@ -94,6 +94,14 @@ export function MotionWidth({
 
 type Parts = { foot?: string; over?: string; heavy?: string }
 
+/** The nearest box between `part` and `page` that scrolls sideways, as a box that scrolls up and down also does. */
+function scrollingBox(part: HTMLElement, page: HTMLElement): HTMLElement | null {
+  for (let box = part.parentElement; box && box !== page; box = box.parentElement) {
+    if (/auto|scroll/.test(getComputedStyle(box).overflowX)) return box
+  }
+  return null
+}
+
 /** One length on its way to `goal`. */
 const createLength = () => ({ value: 0, speed: 0, goal: 0 })
 
@@ -113,6 +121,8 @@ function createWidth(element: () => HTMLElement | null) {
   let last: number | null = null
   /** The heavy parts held at the width they end at, with where each was seen and ends; `wide` as it started. */
   let held: { element: HTMLElement; width: number; from: number; to: number }[] = []
+  /** The boxes a held part scrolls in: wider than them for a moment, it would give them a sideways scrollbar. */
+  let boxes: HTMLElement[] = []
   let wideAtStart = 0
 
   function clear() {
@@ -123,6 +133,7 @@ function createWidth(element: () => HTMLElement | null) {
     if (foot?.live) carriedTo(foot.element, 0, 0)
     foot = null
     held = []
+    boxes = []
     copy?.remove()
     copy = null
     window.removeEventListener('resize', arrive)
@@ -147,6 +158,8 @@ function createWidth(element: () => HTMLElement | null) {
     const room = Math.round(wide.value)
     painted.set(own, 'margin-right', `${-room}px`)
     for (const part of partsOf(parts.heavy)) painted.set(part, 'will-change', 'transform')
+    // Only sideways: the box keeps scrolling up and down, and where it was scrolled to.
+    for (const box of boxes) painted.set(box, 'overflow-x', 'hidden')
     for (const part of held) {
       // Centred in the page as wide as it is now, it would stand `room / 2` from where it ends; its left edge goes from where it was to there instead.
       const goes = Math.abs(wideAtStart) < 1 ? 0 : (part.from - part.to) * (wide.value / wideAtStart)
@@ -240,6 +253,7 @@ function createWidth(element: () => HTMLElement | null) {
         held = ends.flatMap((end, index) =>
           Math.abs(end.width - before.heavy[index].width) < 0.5 ? [] : [{ element: heavyParts[index], width: end.width, from: before.heavy[index].left, to: end.left }],
         )
+      boxes = [...new Set(held.map(({ element }) => scrollingBox(element, own)).filter((box): box is HTMLElement => box !== null))]
       up.value = end === null || before.end === null ? 0 : end - before.end
       down.value = before.down ?? height
       down.goal = foot && !foot.live ? height : 0
