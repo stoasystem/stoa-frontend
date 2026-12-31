@@ -794,6 +794,38 @@ describe('the practice stage', () => {
     expect(within(verdict).getAllByText(/^Correct\.?$/)).toHaveLength(1)
   })
 
+  it('reads the verdict out once, its formulas in words, not again when they are typeset (#974)', async () => {
+    vi.mocked(submitChallengeAnswer).mockResolvedValueOnce({
+      challengeId: 'ch-1',
+      correct: true,
+      feedback: '**Well done.**',
+      explanation: '$3x = 15$, so $x = \\frac{15}{3}$.',
+      attemptsRemaining: 2,
+    })
+    open('/chapter/u-5/l-2')
+
+    await screen.findByRole('heading', { level: 2, name: '3x + 5 = 20' })
+    const region = () => document.querySelector('[data-stage-feedback]')!.closest('[aria-live="polite"]') as HTMLElement
+    // What the live region reads out: its text, but none of what is hidden from a screen reader.
+    const said = () => {
+      const copy = region().cloneNode(true) as HTMLElement
+      for (const hidden of copy.querySelectorAll('[aria-hidden="true"]')) hidden.remove()
+      return copy.textContent ?? ''
+    }
+    await userEvent.click(screen.getByRole('radio', { name: /x = 5/ }))
+    await userEvent.click(screen.getByRole('button', { name: 'Check answer' }))
+
+    await screen.findByText('Correct')
+    // At once, before KaTeX has set the formulas: words, never the source.
+    const first = said()
+    expect(first).toContain('Well done.')
+    expect(first).toContain('x equals 15 over 3')
+    expect(first).not.toMatch(/[$*\\]/)
+    // Once they are set, what is read is the same: nothing new to read again.
+    await waitFor(() => expect(region().querySelectorAll('.katex').length).toBe(2))
+    expect(said()).toBe(first)
+  })
+
   it('finishes the lesson, and the chapter reads its progress again', async () => {
     open('/chapter/u-5/l-2')
 
