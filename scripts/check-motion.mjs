@@ -21,7 +21,21 @@
  *                 Dialog, Panel or Popover) an inline `animation` style, `animate-in` /
  *                 `animate-out`, `animate-[…]` or a custom `animate-*` class;
  *   motion-import an import of a file inside `src/motion` instead of `@/motion`;
- *   animate       `element.animate(...)`, the Web Animations API.
+ *   animate       `element.animate(...)`, the Web Animations API;
+ *   loop          a loop with no reduced-motion version (#971): Tailwind's
+ *                 `animate-spin|pulse|ping|bounce`, or an `animate-[…]` whose
+ *                 value says `infinite`, without `motion-safe:` anywhere in its
+ *                 variants (or a `motion-reduce:animate-none` on the same
+ *                 line); an inline style whose `animation` or
+ *                 `animationIterationCount` is a string saying `infinite`; and
+ *                 a CSS `animation … infinite` that is neither inside
+ *                 `@media (prefers-reduced-motion: no-preference)` nor stopped
+ *                 again, by the same selector, under
+ *                 `@media (prefers-reduced-motion: reduce)` in the same
+ *                 stylesheet. Content animation is held to this too: a star
+ *                 that breathes still stops breathing. Not seen: an inline
+ *                 value built at run time (a variable, a template with `${}`,
+ *                 a condition), and a loop set from JS outside a style object.
  *
  * What passes, and why:
  *   - content animation, by name, in CONTENT_ANIMATIONS: Murmi, the attention
@@ -99,6 +113,15 @@ const OVERLAY_SELECTOR = /sheet|dialog|popover|panel|menu|listbox|modal|drawer/i
 const TIME = /(?<![\w.$-])(?:\d+\.?\d*|\.\d+)m?s\b/g
 const BEZIER = /cubic-bezier\s*\(/
 const MOTION_OK = /motion-ok:\s*[^\s*/]/
+const REDUCED_MEDIA = /prefers-reduced-motion\s*:\s*reduce/
+const MOTION_WANTED_MEDIA = /prefers-reduced-motion\s*:\s*no-preference/
+/** A variant chain (`md:motion-safe:`, `motion-safe:md:`) that plays only when motion is wanted. */
+const MOTION_SAFE = /(^|:)motion-safe:/
+const ARBITRARY_LOOP = /(?<![\w-])((?:[\w-]+(?:\[[^\]\s]*\])?:)*)animate-\[([^\]\s]*(?<![A-Za-z0-9-])infinite(?![A-Za-z0-9-])[^\]\s]*)\]/g
+const LOOP_CLASS = /(?<![\w-])((?:[\w-]+(?:\[[^\]\s]*\])?:)*)animate-(spin|pulse|ping|bounce)(?![\w-])/g
+
+/** A rule's selector list, each selector with its whitespace collapsed. */
+const selectorParts = (selector) => selector.split(',').map((part) => part.trim().replace(/\s+/g, ' ')).filter(Boolean)
 
 const ADVICE = {
   smil: 'SVG 的无限循环（repeatCount="indefinite"）不听 prefers-reduced-motion。组件里读减弱动效（usePrefersReducedMotion），减弱时不渲染这个 <animate…>。',
@@ -108,6 +131,7 @@ const ADVICE = {
   overlay: '浮层自己写了进退场动画。改用 @/motion 的 useMotionSurface（对话框直接用 components/ui/dialog）；一定要保留 CSS 进场时传 entrance: false。',
   'motion-import': '直接引了 src/motion 里的文件。只从 @/motion 导入。',
   animate: '直接调用 element.animate()。浮层进退场用 @/motion 的 useMotionSurface；内容动画在这一行加 // motion-ok: <理由>。',
+  loop: '循环动画没有减弱版本。Tailwind 写成 motion-safe:animate-spin（旁边要有文字说明状态）；CSS 的 infinite 动画在同一文件的 @media (prefers-reduced-motion: reduce) 里用同一个选择器写 animation: none。',
 }
 
 export function isContentAnimation(name) {
@@ -167,7 +191,9 @@ function cssDeclarations(text) {
       const offset = start + buffer.length - buffer.trimStart().length
       const inKeyframes = stack.some((prelude) => /^@(-\w+-)?keyframes\b/.test(prelude))
       const selector = [...stack].reverse().find((prelude) => !prelude.startsWith('@')) ?? ''
-      out.push({ prop: match[1].toLowerCase(), value: match[2].trim(), index: offset, selector, inKeyframes })
+      const reduced = stack.some((prelude) => /^@media\b/.test(prelude) && REDUCED_MEDIA.test(prelude))
+      const motionWanted = stack.some((prelude) => /^@media\b/.test(prelude) && MOTION_WANTED_MEDIA.test(prelude))
+      out.push({ prop: match[1].toLowerCase(), value: match[2].trim(), index: offset, selector, inKeyframes, reduced, motionWanted })
     }
   }
   for (let i = 0; i < text.length; i += 1) {
@@ -206,10 +232,26 @@ function scanCss(file, original) {
     if (!isContentAnimation(match[1])) add('keyframes', match.index, match[1], `@keyframes ${match[1]}`)
   }
 
-  for (const declaration of cssDeclarations(text)) {
+  const declarations = cssDeclarations(text)
+  // Selectors given an `animation` again under reduced motion: the loops' way out.
+  const stoppedWhenReduced = new Set(
+    declarations
+      .filter((declaration) => declaration.reduced && /^animation(-name)?$/.test(declaration.prop))
+      .flatMap((declaration) => selectorParts(declaration.selector)),
+  )
+  for (const declaration of declarations) {
     if (declaration.inKeyframes) continue
     const { prop, value, index, selector } = declaration
     const isAnimation = prop === 'animation' || prop === 'animation-name'
+    if (
+      (isAnimation || prop === 'animation-iteration-count') &&
+      !declaration.reduced &&
+      !declaration.motionWanted &&
+      /\binfinite\b/.test(value) &&
+      !selectorParts(selector).every((part) => stoppedWhenReduced.has(part))
+    ) {
+      add('loop', index, 'infinite', `${prop}: ${value}`)
+    }
     const names = isAnimation ? animationNames(value) : []
     const contentOnly = isAnimation && names.length > 0 && names.every(isContentAnimation)
     if (contentOnly) continue
@@ -314,6 +356,19 @@ function scanScript(file, original) {
 
   // Web Animations API.
   for (const match of text.matchAll(/\.animate\s*\(\s*[[{\w]/g)) add('animate', match.index, '.animate(')
+
+  // Tailwind's built-in loops, which keep going under reduced motion unless told (#971).
+  const lines = text.split('\n')
+  const stoppedOnLine = (index) => /(?<![\w-])motion-reduce:animate-none(?![\w-])/.test(lines[lineAt(text, index) - 1] ?? '')
+  for (const match of [...text.matchAll(LOOP_CLASS), ...text.matchAll(ARBITRARY_LOOP)]) {
+    if (MOTION_SAFE.test(match[1]) || stoppedOnLine(match.index)) continue
+    add('loop', match.index, match[0])
+  }
+  // Inline: a string literal straight after the property; a value built at run time is not read.
+  for (const match of text.matchAll(/['"]?\b(animation|animationIterationCount|animation-iteration-count)['"]?\s*:\s*(['"`])((?:\\.|(?!\2)[^\\])*)\2/g)) {
+    if (match[2] === '`' && match[3].includes('${')) continue
+    if (/\binfinite\b/.test(match[3])) add('loop', match.index, `${match[1]}: ${match[3]}`)
+  }
 
   // An overlay component animating its own way in and out.
   const overlay = OVERLAY_ROLES.test(text) || OVERLAY_COMPONENT.test(text)

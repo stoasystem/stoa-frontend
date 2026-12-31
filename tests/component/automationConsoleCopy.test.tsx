@@ -479,3 +479,31 @@ describe('the automation console after an execute', () => {
     expect(await screen.findByText('Created for the review.')).toBeInTheDocument()
   })
 })
+
+// #971: with reduced motion the spinner stands still, so the button itself
+// must say the preview or the batch is under way.
+describe('the automation console says what is running', () => {
+  it.each([
+    { language: 'de', previewing: 'Vorschläge werden geladen…', executing: 'Stapel wird ausgeführt…' },
+    { language: 'en', previewing: 'Loading candidates…', executing: 'Running batch…' },
+    { language: 'fr', previewing: 'Chargement des propositions…', executing: 'Exécution du lot…' },
+    { language: 'it', previewing: 'Caricamento delle proposte…', executing: 'Esecuzione del lotto…' },
+  ])('names the preview and the run while they are out ($language)', async ({ language, previewing, executing }) => {
+    await i18n.changeLanguage(language)
+    let answerPreview: (value: AutomationPreviewResponse) => void = () => {}
+    vi.mocked(previewAssignmentAutomationBatch).mockReturnValue(new Promise((resolve) => { answerPreview = resolve }))
+    vi.mocked(executeAssignmentAutomationBatch).mockReturnValue(new Promise(() => {}))
+    renderConsole()
+    const studentLabel = { de: 'Schüler-ID', en: 'Student id', fr: "Identifiant de l'élève", it: 'ID studente' }[language]!
+    const previewLabel = { de: 'Vorschläge ansehen', en: 'Preview candidates', fr: 'Prévisualiser les propositions', it: 'Vedi le proposte' }[language]!
+
+    fireEvent.change(screen.getByLabelText(studentLabel), { target: { value: 'student-123' } })
+    fireEvent.click(screen.getByRole('button', { name: previewLabel }))
+    expect(await screen.findByRole('button', { name: previewing })).toBeDisabled()
+
+    answerPreview(preview)
+    const executeLabel = { de: 'Freigegebenen Stapel ausführen', en: 'Run approved batch', fr: 'Exécuter le lot approuvé', it: 'Esegui il lotto approvato' }[language]!
+    fireEvent.click(await screen.findByRole('button', { name: executeLabel }))
+    await waitFor(() => expect(screen.getByRole('button', { name: executing })).toBeDisabled())
+  })
+})
