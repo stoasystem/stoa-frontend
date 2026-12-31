@@ -94,6 +94,11 @@ export type PageRoute = {
   /** Rendered only where demo surfaces are switched on. */
   demoSurface?: boolean
   /**
+   * The page names itself once its data is in (`usePageName`, #994): its tab
+   * and its arrival say that name, the `titleKey` only until then or if it has none.
+   */
+  namedByPage?: boolean
+  /**
    * The copy the page reads that loads on demand (#414). While the account
    * is read it loads with the page's code, so the page does not then wait
    * for it behind the page skeleton (#456).
@@ -378,7 +383,7 @@ export const pageRoutes: readonly PageRoute[] = [
   // A star cluster's learning route (#747, ADR 0007), laid over the map: the same page, so the map under it keeps its view.
   { path: '/map/:subjectId/cluster/:clusterId', access: STUDENT, page: MapPage, titleKey: 'studentRoutes.cluster.title', meta: { module: 'Star map', status: 'core', purpose: 'The map of one planet, its islands in learning order; ?star= opens it on that star.' } },
   { path: '/chapter/:unitId', access: STUDENT, page: ChapterPage, titleKey: 'studentRoutes.chapter.title', meta: { module: 'Chapter', status: 'core', purpose: 'The chapter of a knowledge point: its lessons in order, with progress.' } },
-  { path: '/chapter/:unitId/:lessonId', access: STUDENT, page: LessonStagePage, titleKey: 'studentRoutes.lesson.title', meta: { module: 'Chapter', status: 'core', purpose: 'The practice stage of a lesson, with Ask beside it.' } },
+  { path: '/chapter/:unitId/:lessonId', access: STUDENT, page: LessonStagePage, titleKey: 'studentRoutes.lesson.title', namedByPage: true, meta: { module: 'Chapter', status: 'core', purpose: 'The practice stage of a lesson, with Ask beside it.' } },
   { path: '/star-quiz/:unitId', access: STUDENT, page: StarQuizPage, titleKey: 'studentRoutes.starQuiz.title', meta: { module: 'Chapter', status: 'core', purpose: 'The star quiz: a whole knowledge point tested in one paper, to light it without its lessons.' } },
   {
     path: ASK_PATH,

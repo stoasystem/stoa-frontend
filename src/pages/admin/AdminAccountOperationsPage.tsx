@@ -1033,7 +1033,7 @@ function ChildOperationsRow({
     <Card>
       <CardContent className="grid gap-4 p-5 lg:grid-cols-[minmax(0,1.1fr)_repeat(5,minmax(8rem,0.7fr))]">
         <div className="flex min-w-0 items-start gap-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-[hsl(var(--stoa-brand-burgundy-soft))] text-primary">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-accent-tint text-primary">
             <UserRound className="h-5 w-5" aria-hidden="true" />
           </div>
           <div className="min-w-0">

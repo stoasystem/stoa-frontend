@@ -56,7 +56,7 @@ export function TeacherDashboardPage() {
             <Card className="border-primary/15 bg-card/95">
               <CardHeader>
                 <div className="flex items-start gap-3">
-                  <div className="rounded-md bg-[hsl(var(--stoa-brand-burgundy-soft))] p-2 text-primary">
+                  <div className="rounded-md bg-accent-tint p-2 text-primary">
                     <Video className="h-5 w-5" aria-hidden="true" />
                   </div>
                   <div>

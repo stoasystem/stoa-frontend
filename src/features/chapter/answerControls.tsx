@@ -9,6 +9,7 @@ import { useId, type HTMLAttributes, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { MathRenderer } from '@/components/ui/MathRenderer'
 import { hasFormula, speakable } from '@/components/ui/mathSpeech'
+import { announcementText } from '@/components/ui/spokenAnnouncement'
 import { ExerciseFigure, type FigureChoices } from '@/features/chapter/ExerciseFigure'
 import { GridDrawingFigure, GridDrawingInput } from '@/features/chapter/GridDrawingInput'
 import { cn } from '@/lib/utils'
@@ -132,10 +133,10 @@ export function withoutBreaksAroundDisplayMath(body: string) {
  * wider than the column scrolls inside it rather than wrapping at an operator.
  * The same in the lesson, its quizzes and the review.
  */
-export function BankText({ children, spoken = false }: { children: string; spoken?: boolean }) {
+export function BankText({ children, spoken = false }: { children: string; spoken?: boolean | 'live' }) {
   return (
     <span data-bank-text className="block overflow-x-auto overflow-y-hidden whitespace-pre-line [&_.katex]:whitespace-nowrap">
-      {spoken ? <SpokenMath>{withoutBreaksAroundDisplayMath(children)}</SpokenMath> : <MathRenderer>{withoutBreaksAroundDisplayMath(children)}</MathRenderer>}
+      {spoken ? <SpokenMath live={spoken === 'live'}>{withoutBreaksAroundDisplayMath(children)}</SpokenMath> : <MathRenderer>{withoutBreaksAroundDisplayMath(children)}</MathRenderer>}
     </span>
   )
 }
@@ -146,10 +147,16 @@ export function BankText({ children, spoken = false }: { children: string; spoke
  * name made from KaTeX's boxes is flattened: 1/2 reads "1 2", x² and x₂ both
  * "x 2". Text with no formula is drawn as it is.
  */
-export function SpokenMath({ children, plain = false }: { children: string; plain?: boolean }) {
+export function SpokenMath({ children, plain = false, live = false }: { children: string; plain?: boolean; live?: boolean }) {
   const { i18n } = useTranslation()
+  const language = i18n.resolvedLanguage ?? i18n.language
   // A formula with a command the words do not know is left to KaTeX's own reading, as before.
-  const spoken = hasFormula(children) ? speakable(children, i18n.resolvedLanguage ?? i18n.language) : null
+  // In a live region (#974) a formula that can be said is said in words
+  // beside its hidden drawing: until KaTeX has loaded the drawing is the
+  // source, which would be read out, and read again once it is typeset. One
+  // that cannot (a matrix) keeps its drawing and KaTeX's MathML there too.
+  const known = hasFormula(children) ? speakable(children, language) : null
+  const spoken = known !== null && live ? announcementText(children, language) : known
   if (spoken === null) return <MathRenderer plain={plain}>{children}</MathRenderer>
   return (
     <>
@@ -172,6 +179,9 @@ function repeatsVerdict(text: string, verdict: string) {
  * The checked answer, told: right or not quite, the backend's feedback when it
  * says more than that, and the working once the answer is right (it states the
  * answer, so a wrong one does not get it). Formulas come as $...$ (#180).
+ * It is read out where it arrives (a live region, on the lesson stage and in
+ * the review), so its formulas are said in words and their drawing, set when
+ * KaTeX arrives, is hidden from the reading: told once (#974).
  */
 export function FeedbackCard({
   correct,
@@ -209,12 +219,12 @@ export function FeedbackCard({
       </p>
       {feedback && !repeatsVerdict(feedback, verdict) && (
         <p className={cn('m-0 text-[15px]', bodyOnSky)}>
-          <BankText>{feedback}</BankText>
+          <BankText spoken="live">{feedback}</BankText>
         </p>
       )}
       {correct && explanation && (
         <p className="m-0 text-[15px]">
-          <BankText>{explanation}</BankText>
+          <BankText spoken="live">{explanation}</BankText>
         </p>
       )}
       {children}

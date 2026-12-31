@@ -147,3 +147,65 @@ test('read further down, the exercise stays at the line that was being read', as
   }
   await letGo(page)
 })
+
+/** The question as it is seen, and what is painted on it that should be gone once it is there. */
+const question = (page: Page) =>
+  page.evaluate(() => {
+    const element = document.querySelector<HTMLElement>('[data-stage-center] > *')!
+    const { left, width } = element.getBoundingClientRect()
+    const action = document.querySelector('[data-stage-action-bar] > *')!.getBoundingClientRect()
+    return { left, width, actionLeft: action.left, actionWidth: action.width, painted: ['width', 'max-width', 'flex'].filter((name) => element.style.getPropertyValue(name)), questions: document.querySelectorAll('[data-stage-center]').length }
+  })
+
+test('squeezed by the panel (1024 px): the question is laid out once, at its end width, and carried there by its left edge (#970)', async ({ page, backend }) => {
+  await atTheExercise(page, backend)
+  await page.evaluate('__go()')
+  await page.setViewportSize({ width: 1024, height: 800 })
+  await expect.poll(() => leftovers(page)).toEqual([])
+  await page.evaluate('__hold()')
+
+  for (const button of [OPEN, CLOSE]) {
+    const before = await question(page)
+    await press(page, button)
+    const first = await question(page)
+    // Where it was seen, already as wide as it ends.
+    expect(Math.abs(first.left - before.left), 'left edge, first frame').toBeLessThan(1.5)
+    const widths = new Set<number>()
+    const lefts: number[] = []
+    let last = first
+    for (let at = 10; at <= 900; at += 10) {
+      await step(page, 10)
+      const now = await question(page)
+      widths.add(Math.round(now.width))
+      expect(now.questions).toBe(1)
+      expect(Math.abs(now.left - last.left), `left edge, ${at} ms`).toBeLessThan(33)
+      // Its action row goes with it: same width, same left edge.
+      expect(Math.abs(now.actionLeft - now.left), `action row, ${at} ms`).toBeLessThan(1.5)
+      lefts.push(now.left)
+      last = now
+    }
+    // One width all the way: laid out once.
+    expect(widths.size, 'widths on the way').toBe(1)
+    expect(await leftovers(page)).toEqual([])
+    const end = await question(page)
+    expect(end.painted).toEqual([])
+    expect(Math.abs(end.width - first.width), 'it ends as wide as it went').toBeLessThan(1)
+    expect(Math.abs(end.left - last.left)).toBeLessThan(1)
+    // From where it was to where it ends, never cut on the left by the page's edge.
+    expect(Math.min(...lefts)).toBeGreaterThanOrEqual(Math.min(first.left, end.left) - 8)
+    expect(Math.max(...lefts)).toBeLessThanOrEqual(Math.max(first.left, end.left) + 8)
+    expect(Math.min(...lefts)).toBeGreaterThan(24)
+  }
+
+  // Turned round on the way: on from where it is seen.
+  await press(page, OPEN)
+  await step(page, 100)
+  const midway = await question(page)
+  await press(page, CLOSE)
+  const turned = await question(page)
+  expect(Math.abs(turned.left - midway.left), 'turned round').toBeLessThan(1.5)
+  await step(page, 900)
+  expect(await leftovers(page)).toEqual([])
+  expect((await question(page)).painted).toEqual([])
+  await letGo(page)
+})
