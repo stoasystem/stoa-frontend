@@ -5,6 +5,7 @@
  */
 import { describe, expect, it } from 'vitest'
 import {
+  CONTENT_ANIMATIONS,
   compare,
   readBaseline,
   report,
@@ -217,5 +218,40 @@ describe('src/ against scripts/motion-baseline.json', () => {
 
   it('is told when it can shrink', () => {
     if (result.stale.length) console.warn(report({ added: [], stale: result.stale }))
+  })
+})
+
+// #992: two ways in the guard did not see, and the baseline settled.
+describe('the gaps #992 found', () => {
+  it.each([
+    ['a transition behind a condition', 'src/features/x/x.tsx', "<p style={{ transition: open ? 'opacity 300ms' : undefined }} />", ['duration']],
+    ['a transition in the else branch', 'src/features/x/x.tsx', "<p style={{ opacity, transition: open ? 'none' : 'opacity 300ms, transform 300ms' }} />", ['duration']],
+    ['an animation behind a logical and', 'src/features/x/x.tsx', "const style = { animation: busy && 'x 200ms linear' }", ['duration']],
+    ['a ternary across lines', 'src/features/x/x.tsx', "const style = {\n  transition: open\n    ? 'opacity 300ms'\n    : undefined,\n}", ['duration']],
+    ['an endless SVG animateMotion', 'src/features/x/Route.tsx', '<circle r={3}><animateMotion dur="3s" repeatCount="indefinite" path={d} /></circle>', ['smil']],
+    ['an endless SVG animate in braces', 'src/features/x/Route.tsx', "<animate attributeName=\"opacity\" dur=\"2s\" repeatCount={'indefinite'} />", ['smil']],
+  ])('stops %s', (_form, file, source, expected) => {
+    expect(rules(file, source)).toEqual(expected)
+  })
+
+  it.each([
+    ['a conditional transition with tokens', 'src/features/x/x.tsx', "<p style={{ transition: open ? 'opacity var(--motion-press)' : undefined }} />"],
+    ['a numeric style beside it', 'src/features/x/x.tsx', "<p style={{ transition: open ? 'none' : undefined, width: 300 }} />"],
+    ['an SVG animation that plays once', 'src/features/x/Route.tsx', '<animateMotion dur="3s" repeatCount="1" fill="freeze" path={d} />'],
+    [
+      'an endless SVG animation in a file that stops it under reduced motion',
+      'src/features/x/Route.tsx',
+      'const still = usePrefersReducedMotion()\n{!still && <animateMotion dur="3s" repeatCount="indefinite" path={d} />}',
+    ],
+    ['an excused SVG loop', 'src/features/x/Route.tsx', '{/* motion-ok: a demo recording, never shown to students */}\n<animate repeatCount="indefinite" />'],
+    ['the attention source of the --attn-* curves', 'src/lib/attention.ts', "const EASE_OUT_FAST = 'cubic-bezier(0.2, 0.6, 0.3, 1)'"],
+  ])('passes %s', (_form, file, source) => {
+    expect(scanSource(file, source)).toEqual([])
+  })
+
+  it('keeps no keyframes that nothing plays', () => {
+    const listed = CONTENT_ANIMATIONS.map((entry) => String(entry.name))
+    expect(listed).not.toContain('blink')
+    expect(listed).not.toContain('constellation-pulse')
   })
 })
