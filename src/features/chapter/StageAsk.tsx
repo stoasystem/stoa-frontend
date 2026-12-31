@@ -300,13 +300,14 @@ export function StageWithAsk({
 
   return (
     <div ref={host} data-stage-host data-ask-guide={tipShown ? (side ? 'edge' : 'docked') : undefined} className="relative flex min-h-0 flex-1 overflow-hidden">
-      {/* The exercise moves over as the panel comes, laid out anew on the way: one of it, never cut. */}
+      {/* The exercise moves over as the panel comes: one of it, never cut. Squeezed by the panel (a window under
+        * about 1200 px), the question and its action row are laid out once, at the width they end at (#970). */}
       <MotionWidth
         id={side && open ? 'beside' : 'whole'}
         back={!open}
         foot="[data-ask-docked]"
         over="[data-stage-action-bar]"
-        heavy="[data-stage-center] > *"
+        heavy="[data-stage-center] > *, [data-stage-action-bar] > *"
         ref={page}
         data-surface="sky"
         data-stage-page
