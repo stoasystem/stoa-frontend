@@ -99,7 +99,7 @@ describe('a notification in the bell', () => {
     await userEvent.click(screen.getByRole('button', { name: /Teacher replied/ }))
 
     expect(pathname).toBe('/ask/c-42')
-    expect(markRead).toHaveBeenCalledWith('e-7')
+    expect(markRead).toHaveBeenCalledWith('e-7', expect.objectContaining({ onError: expect.any(Function) }))
     // The panel closes behind it.
     expect(screen.queryByRole('button', { name: /Teacher replied/ })).toBeNull()
   })
@@ -154,7 +154,7 @@ describe('a notification in the bell', () => {
     await userEvent.click(screen.getByRole('button', { name: /Neue Hilfeanfrage für Sie/ }))
 
     expect(pathname).toBe('/teacher/requests/req-42')
-    expect(markRead).toHaveBeenCalledWith('e-8')
+    expect(markRead).toHaveBeenCalledWith('e-8', expect.objectContaining({ onError: expect.any(Function) }))
   })
 
   // stoa-backend#530: an offer left 10 minutes paused the teacher, who
@@ -178,7 +178,7 @@ describe('a notification in the bell', () => {
     await userEvent.click(screen.getByRole('button', { name: /Annahme pausiert/ }))
 
     expect(pathname).toBe('/teacher/availability')
-    expect(markRead).toHaveBeenCalledWith('e-9')
+    expect(markRead).toHaveBeenCalledWith('e-9', expect.objectContaining({ onError: expect.any(Function) }))
   })
 
   it("still opens a teacher's queue for a question, which is not a help request", async () => {
@@ -199,7 +199,7 @@ describe('a notification in the bell', () => {
     const item = screen.getByRole('button', { name: /Subscription updated/ })
     await userEvent.click(item)
 
-    expect(markRead).toHaveBeenCalledWith('e-3')
+    expect(markRead).toHaveBeenCalledWith('e-3', expect.objectContaining({ onError: expect.any(Function) }))
     expect(pathname).toBe('/somewhere')
     expect(item).toBeInTheDocument()
   })
