@@ -225,7 +225,7 @@
         "cancel": "Cancel",
         "about": {
           "text": "The teacher replies here in the conversation.",
-          "classroom": "Whiteboard and voice call, on a computer or tablet."
+          "classroom": "Whiteboard and voice call."
         },
         "left_one": "{{count}} left this week",
         "left_other": "{{count}} left this week",
@@ -238,7 +238,6 @@
         "waiting": "You chose the online classroom. Once a teacher accepts your request, you can enter it here.",
         "ready": "Your teacher is waiting for you in the classroom.",
         "enter": "Enter classroom",
-        "biggerScreen": "The classroom works on a computer or tablet. Open it there.",
         "notIncluded": "The online classroom comes with the Online classroom option, which is not switched on for you yet. You can ask for a text answer instead.",
         "usedUp": "This week’s online classrooms are used up. You can ask for a text answer instead.",
         "mic": {
@@ -365,15 +364,18 @@
       "coming": "{{name}} is on the way",
       "joined": "{{name}} has joined",
       "teaching": "Helping {{name}}",
-      "ended": "This help request has ended"
+      "ended": "This help request has ended",
+      "unknown": "Could not check your help request",
+      "missing": "No help request found for this conversation"
     },
     "voice": {
       "connecting": "Connecting voice…",
       "alone": "Voice on · waiting for the other side",
       "inRoom": "{{name}} is on the call",
       "speaking": "{{name}} is speaking",
-      "micDenied": "Microphone blocked: allow it in the address bar, then reload. You can still listen.",
-      "failed": "Voice did not connect. The whiteboard and chat still work."
+      "micDenied": "Microphone blocked: allow it in your browser, then reconnect. You can still listen.",
+      "failed": "Voice did not connect. The whiteboard and chat still work.",
+      "retry": "Reconnect"
     },
     "mic": {
       "mute": "Turn microphone off",
@@ -393,6 +395,11 @@
     },
     "leave": "Leave classroom",
     "entering": "Entering the classroom…",
+    "retry": "Try again",
+    "retrying": "Trying again…",
+    "tabs": {
+      "label": "Classroom view"
+    },
     "unavailable": {
       "title": "The classroom is unavailable right now",
       "body": "You can keep going in the conversation as usual.",
