@@ -31,12 +31,16 @@ for (const width of [1280, 390]) {
         const sliding = Array.from(document.querySelectorAll<HTMLElement | SVGElement>('[data-orbit-id]')).some((one) => (one instanceof HTMLElement ? one.style.transform !== '' : one.hasAttribute('transform')))
         const lit = Array.from(document.querySelectorAll('[data-tree-route-light]')).some((light) => Number(getComputedStyle(light).opacity) > 0)
         seen.push({ sliding, lit })
-        if (seen.length < 180) requestAnimationFrame(look)
+        // Until half a second after it has slid, or ten seconds on a slow machine.
+        const slid = seen.findIndex((frame) => frame.sliding)
+        const stopped = slid >= 0 && seen.slice(-30).every((frame) => !frame.sliding)
+        if (stopped || seen.length >= 600) (window as unknown as { __done: boolean }).__done = true
+        else requestAnimationFrame(look)
       }
       requestAnimationFrame(look)
     })
     await page.locator('[data-tree-node="math-functions-basics"]').click()
-    await expect.poll(() => page.evaluate(() => (window as unknown as { __seen: unknown[] }).__seen.length), { timeout: 10_000 }).toBe(180)
+    await expect.poll(() => page.evaluate(() => (window as unknown as { __done?: boolean }).__done === true), { timeout: 15_000 }).toBe(true)
     const seen = await page.evaluate(() => (window as unknown as { __seen: { sliding: boolean; lit: boolean }[] }).__seen)
     expect(seen.some((frame) => frame.sliding), 'the planets slid').toBe(true)
     expect(seen.filter((frame) => frame.sliding && frame.lit), 'a light seen while they slide').toEqual([])
