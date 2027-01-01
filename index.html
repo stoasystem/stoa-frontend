@@ -22,7 +22,9 @@
          browser's own white, so the sentence never depends on this.
          The night sky (--sky) and its caption colour (--on-sky-text-caption):
          the sign-in page and every student page are drawn on that sky, and
-         only staff pages are light, so most starts go from dark to dark. -->
+         only the pages of teachers, parents and administrators are light, so
+         most starts go from dark to dark. While the sign-in page's own code
+         loads, the router waits on the sky too (RouteFallback.tsx). -->
     <style>
       .stoa-boot {
         position: fixed;
