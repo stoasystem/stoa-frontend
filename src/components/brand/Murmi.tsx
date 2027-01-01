@@ -15,7 +15,10 @@
  *     (`--murmi-says`).
  * `<mood>.blink` is `large` with the eyelids shut; moods whose eyes are shut
  * already have none. `<mood>.loop` is a four-second animated performance, for
- * `waving` and `pointing`. Only the pictures a page shows are loaded.
+ * `waving` and `pointing` (264 px, 32 frames kept where it moves most, about
+ * 220 kB each; #900). Only the pictures a page shows are loaded; with data
+ * saver on, or on a slow connection, a loop is not loaded at all and the still
+ * picture stays (#900).
  *
  * `animated` plays the pose's loop where it has one and is 40px or more;
  * otherwise a quiet idle loop in CSS (murmi.css): breathing, a blink, and a
@@ -30,7 +33,7 @@
  * the figure carries `aria-hidden` and a reader who never sees it misses
  * nothing.
  */
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 import { useMediaQuery } from '@/hooks/layout/useMediaQuery'
 import { cn } from '@/lib/utils'
 import '@/components/brand/murmi.css'
@@ -125,6 +128,22 @@ function pictureFor(size: number | string): 'bust' | 'full' | 'large' {
   return size.includes('--murmi-state') ? 'full' : 'large'
 }
 
+type Connection = EventTarget & { saveData?: boolean; effectiveType?: string }
+
+const connection = () => (typeof navigator === 'undefined' ? undefined : (navigator as Navigator & { connection?: Connection }).connection)
+
+/** Data saver on, or a connection at 3G or slower (the Network Information API; where there is none, it is fast). */
+function lightOnData(): boolean {
+  const now = connection()
+  return now?.saveData === true || ['slow-2g', '2g', '3g'].includes(now?.effectiveType ?? '')
+}
+
+function onConnectionChange(changed: () => void) {
+  const now = connection()
+  now?.addEventListener('change', changed)
+  return () => now?.removeEventListener('change', changed)
+}
+
 /**
  * Whether a performance has been downloaded. It is the heaviest picture, so the
  * still pose stands in until then, and stays if it never comes. Fetched off the
@@ -176,9 +195,11 @@ export function Murmi({
   // The close-up is too small for a blink to be seen.
   const moves = animated && kind !== 'bust'
   // The pose's own performance, rendered from the rig; it carries its own breath and blink.
-  const loop = moves && !still ? picture(mood, 'loop') : undefined
+  // With data saver on or a slow connection, the still picture only: no loop, no blink to download.
+  const light = useSyncExternalStore(onConnectionChange, lightOnData, () => false)
+  const loop = moves && !still && !light ? picture(mood, 'loop') : undefined
   const performing = useArrived(loop)
-  const blink = moves && !loop ? picture(mood, 'blink') : undefined
+  const blink = moves && !light && !loop ? picture(mood, 'blink') : undefined
 
   const figure = (
     <g className={loop ? undefined : 'murmi-part murmi-figure'}>
