@@ -31,7 +31,7 @@ function renderComposer(variant: ComposerVariant, disabled: boolean) {
       onAttach={vi.fn()}
       dictation
       label="Ask"
-      placeholder="Ask about anything on the planet…"
+      placeholder="Ask about anything on the star map…"
       disabled={disabled}
       disabledPlaceholder="Asking is paused"
     />,
@@ -69,7 +69,7 @@ describe.each<ComposerVariant>(['docked', 'full'])('the %s composer', (variant) 
 
     const field = screen.getByRole('textbox', { name: 'Ask' })
     expect(field).toBeEnabled()
-    expect(field).toHaveAttribute('placeholder', 'Ask about anything on the planet…')
+    expect(field).toHaveAttribute('placeholder', 'Ask about anything on the star map…')
     expect(container.querySelector('[data-composer-add]')).toBeEnabled()
     expect(container.querySelector('[data-composer-mic]')).toBeEnabled()
   })

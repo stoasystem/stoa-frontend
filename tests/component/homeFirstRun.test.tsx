@@ -242,7 +242,7 @@ describe('step 3: the galaxy shown', () => {
     const bubble = screen.getByRole('complementary', { name: en.solarSystem.reveal.title })
     expect(bubble).toHaveTextContent(en.solarSystem.reveal.body)
     expect(`${en.solarSystem.reveal.title} ${en.solarSystem.reveal.body}`).toBe(
-      'This is your galaxy. Each planet is a subject; the sun shows how many stars you’ve lit in total.',
+      'This is your galaxy. Your subjects circle the sun. It shows how many stars you’ve lit in total.',
     )
     const start = document.querySelector('[data-solar-recommended]')!
     expect(start).toHaveAttribute('data-solar-planet', 'physics')

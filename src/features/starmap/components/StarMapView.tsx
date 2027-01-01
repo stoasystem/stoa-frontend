@@ -383,34 +383,32 @@ export const CORNER_STACK_GAP = 10
 /**
  * 卡 140：星座树的「一次看一座」按钮叠在缩放这一对正上方，同一条竖道，隔 `CORNER_STACK_GAP`。
  * 缩放那一对先由 `placeCornerControl` 摆好（地平线、底部的卡与面板），这里跟着它走；它让开时这个也让开。
- * 正上方会盖住 `avoid` 里的东西（窄手机上树最右下的那一座）时，改放在那一对左边、与它顶边对齐；
+ * 正上方到了顶栏底下、放不下时（矮手机，或灯塔抽屉把那一对顶得很高），改放在那一对左边、与它顶边对齐；
  * 比那一对高时改为底边对齐：那一对底下的面板，它也不伸进去。
+ *
+ * 回答它在左边时多占了树右侧多宽（在正上方是 0），树的轨道让出这一条（`ConstellationTree` 的 `aside`）：
+ * 树会滚动，哪一座都可能滚到按钮底下，不能只看此刻压没压到。看不出来时（没摆、都让开了）是 null。
  */
-export function stackOverCorner(stage: HTMLElement, control: HTMLElement | null, under: HTMLElement | null, avoid = '[data-tree-node]') {
-  if (!control) return
+export function stackOverCorner(stage: HTMLElement, control: HTMLElement | null, under: HTMLElement | null): number | null {
+  if (!control) return null
   control.style.bottom = ''
   control.style.right = ''
   control.style.visibility = ''
-  if (!under) return
+  if (!under) return null
   if (under.style.visibility === 'hidden') {
     control.style.visibility = 'hidden'
-    return
+    return null
   }
   const below = under.getBoundingClientRect()
-  if (!(below.height > 0)) return
+  if (!(below.height > 0)) return null
   const origin = stage.getBoundingClientRect()
   control.style.bottom = `${Math.ceil(origin.bottom - below.top + CORNER_STACK_GAP)}px`
   const box = control.getBoundingClientRect()
-  const covers = [...stage.querySelectorAll<HTMLElement>(avoid)].some((element) => {
-    // Where it belongs: on its way in from another subject it only passes, and what leaves covers nothing.
-    const other = settledBox(element)
-    return other !== null && other.width > 0 && other.left < box.right && other.right > box.left && other.top < box.bottom && other.bottom > box.top
-  })
   const topLine = parseFloat(getComputedStyle(stage).getPropertyValue('--starmap-top-line')) || 0
-  if (covers || box.top - origin.top < topLine) {
-    control.style.bottom = `${Math.ceil(origin.bottom - Math.min(below.top + box.height, below.bottom))}px`
-    control.style.right = `${Math.ceil(origin.right - below.left + CORNER_STACK_GAP)}px`
-  }
+  if (box.top - origin.top >= topLine) return 0
+  control.style.bottom = `${Math.ceil(origin.bottom - Math.min(below.top + box.height, below.bottom))}px`
+  control.style.right = `${Math.ceil(origin.right - below.left + CORNER_STACK_GAP)}px`
+  return Math.ceil(box.width + CORNER_STACK_GAP)
 }
 
 /** 卡 140 原型：星座树在控件带之内再让出标题与工具栏，CSS px。 */
@@ -560,6 +558,8 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
   const zoomPairRef = useRef<HTMLDivElement>(null)
   const helpCornerRef = useRef<HTMLDivElement>(null)
   const viewToggleRef = useRef<HTMLDivElement>(null)
+  /** How much more of the tree's right the view toggle takes, beside the zoom pair (`stackOverCorner`). */
+  const [toggleAside, setToggleAside] = useState(0)
   // Murmi's lighthouse button joins this corner column (the tree portals it in here).
   const [cornerSlot, setCornerSlot] = useState<HTMLDivElement | null>(null)
   // 卡 138 D 补：应用顶部导航那一行留给星图的位置（铃铛左边），搜索放那里。
@@ -693,6 +693,10 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
     levelShown.current = canvasLevel ?? 1
   })
 
+  // Under the constellation tree or a constellation's ground (#983): set below, once it is known.
+  const covered = useRef(false)
+  const syncPausedRef = useRef<(() => void) | null>(null)
+
   // The engine lives as long as the canvas.
   useEffect(() => {
     const canvas = canvasRef.current
@@ -790,11 +794,15 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
     stage.addEventListener('wheel', onWheel, { passive: false })
 
     // Nothing moves by itself while the map cannot be used: an ancestor is
-    // `inert` (the phone's Ask sheet is open, #49), or the tab is hidden.
+    // `inert` (the phone's Ask sheet is open, #49), the tab is hidden, or the
+    // constellation tree or a constellation's ground covers the canvas (#983).
+    // Paused, a flight, a zoom and a lighting still play out; what loops
+    // (the breath, the flowing lines, the light along a route) waits.
     const syncPaused = () => {
-      engine.setPaused(Boolean(stage.closest('[inert]')) || document.hidden)
+      engine.setPaused(Boolean(stage.closest('[inert]')) || document.hidden || covered.current)
       for (const listener of [...watchers.current]) listener()
     }
+    syncPausedRef.current = syncPaused
     const inertWatch = new MutationObserver(syncPaused)
     for (let node: Element | null = stage; node; node = node.parentElement) {
       inertWatch.observe(node, { attributes: true, attributeFilter: ['inert'] })
@@ -807,6 +815,7 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
     })
 
     return () => {
+      syncPausedRef.current = null
       release()
       ratioQuery?.removeEventListener?.('change', onRatio)
       document.removeEventListener('visibilitychange', syncPaused)
@@ -831,7 +840,8 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
     const helpCorner = helpCornerRef.current
     if (helpCorner?.hasAttribute('data-help-up')) helpCorner.style.bottom = helpCorner.style.visibility = ''
     else placeCornerControl(stage, helpCornerRef.current, horizon)
-    stackOverCorner(stage, viewToggleRef.current, zoomPairRef.current)
+    const aside = stackOverCorner(stage, viewToggleRef.current, zoomPairRef.current)
+    if (aside !== null) setToggleAside(aside)
     // The help dialog opens over the star, wherever it stands (`--starmap-help-top`, its top over the stage's bottom).
     const star = helpCornerRef.current?.getBoundingClientRect()
     if (star && star.height > 0) stage.style.setProperty('--starmap-help-top', `${Math.round(stage.getBoundingClientRect().bottom - star.top)}px`)
@@ -1355,6 +1365,8 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
   const treeBehind = guided?.tree || (!treeOff && !markCluster && !treeAside)
   const treeDue = overview && treeBehind
   const treeUp = treeDue && stars.length > 0
+  // The tree has a planet to Tab to: then the sky's own links under it go (#976). A sky with none of the table's constellations keeps them.
+  const treeHasPlanets = useMemo(() => progressInOrder(map, map.subject.subjectId).length > 0, [map])
   // The subjects stand side by side, in the order the switcher has them: the tree, the heading and the phone's switch all go
   // that way together, whichever way the student came (`subjectOrder`, for the motion's `order`). But where the carousel has
   // turned over into the other subject by itself (the arrow keys, a swipe), and wherever it is to be seen, they go its way.
@@ -1365,6 +1377,12 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
     setTurned({ to: subjectId, order: way === null ? map.subjects.map((s) => s.subjectId) : orderOf(turned.to, subjectId, way) })
   }
   const subjectOrder = turned.order
+  // The tree and a constellation's ground are opaque over the canvas: what loops on it is not seen, so it is not drawn (#983).
+  const canvasCovered = treeUp || surfaceUp
+  useEffect(() => {
+    covered.current = canvasCovered
+    syncPausedRef.current?.()
+  }, [canvasCovered])
   // The whole map's own layers, once it is known which are up: those there from the first have no entrance, later they come and go.
   const [layersKnown, setLayersKnown] = useState(false)
   if (!layersKnown && (!overview || carousel !== null || treeUp)) setLayersKnown(true)
@@ -1612,7 +1630,7 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
       <MotionSwap id={headed?.topicId ?? (wide ? wholeOf(subjectId) : '')} role="heading" order={headed ? regionOrder : subjectOrder.map(wholeOf)}>
         {headed ? (
           <div className="pt-1">
-            <RegionHeading map={map} nebulaId={headed.topicId} name={shortNameOf(headed)} fullName={headed.name} wide={wide} onGo={goRegion} titleSlot={regionTitle} planet={groundId !== null} />
+            <RegionHeading map={map} nebulaId={headed.topicId} name={shortNameOf(headed)} fullName={headed.name} wide={wide} onGo={goRegion} titleSlot={regionTitle} />
           </div>
         ) : wide ? (
           <div data-subject-heading={subjectId} className="flex min-w-0 items-center gap-3.5">
@@ -2041,8 +2059,11 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
           )}
         </Dialog.Root>
 
-        {/* The parallel DOM: one link per star on screen, blurred or not. */}
-        {!parallelDomGone && !surfaceUp && (
+        {/*
+          The parallel DOM: one link per star on screen, blurred or not. Not under the constellation
+          tree (#976): it covers the sky, and every Tab stop and every constellation is the tree's then.
+        */}
+        {!parallelDomGone && !surfaceUp && !(treeUp && treeHasPlanets) && (
           <nav aria-label={t('stage.label', { subject: map.subject.name })} className="pointer-events-none absolute inset-0">
             <h2 className="sr-only">{t('stage.nebulae')}</h2>
             <ul className="m-0 list-none p-0">
@@ -2177,6 +2198,7 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
                 width={stageSize.width}
                 top={treeBand.top}
                 bottom={treeBand.bottom}
+                aside={toggleAside}
                 reducedMotion={reducedMotion}
                 onOpen={(id) => {
                   if (!openCluster(id)) engineRef.current?.focusRegion(id)

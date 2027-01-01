@@ -54,6 +54,8 @@ export class StudentWorld {
   otherSubjects = false
   /** More constellations of mathematics are on the map: enough of them for the carousel to have some far off. */
   farOnes = false
+  /** Every constellation of mathematics the app's table has is on the map, a star in each. */
+  wholeSubject = false
   /** One of the stars of `neighbours` is lit, by its unit id, and has not lit up on the map yet. */
   neighbourLit = ''
   readonly conversations = new Map<string, Conversation>()
@@ -352,7 +354,12 @@ export class StudentWorld {
       ['math-statistics', 'Mean', 'Median'],
       ['math-probability', 'Dice', 'Trees'],
     ].map(([topicId, ...stars]) => ({ subjectId: 'math', topicId, name: topicId, stars }))
-    const beside = () => [...(this.farOnes ? far : []), ...(this.neighbours ? neighbours.map((one) => ({ subjectId: this.subject, ...one })) : []), ...(this.otherSubjects ? others : [])]
+    const whole = [
+      'counting-to-1000', 'times-divide', 'quantities', 'plane-shapes', 'patterns-logic', 'fractions-decimals', 'angles-area', 'data-chance', 'rational-powers', 'symmetry',
+      'solids', 'probability', 'linear-equations', 'sets-complex', 'ratio-percent', 'quadratics', 'functions-basics', 'triangles-proof', 'exponentials', 'circles-similarity-trig',
+      'vectors', 'statistics', 'trig-functions', 'sequences', 'analytic-geometry', 'dot-product', 'distributions', 'calculus', 'conics', 'integral',
+    ].map((id) => ({ subjectId: 'math', topicId: `math-${id}`, name: id, stars: [id] }))
+    const beside = () => [...(this.wholeSubject ? whole : []), ...(this.farOnes ? far : []), ...(this.neighbours ? neighbours.map((one) => ({ subjectId: this.subject, ...one })) : []), ...(this.otherSubjects ? others : [])]
     const galaxies = () => ['physics', 'english'].filter(() => this.otherSubjects).map((subjectId) => ({ subjectId, name: subjectId === 'physics' ? 'Physics' : 'English', lit: 0, total: others.filter((one) => one.subjectId === subjectId).flatMap((one) => one.stars).length, enrolled: true }))
     const neighbourStars = () => beside().flatMap(({ topicId, stars }) => stars.map((name, order) => ({ ...adding, unitId: name.toLowerCase().replace(' ', '-'), name, nebulaId: topicId, order }))).map((star) => (star.unitId === this.neighbourLit ? { ...star, state: 'lit', progress: 1, litAt: '2026-09-29T08:00:00Z', litAtSource: 'observed', unmetExercises: 0 } : star))
     this.backend.on('GET', '/practice/review/summary', ({ headers }) =>

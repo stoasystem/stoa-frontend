@@ -100,11 +100,11 @@
           },
           {
             "title": "La tua galassia",
-            "description": "La tua home è la tua galassia. Ogni pianeta è una delle tue materie: scegline uno per aprirlo."
+            "description": "La tua home è la tua galassia. Scegli una delle tue materie per aprirla."
           },
           {
-            "title": "Costellazioni e stelle",
-            "description": "Su un pianeta ogni costellazione è un capitolo e ogni stella è una cosa da imparare. Svolgi le lezioni di una stella e si accende. Accendi tutte le stelle di una costellazione per aggiungerla alla tua collezione."
+            "title": "Pianeti e stelle",
+            "description": "Ogni materia ha i suoi pianeti e ogni pianeta ha le sue isole. Svolgi le lezioni di un’isola e la sua stella si accende. Accendi tutte le stelle di un pianeta per aggiungerlo alla tua collezione."
           },
           {
             "title": "Fai le tue domande",

@@ -106,6 +106,12 @@ function isPublicAuthPath(url?: string, method?: string) {
   const verb = (method || 'get').toLowerCase()
   if (path === '/teacher-applications' && verb === 'post') return true
   if (path === '/teacher-applications/activation/claim' && verb === 'post') return true
+  // An invitation link (#791): its token is the credential. The tab it opens
+  // in may still hold an older session -- expired, or someone else's -- and
+  // that session is neither sent nor ended by claiming the invitation.
+  // Not `/teacher-applications/activation/consume`: the inventory calls it
+  // public, but it reads the signed-in teacher's verified token.
+  if (path === '/auth/invitations/claim' && verb === 'post') return true
   if (/^\/teacher-applications\/[^/]+\/status$/.test(path) && verb === 'get') return true
   // The phone's side of a photo sent by QR (#514): the code, then its upload
   // token, are the credential. A phone signed in as anyone -- a parent, say --

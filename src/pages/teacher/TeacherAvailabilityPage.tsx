@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { TeacherAvailabilityEditor } from '@/components/teacher/TeacherAvailabilityEditor'
 import { TeacherDispatchStatusCard } from '@/components/teacher/TeacherDispatchStatusCard'
-import { TeacherLoadError } from '@/components/teacher/TeacherLoadError'
+import { LoadError } from '@/components/common/LoadError'
 import { TEACHER_PAGE } from '@/components/teacher/surface'
 import { PageContainer } from '@/components/common/PageContainer'
 import { PageHeader } from '@/components/common/PageHeader'
@@ -28,7 +28,7 @@ export function TeacherAvailabilityPage() {
         />
         {availabilityQuery.isLoading && <PageSkeleton rows={4} header={false} />}
         {availabilityQuery.isError && (
-          <TeacherLoadError message={t('availability.loadFailed')} query={availabilityQuery} />
+          <LoadError message={t('availability.loadFailed')} query={availabilityQuery} />
         )}
         {availabilityQuery.data && (
           <div className="space-y-6">
