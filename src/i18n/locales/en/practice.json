@@ -5,7 +5,7 @@
     "description": "The exercises picked for you, why you got them, and what to do next.",
     "loading": "Loading your assignments...",
     "failed": "Assignments failed",
-    "empty": "Nothing to practise right now.",
+    "empty": "You have no assignments right now.",
     "source": "Source",
     "target": "Target",
     "due": "Due",
@@ -30,7 +30,6 @@
     "openTopic": "Show on the star map",
     "untitled": "Assignment",
     "failedBody": "Please try again in a moment.",
-    "currentTarget": "your current learning goal",
     "status": {
       "draft": "Draft",
       "recommended": "Recommended",
@@ -42,8 +41,10 @@
       "unknown": "Status unavailable"
     },
     "automationExplanation": {
-      "teacherApproved": "Your teacher chose an exercise on {{topic}} for you, to go with what you have been learning lately.",
-      "reviewed": "An exercise on {{topic}} is ready for you, to go with what you have been learning lately."
+      "teacherApproved": "STOA suggested this exercise on {{topic}}, and your teacher said yes.",
+      "reviewed": "An exercise on {{topic}} is ready for you, to go with what you have been learning lately.",
+      "teacherApprovedNoTopic": "STOA suggested this exercise, and your teacher said yes.",
+      "reviewedNoTopic": "An exercise is ready for you, to go with what you have been learning lately."
     },
     "linkLoading": "Finding where this is…",
     "linkFailed": "The way to this practice could not be loaded.",

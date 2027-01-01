@@ -5,7 +5,7 @@
     "description": "Les exercices choisis pour toi : pourquoi tu les as, et quoi faire ensuite.",
     "loading": "Chargement de tes devoirs...",
     "failed": "Échec du chargement des devoirs",
-    "empty": "Rien à faire pour le moment.",
+    "empty": "Tu n’as pas de devoirs pour le moment.",
     "source": "Source",
     "target": "Objectif",
     "due": "Échéance",
@@ -30,7 +30,6 @@
     "openTopic": "Voir sur la carte du ciel",
     "untitled": "Devoir",
     "failedBody": "Réessaie dans un instant.",
-    "currentTarget": "ton objectif d’apprentissage actuel",
     "status": {
       "draft": "Brouillon",
       "recommended": "Recommandé",
@@ -42,8 +41,10 @@
       "unknown": "Statut indisponible"
     },
     "automationExplanation": {
-      "teacherApproved": "Ton enseignant a choisi pour toi un exercice sur {{topic}}, d’après ce que tu as appris ces derniers temps.",
-      "reviewed": "Un exercice sur {{topic}} t’attend, d’après ce que tu as appris ces derniers temps."
+      "teacherApproved": "STOA a proposé cet exercice sur {{topic}}, et ton enseignant a dit oui.",
+      "reviewed": "Un exercice sur {{topic}} t’attend, d’après ce que tu as appris ces derniers temps.",
+      "teacherApprovedNoTopic": "STOA a proposé cet exercice, et ton enseignant a dit oui.",
+      "reviewedNoTopic": "Un exercice t’attend, d’après ce que tu as appris ces derniers temps."
     },
     "linkLoading": "Recherche en cours…",
     "linkFailed": "Le chemin vers cet exercice n’a pas pu être chargé.",

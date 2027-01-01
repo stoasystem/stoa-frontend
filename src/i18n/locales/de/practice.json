@@ -5,7 +5,7 @@
     "description": "Die Übungen, die für dich ausgesucht wurden: warum du sie bekommst und was du als Nächstes machst.",
     "loading": "Deine Aufgaben werden geladen ...",
     "failed": "Aufgaben konnten nicht geladen werden",
-    "empty": "Gerade gibt es nichts zu üben.",
+    "empty": "Gerade hast du keine Aufgaben.",
     "source": "Quelle",
     "target": "Ziel",
     "due": "Fällig",
@@ -30,7 +30,6 @@
     "openTopic": "Auf der Sternkarte zeigen",
     "untitled": "Aufgabe",
     "failedBody": "Versuch es gleich noch einmal.",
-    "currentTarget": "dein aktuelles Lernziel",
     "status": {
       "draft": "Entwurf",
       "recommended": "Empfohlen",
@@ -42,8 +41,10 @@
       "unknown": "Status nicht verfügbar"
     },
     "automationExplanation": {
-      "teacherApproved": "Deine Lehrperson hat eine Übung zu {{topic}} für dich ausgesucht, passend zu dem, was du zuletzt gelernt hast.",
-      "reviewed": "Eine Übung zu {{topic}} liegt für dich bereit, passend zu dem, was du zuletzt gelernt hast."
+      "teacherApproved": "STOA hat diese Übung zu {{topic}} vorgeschlagen, und deine Lehrperson war einverstanden.",
+      "reviewed": "Eine Übung zu {{topic}} liegt für dich bereit, passend zu dem, was du zuletzt gelernt hast.",
+      "teacherApprovedNoTopic": "STOA hat diese Übung vorgeschlagen, und deine Lehrperson war einverstanden.",
+      "reviewedNoTopic": "Eine Übung liegt für dich bereit, passend zu dem, was du zuletzt gelernt hast."
     },
     "linkLoading": "Wird gesucht…",
     "linkFailed": "Der Weg zu dieser Übung konnte nicht geladen werden.",

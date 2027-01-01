@@ -233,10 +233,10 @@ export function getRecommendationRationale(rationale: string, t: TFunction, fall
   for (const [pattern, explanationKey] of automationExplanations) {
     const match = pattern.exec(sentence)
     if (!match) continue
-    const topic = match[1] === unnamedAutomationTopic
-      ? t('practice:assignments.currentTarget')
-      : getTopicLabel(match[1], t)
-    return t(explanationKey, { topic, defaultValue: rationale })
+    // No topic named: its own sentence, since "zu {{topic}}" / "su {{topic}}" cannot take
+    // "your current goal" in German or Italian (#993).
+    if (match[1] === unnamedAutomationTopic) return t(`${explanationKey}NoTopic`, { defaultValue: rationale })
+    return t(explanationKey, { topic: getTopicLabel(match[1], t), defaultValue: rationale })
   }
   if (fallback !== undefined && !readsEnglish()) return fallback
   return rationale

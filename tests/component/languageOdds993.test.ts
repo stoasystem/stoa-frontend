@@ -13,7 +13,10 @@
  */
 import { readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
+import type { TFunction } from 'i18next'
 import { describe, expect, it } from 'vitest'
+import i18n from '@/i18n'
+import { getRecommendationRationale } from '@/lib/displayLabels'
 
 const LOCALES_DIR = path.resolve(__dirname, '../../src/i18n/locales')
 const NAMESPACES = readdirSync(path.join(LOCALES_DIR, 'en'))
@@ -52,4 +55,49 @@ describe('#993 the small marks', () => {
       expect(lines(lang, ns).filter((line) => /\p{L}'\p{L}/u.test(line))).toEqual([])
     })
   }
+})
+
+/*
+ * #993 review: the assignments page's own sentences.
+ * - Empty is "no assignments", not "nothing to practise": lessons and reviews are always there.
+ * - A teacher-approved card also says "Suggested by STOA", so its reason says both.
+ * - With no topic named, German "zu {{topic}}" and Italian "su {{topic}}" cannot take
+ *   "your current goal": it has a sentence of its own.
+ */
+describe('#993 what the assignments page says', () => {
+  const APPROVED = 'Teacher-approved practice was assigned for {topic} based on recent learning signals.'
+  const REVIEWED = 'Reviewed practice was prepared for {topic} based on recent learning signals.'
+  const UNNAMED = 'the current learning target'
+
+  it.each([
+    ['en', 'You have no assignments right now.'],
+    ['de', 'Gerade hast du keine Aufgaben.'],
+    ['fr', 'Tu n’as pas de devoirs pour le moment.'],
+    ['it', 'Per ora non hai compiti.'],
+  ])('%s says there are no assignments, not that there is nothing to do', async (lang, empty) => {
+    await i18n.loadLanguages(lang)
+    expect(i18n.getFixedT(lang)('practice:assignments.empty')).toBe(empty)
+  })
+
+  it.each([
+    ['en', /STOA suggested .* your teacher said yes/],
+    ['de', /STOA hat .* vorgeschlagen, und deine Lehrperson war einverstanden/],
+    ['fr', /STOA a proposé .* ton enseignant a dit oui/],
+    ['it', /STOA ha proposto .* il tuo insegnante ha detto sì/],
+  ])('%s says STOA suggested it and the teacher said yes', async (lang, said) => {
+    await i18n.loadLanguages(lang)
+    const t = i18n.getFixedT(lang) as TFunction
+    expect(getRecommendationRationale(APPROVED.replace('{topic}', 'fractions'), t)).toMatch(said)
+  })
+
+  it.each(['en', 'de', 'fr', 'it'])('%s has a whole sentence when no topic is named', async (lang) => {
+    await i18n.loadLanguages(lang)
+    const t = i18n.getFixedT(lang) as TFunction
+    for (const sentence of [APPROVED, REVIEWED]) {
+      const said = getRecommendationRationale(sentence.replace('{topic}', UNNAMED), t)
+      expect(said).not.toMatch(/\{\{|learning target|Lernziel|obiettivo|objectif|goal/)
+      expect(said).not.toMatch(/\b(zu|su|sur|on) (dein|il tuo|ton|your)\b/)
+      expect(said.trim().length).toBeGreaterThan(20)
+    }
+  })
 })
