@@ -108,10 +108,14 @@ describe('a review read again in the background (#457)', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent(enPractice.review.refreshFailed)
     expect(screen.queryByText(enPractice.review.loadFailed)).toBeNull()
-    expect(document.querySelectorAll('[data-review-card]')).toHaveLength(2)
-    expect(within(choice).getByText('Richtig! Gut gemacht.')).toBeInTheDocument()
+    const queue = within(screen.getByRole('navigation')).getAllByRole('button')
+    expect(queue).toHaveLength(2)
     expect(within(typed).getByRole('textbox')).toHaveValue('7')
     expect(within(typed).getByRole('button', { name: enChapter.stage.check })).toBeEnabled()
+    // Only the card shown and the next are built (#969): back on the first, its verdict is restored.
+    await user.click(queue[0])
+    const shown = [...document.querySelectorAll<HTMLElement>('[data-review-card]')].find((node) => !node.hidden)!
+    expect(within(shown).getByText('Richtig! Gut gemacht.')).toBeInTheDocument()
   })
 
   it('offers no Try again beside the cards: a list read again would drop the ones answered', async () => {

@@ -127,17 +127,18 @@ export function AdminBillingCheckoutPage() {
                 disabled={recheck.isPending || isLoading}
               >
                 {recheck.isPending ? (
-                  <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                  <Loader2 className="h-4 w-4 motion-safe:animate-spin mr-2" />
                 ) : (
                   <RefreshCw className="h-4 w-4 mr-2" />
                 )}
-                Recheck
+                {/* In words too: with reduced motion the spinner stands still. */}
+                {recheck.isPending ? 'Rechecking…' : 'Recheck'}
               </Button>
             </CardHeader>
             <CardContent className="space-y-3">
               {isLoading && (
                 <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <Loader2 className="h-4 w-4 motion-safe:animate-spin" />
                   Loading…
                 </div>
               )}

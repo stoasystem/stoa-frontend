@@ -95,7 +95,16 @@ const signTokenPart =
  * call again with the same redemption and file after a part or the completion
  * failed: the parts are signed and sent again, and nothing is redeemed twice.
  */
-export async function sendWithUploadToken(redemption: UploadCodeRedemption, file: File, signal?: AbortSignal) {
+/**
+ * `onFinishing` is called once every part is up, as `complete` is asked for:
+ * from then on the photo arrives whatever the phone does.
+ */
+export async function sendWithUploadToken(
+  redemption: UploadCodeRedemption,
+  file: File,
+  signal?: AbortSignal,
+  onFinishing?: () => void,
+) {
   if (file.size > redemption.maxBytes) {
     throw new UploadRejectedError('too_large', `File exceeds ${redemption.maxBytes} bytes.`)
   }
@@ -103,6 +112,8 @@ export async function sendWithUploadToken(redemption: UploadCodeRedemption, file
     throw new UploadRejectedError('unsupported_type', `${file.type || 'unknown'} is not accepted.`)
   }
   const partCount = await putParts(file, redemption.chunkBytes, signTokenPart(redemption.uploadToken), signal)
+  signal?.throwIfAborted()
+  onFinishing?.()
   const response = await httpClient.post<{ status: string }>(
     '/upload-codes/complete',
     { uploadToken: redemption.uploadToken, partCount },

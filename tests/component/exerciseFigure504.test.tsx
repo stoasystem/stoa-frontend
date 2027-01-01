@@ -163,7 +163,7 @@ describe('cleanFigure', () => {
 
   it('is never taller than most of the screen, whatever its viewBox, and keeps its shape', () => {
     const { svg } = cleanFigure(`<svg xmlns="${SVG}" viewBox="0 0 400 4000000" preserveAspectRatio="none"><rect width="5" height="5"/></svg>`, 'p-')!
-    expect(svg.style.maxHeight).toBe('70vh')
+    expect(svg.style.maxHeight).toBe('var(--figure-max-height, 70vh)')
     expect(svg).toHaveAttribute('preserveAspectRatio', 'xMidYMid meet')
     // Its own alignment, short of stretching, is its own.
     const aligned = cleanFigure(`<svg xmlns="${SVG}" viewBox="0 0 10 10" preserveAspectRatio="xMinYMin meet"><rect width="5" height="5"/></svg>`, 'p-')!

@@ -8,6 +8,7 @@
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { openOnTree } from './openOnTree'
 import userEvent from '@testing-library/user-event'
 import { I18nextProvider } from 'react-i18next'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
@@ -220,10 +221,12 @@ describe('a region on the map route (card 137: no route scene, the same map flow
   it('names every cluster on the whole view; a cluster chosen there is the same map flown to it, with its heading', async () => {
     const { container } = await openAt('/map/math')
     expect(container.querySelector('[data-starmap-stage]')).toHaveAttribute('data-whole-view', 'true')
-    const links = [...container.querySelectorAll<HTMLAnchorElement>('[data-nebula-link]')].map((link) => link.dataset.nebulaLink)
-    expect(links).toEqual(CLUSTERS)
+    // The tree names them (#976): no second set of links under it.
+    expect(container.querySelector('[data-nebula-link]')).toBeNull()
+    const nodes = [...container.querySelectorAll<HTMLElement>('[data-tree-node]:not([data-motion-copy] *)')].map((node) => node.dataset.treeNode)
+    expect([...nodes].sort()).toEqual([...CLUSTERS].sort())
 
-    fireEvent.click(container.querySelector('[data-nebula-link="math-linear-equations"]')!)
+    await openOnTree(container, 'math-linear-equations')
     expect(where()).toBe('/map/math/cluster/math-linear-equations')
     // No route scene: the map itself, at the region's level, not out of reach.
     await waitFor(() => expect(container.querySelector('[data-starmap-stage]')).toHaveAttribute('data-layer', 'nebula'))
@@ -237,7 +240,7 @@ describe('a region on the map route (card 137: no route scene, the same map flow
   it('goes back to the whole view, focus on the cluster it opened', async () => {
     const user = userEvent.setup()
     const { container } = await openAt('/map/math')
-    fireEvent.click(container.querySelector('[data-nebula-link="math-statistics"]')!)
+    await openOnTree(container, 'math-statistics')
     await waitFor(() => expect(container.querySelector('[data-region-heading="math-statistics"]')).not.toBeNull())
     await user.click(container.querySelector<HTMLElement>('[data-starmap-map-link]')!)
     await waitFor(() => expect(where()).toBe('/map/math'))
@@ -505,16 +508,14 @@ describe('the shell around the map (card 137)', () => {
     const members = regionMembers(map, regionId)
     const lit = members.filter((s) => s.state === 'lit').length
 
-    // 标题块：同一座，标题一行，下面一个容器装星座名、进度格、分数。
+    // 标题块：同一座，标题一行，下面一个容器装进度格、分数（不写星座名，#871）。
     const title = container.querySelector<HTMLElement>('[data-carousel-title]')!
     expect(title.dataset.carouselRegion).toBe(regionId)
     expect(title.querySelector('h2')!.textContent).toBe(i18n.t(region.nameKey))
     const meta = title.querySelector<HTMLElement>('[data-carousel-meta]')!
     expect(meta.querySelector('[data-carousel-progress]')).not.toBeNull()
     expect(meta.querySelectorAll('[data-segment]')).toHaveLength(members.length)
-    expect(meta.firstElementChild!.textContent).toBe(i18n.t(region.constellationNameKey))
-    expect(meta.firstElementChild!.className).toContain('truncate')
-    expect(meta.textContent).toContain(i18n.t('starmap:summary.lit', { lit, total: members.length }))
+    expect(meta.firstElementChild!.textContent).toBe(i18n.t('starmap:summary.lit', { lit, total: members.length }))
 
     // 底部的卡不再重复名字与进度：只有按钮与位置圆点，名字只给读屏（卡的组名）。
     expect(card.querySelector('h2, [data-carousel-meta]')).toBeNull()

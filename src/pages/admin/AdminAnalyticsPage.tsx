@@ -7,7 +7,6 @@ import { RetentionHeatmap } from '@/components/admin/analytics/RetentionHeatmap'
 import { SignupFunnel } from '@/components/admin/analytics/SignupFunnel'
 import { SegmentedFilter } from '@/components/base'
 import { EmptyState } from '@/components/common/EmptyState'
-import { ErrorState } from '@/components/common/ErrorState'
 import { PageContainer } from '@/components/common/PageContainer'
 import { PageHeader } from '@/components/common/PageHeader'
 import { Skeleton } from '@/components/common/Skeleton'
@@ -15,6 +14,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { useAdminAnalytics } from '@/hooks/admin/useAdminAnalytics'
 import { DashboardLayout } from '@/layouts/DashboardLayout'
 import { toUserFacingError } from '@/lib/userFacingText'
+import { AdminPageError } from '@/pages/admin/AdminPageError'
 import {
   ANALYTICS_DAYS,
   ANALYTICS_ROLES,
@@ -84,7 +84,7 @@ export function AdminAnalyticsPage() {
       </div>
     )
   } else if (query.isError && !data) {
-    body = <ErrorState message={toUserFacingError(query.error, t('usageAnalytics.loadFailed'))} />
+    body = <AdminPageError message={toUserFacingError(query.error, t('usageAnalytics.loadFailed'))} query={query} />
   } else if (data) {
     body = (
       <div className="flex flex-col gap-4" aria-busy={query.isFetching}>
@@ -95,6 +95,7 @@ export function AdminAnalyticsPage() {
         ) : null}
         {isEmpty(data) ? (
           <EmptyState
+            murmi={false}
             title={t('usageAnalytics.empty.title')}
             description={t('usageAnalytics.empty.description')}
           />

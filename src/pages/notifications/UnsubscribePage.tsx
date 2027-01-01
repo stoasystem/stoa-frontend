@@ -1,12 +1,16 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useSearchParams } from 'react-router-dom'
+import { Loader2 } from 'lucide-react'
+import { Link, useSearchParams } from 'react-router-dom'
 import { Button } from '@/components/base'
+import { ICON } from '@/components/base/sizes'
 import { AuthLayout } from '@/layouts/AuthLayout'
+import { getPostLoginPath } from '@/lib/authRoutes'
 import { ApiError } from '@/services/api/httpClient'
 import { resubscribeToEmail, unsubscribeFromEmail } from '@/services/notifications/notificationApi'
 import { notificationQueryKeys } from '@/services/notifications/notificationQueryKeys'
+import { useAuthStore } from '@/store/authStore'
 import type { EmailSubscription, EmailSubscriptionKind } from '@/types/notification'
 
 const KNOWN_KINDS: ReadonlySet<string> = new Set<EmailSubscriptionKind>([
@@ -49,6 +53,7 @@ export function UnsubscribePage() {
   const token = params.get('token')?.trim() ?? ''
 
   const queryClient = useQueryClient()
+  const user = useAuthStore((state) => (state.isAuthenticated ? state.user : null))
   const [result, setResult] = useState<EmailSubscription | null>(null)
   const [pending, setPending] = useState<Action | null>(null)
   const [problem, setProblem] = useState<Problem | null>(token ? null : 'invalid')
@@ -83,6 +88,9 @@ export function UnsubscribePage() {
   // What the button does next: undo the state the page shows, or, before any
   // answer, the unsubscribe that failed.
   const next: Action = result && !result.subscribed ? 'resubscribe' : 'unsubscribe'
+  const label = !result ? t('emailUnsubscribe.retry') : next === 'resubscribe' ? t('emailUnsubscribe.undo') : t('emailUnsubscribe.again')
+  // While a press is out, the button says what is happening (#791).
+  const pendingLabel = pending === 'resubscribe' ? t('emailUnsubscribe.undoing') : t('emailUnsubscribe.working')
 
   return (
     <AuthLayout>
@@ -125,11 +133,27 @@ export function UnsubscribePage() {
             fullWidth
             variant={result ? 'tinted' : undefined}
             disabled={pending !== null}
+            aria-busy={pending !== null || undefined}
             onClick={() => void run(next)}
           >
-            {!result ? t('emailUnsubscribe.retry') : next === 'resubscribe' ? t('emailUnsubscribe.undo') : t('emailUnsubscribe.again')}
+            {pending && (
+              <Loader2 aria-hidden="true" size={ICON.rowLeading} strokeWidth={ICON.stroke} className="animate-spin motion-reduce:animate-none" />
+            )}
+            {pending ? pendingLabel : label}
           </Button>
         )}
+
+        {/* The other email settings are in the app: a way there, signed in or
+          * not (#791). */}
+        <p className="m-0 text-[15px]">
+          <Link
+            to={user ? getPostLoginPath(user, { search: '' }) : '/login'}
+            data-unsubscribe-app-link
+            className="font-semibold text-accent underline decoration-1 underline-offset-4"
+          >
+            {user ? t('emailUnsubscribe.openApp') : t('emailUnsubscribe.signIn')}
+          </Link>
+        </p>
       </section>
     </AuthLayout>
   )

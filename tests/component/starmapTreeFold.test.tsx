@@ -99,7 +99,7 @@ const drawn = (band: string) => [...document.querySelectorAll(`li[data-tree-band
 describe('the folded constellation tree', () => {
   it('folds the constellations below a year-9 student into Foundations, and opens them back on tap', async () => {
     draw({ year: 9, extras: { lighthouses: ['math-vectors'] } })
-    const foundations = screen.getByRole('button', { name: /Show the foundations: \d+ constellations below your school year/ })
+    const foundations = screen.getByRole('button', { name: /Show the foundations: \d+ planets below your school year/ })
     const count = Number(foundations.getAttribute('data-tree-foundations'))
     expect(count).toBeGreaterThan(0)
     expect(drawn('folded')).toEqual([])
@@ -214,7 +214,7 @@ describe('lighthouses on the tree', () => {
     expect(document.querySelectorAll('[data-lighthouse-step]').length).toBeGreaterThan(0)
     // The horizon chapter is drawn past the tree, in the fog band.
     expect(bandOf('horizon-math-linear-algebra')).toBe('horizon')
-    expect(screen.getByRole('button', { name: /^Horizon chapter: Linear algebra/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /^Faraway planet: Linear algebra/ })).toBeInTheDocument()
   })
 
   it('Murmi opens by itself for a student with no lighthouse; a suggestion set becomes a lighthouse on the tree', async () => {
@@ -479,6 +479,16 @@ describe('the next one on a phone', () => {
     const next = document.querySelector('[aria-current="step"]')!
     expect(next.getAttribute('data-tree-node')).toBe(recommended.nebulaId)
     expect(next.closest('li')).toHaveAttribute('data-tree-band', 'view')
+  })
+
+  it('says the suggested star on its own button: the sky\'s links under the tree are gone (#976)', () => {
+    const map = mapFor(9)
+    const recommended = map.stars.find((star) => star.recommendation && star.state !== 'lit')!
+    draw({ ...phone, map })
+    const next = document.querySelector('[aria-current="step"]')!
+    expect(next).toHaveAccessibleName(new RegExp(`, Suggested next: ${recommended.name}$`))
+    // Said once: the others do not say it.
+    expect([...document.querySelectorAll('[data-tree-node]')].filter((node) => node.getAttribute('aria-label')?.includes('Suggested next'))).toHaveLength(1)
   })
 
   it('without a recommendation is the first unfinished one: no ship while it is folded away, there once Foundations is opened', async () => {

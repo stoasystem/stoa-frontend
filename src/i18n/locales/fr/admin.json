@@ -208,7 +208,7 @@
     "submit": "Activer le compte",
     "success": "Votre compte est actif. Connectez-vous pour commencer.",
     "signIn": "Se connecter",
-    "missingToken": "Ce lien d'invitation ne contient pas de jeton. Ouvrez le lien depuis votre e-mail.",
+    "missingToken": "Ce lien d'invitation est incomplet. Ouvrez à nouveau le lien directement depuis votre e-mail.",
     "passwordMismatch": "Les deux mots de passe ne correspondent pas.",
     "dateOfBirthIncomplete": "Cette date de naissance est incomplète. Indiquez le jour, le mois et l'année, ou videz le champ.",
     "failed": "Nous n'avons pas pu activer cette invitation. Veuillez réessayer.",
