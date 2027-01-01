@@ -563,9 +563,9 @@ function StarCardBody({ map, demo, star, reducedMotion }: Pick<StarCardProps, 'm
           </div>
           <div className="flex min-w-0 flex-col gap-1">
             <StarCardEyebrow map={map} star={star} />
-            <h1 id={STAR_TITLE_ID} className="m-0 t-title-1 t-name">
+            <h2 id={STAR_TITLE_ID} className="m-0 t-title-1 t-name">
               {star.name}
-            </h1>
+            </h2>
           </div>
         </div>
 

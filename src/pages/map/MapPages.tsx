@@ -8,7 +8,9 @@ import { JuniorNoSky } from '@/features/solarSystem/JuniorHome'
 import { SolarHomeLoading } from '@/features/solarSystem/SolarHomeLoading'
 import { SolarSystemHome } from '@/features/solarSystem/SolarSystemHome'
 import { useSolarHome } from '@/features/solarSystem/useSolarHome'
+import { KnowledgePointName } from '@/pages/map/knowledgePointName'
 import { PlanetScreen } from '@/pages/map/PlanetScreen'
+import { useParams } from 'react-router-dom'
 
 function MapScreen() {
   return <PlanetScreen />
@@ -49,5 +51,12 @@ export function MapHomePage() {
  * a page per route made React swap the whole map on every choice.
  */
 export function MapPage() {
-  return <MapScreen />
+  const { unitId } = useParams()
+  return (
+    <>
+      {/* A star's page is named by the star (#994); the route names the other two. */}
+      {unitId !== undefined && <KnowledgePointName />}
+      <MapScreen />
+    </>
+  )
 }

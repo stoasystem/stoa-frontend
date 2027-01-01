@@ -177,7 +177,7 @@ describe('the wide card', () => {
     const same = card()
     show(two)
     expect(card()).toBe(same)
-    expect(getByRole('heading', { level: 1 })).toHaveTextContent(two.name)
+    expect(getByRole('heading', { level: 2, name: two.name })).toHaveTextContent(two.name)
     expect(getByRole('article', { name: two.name })).toBe(same)
     expect(same.querySelectorAll('[data-motion-swap="out"][inert]')).toHaveLength(1)
     await act(() => vi.advanceTimersByTimeAsync(700))

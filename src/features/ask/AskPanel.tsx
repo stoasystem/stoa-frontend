@@ -98,6 +98,7 @@ export function AskPanel({
   column,
   place,
   pinned = false,
+  pageHeading = false,
 }: {
   controller: AskController
   layout: AskLayout
@@ -140,6 +141,8 @@ export function AskPanel({
   column?: number
   /** Which of its places Ask is laid out in: in another, the thread is read on from the same line. */
   place?: string
+  /** Ask is the page (`/ask`, #994): the map behind is inert, so its title is the page's h1. */
+  pageHeading?: boolean
   /**
    * Held to the one conversation it opened on: the classroom's (#696), where
    * leaving for the list would leave the classroom. No back arrow.
@@ -223,6 +226,7 @@ export function AskPanel({
   // it left (else the list, else the title) -- only when it was lost, so a
   // question sent from the list keeps the cursor in the composer.
   const heading = useRef<HTMLHeadingElement>(null)
+  const Heading = pageHeading ? 'h1' : 'h2'
   const listArea = useRef<HTMLDivElement>(null)
   const shown = useRef(conversationId)
   useEffect(() => {
@@ -450,13 +454,13 @@ export function AskPanel({
           />
         )}
         <div className="flex min-w-0 flex-1 flex-col">
-          <h2
+          <Heading
             ref={heading}
             tabIndex={-1}
             className={cn('truncate', simple ? 'text-[18px]' : 'text-[15px]', 'font-semibold leading-[1.3] text-ink outline-none', reading && 'opacity-0')}
           >
             {title}
-          </h2>
+          </Heading>
           {subtitle && <p className="truncate text-[12px] leading-[1.3] text-caption">{subtitle}</p>}
         </div>
         {!phone && availability && (

@@ -231,3 +231,19 @@ describe('the star map with a card open says each thing once (card 136 follow-up
     })
   })
 })
+
+// An open knowledge point gave the page two h1: the map's and the card's
+// (#994). The card's title is an h2 under the map's heading.
+describe('an open knowledge point’s headings', () => {
+  it.each([
+    ['a wide card', 1280, 800, '[data-star-card]'],
+    ['a phone’s sheet', 390, 844, '[data-star-sheet]'],
+  ])('%s names the star in an h2, and the page keeps one h1', (_, width, height, selector) => {
+    const map = mathSky()
+    const star = map.stars.find((s) => s.nebulaId === 'math-counting-to-1000')!
+    const { container } = show(map, { layer: 'star', nebulaId: star.nebulaId, unitId: star.unitId }, width, height)
+    const title = container.querySelector<HTMLElement>(`${selector} #starmap-star-title`)!
+    expect(title.tagName).toBe('H2')
+    expect(container.querySelectorAll('h1')).toHaveLength(1)
+  })
+})

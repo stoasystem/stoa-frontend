@@ -156,6 +156,15 @@ afterEach(() => {
 })
 
 describe('Ask from the planet', () => {
+  // Over a page that has its own h1, Ask's title stays an h2 (#994).
+  it('titles itself with an h2 when it rises over the planet', () => {
+    show({ width: 1280 })
+    act(() => useAskStore.getState().openWithDraft('u-1', 'Why?'))
+    const ask = document.querySelector<HTMLElement>('[data-ask-surface]')!
+    expect(within(ask).queryByRole('heading', { level: 1 })).toBeNull()
+    expect(within(ask).getByRole('heading', { level: 2, name: 'Ask' })).toBeInTheDocument()
+  })
+
   it('is docked below the planet until the student types', () => {
     show({ width: 1280 })
 
@@ -313,6 +322,20 @@ describe('Ask opened directly at /ask or /ask/:id', () => {
 
     expect(screen.getByRole('dialog', { name: 'Ask' })).toHaveAttribute('data-ask-surface', 'rise')
     expect(screen.queryByRole('button', { name: 'Show bigger' })).toBeNull()
+  })
+
+  // At /ask, Ask is the page: the map's heading behind it is inert, so the
+  // page had no h1 of its own (#994). Ask's title is it.
+  it.each([
+    [375, null],
+    [375, 'c1'],
+    [1280, null],
+    [1280, 'c1'],
+  ] as const)('is the page’s h1 at %i px (conversation %s)', (width, direct) => {
+    show({ width, direct })
+    const ask = document.querySelector<HTMLElement>('[data-ask-surface]')!
+    expect(within(ask).getAllByRole('heading', { level: 1 })).toHaveLength(1)
+    expect(within(ask).queryByRole('heading', { level: 2, name: 'Ask' })).toBeNull()
   })
 
   it('goes to the conversation’s own address when one is chosen, and to / when closed', async () => {
