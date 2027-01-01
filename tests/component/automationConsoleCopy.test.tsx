@@ -494,7 +494,7 @@ describe('the automation console says what is running', () => {
     vi.mocked(previewAssignmentAutomationBatch).mockReturnValue(new Promise((resolve) => { answerPreview = resolve }))
     vi.mocked(executeAssignmentAutomationBatch).mockReturnValue(new Promise(() => {}))
     renderConsole()
-    const studentLabel = { de: 'Schüler-ID', en: 'Student id', fr: "Identifiant de l'élève", it: 'ID studente' }[language]!
+    const studentLabel = { de: 'Schüler-ID', en: 'Student id', fr: 'Identifiant de l’élève', it: 'ID studente' }[language]!
     const previewLabel = { de: 'Vorschläge ansehen', en: 'Preview candidates', fr: 'Prévisualiser les propositions', it: 'Vedi le proposte' }[language]!
 
     fireEvent.change(screen.getByLabelText(studentLabel), { target: { value: 'student-123' } })
