@@ -170,9 +170,13 @@ function SpaceRoute({ d, gold, dim, far }: { d: string; gold: boolean; dim?: boo
   )
 }
 
-/** 飞往下一座的小飞船：沿航线飞过去，到了再从头来；减弱动效时停在半路。 */
-function Ship({ d, still }: { d: string; still: boolean }) {
+/**
+ * 飞往下一座的小飞船：沿航线飞过去，到了再从头来；减弱动效时、或没分到动的名额时（#982）停在半路。
+ * 名额在这里要，不在树上要：名额一变只重画飞船，不重画整棵树。
+ */
+function Ship({ d, reducedMotion }: { d: string; reducedMotion: boolean }) {
   const points = d.slice(1).split('L').map((pair) => pair.split(' ').map(Number))
+  const still = !useLiveAttention(ATTN_PRIORITY.ship, !reducedMotion && points.length >= 2)
   const i = Math.max(1, Math.floor(points.length * 0.55))
   if (points.length < 2) return null
   const [[x0, y0], [x, y]] = [points[i - 1], points[i]]
@@ -208,6 +212,18 @@ function RouteLight({ legs, owner }: { legs: readonly string[]; owner: string })
       <animateMotion dur={`${TREE.flowSeconds * legs.length}s`} repeatCount="indefinite" path={legs.join(' ')} />
     </circle>
   )
+}
+
+/** 各条路线的光一起要一个名额（#982），没分到就不画；在这里要，名额一变不重画整棵树。 */
+function RouteLights({ owners, reducedMotion }: { owners: ReadonlyMap<string, readonly string[]>; reducedMotion: boolean }) {
+  const live = useLiveAttention(ATTN_PRIORITY.flow, !reducedMotion && owners.size > 0)
+  return live ? [...owners].map(([owner, legs]) => <RouteLight key={owner} owner={owner} legs={legs} />) : null
+}
+
+/** 下一座的虚线圈：分到名额才转（#982），没分到就停在转到的地方，不回到起点。 */
+function NextRing({ reducedMotion, inset }: { reducedMotion: boolean; inset: number }) {
+  const live = useLiveAttention(ATTN_PRIORITY.turn, !reducedMotion)
+  return <span aria-hidden="true" className={cn('starmap-tree-next absolute', !reducedMotion && 'starmap-tree-next-live')} data-tree-turn-held={(!reducedMotion && !live) || undefined} style={{ inset }} />
 }
 
 /** A route's steps in the order a light walks them: from where it starts, on along each step, a branch at a time. */
@@ -705,9 +721,6 @@ export function ConstellationTree({
     const d = flown(step)
     if (d) lightOwners.set(step.owner!, [...(lightOwners.get(step.owner!) ?? []), d])
   }
-  const shipLive = useLiveAttention(ATTN_PRIORITY.ship, !reducedMotion && home !== null && shipRoute !== undefined)
-  const flowLive = useLiveAttention(ATTN_PRIORITY.flow, !reducedMotion && lightOwners.size > 0)
-  const turnLive = useLiveAttention(ATTN_PRIORITY.turn, !reducedMotion && home !== null && !done(byId.get(home)))
   // 往上滚的树从地面看起；下一座不在画面里时，滚到看得见它。
   const homeY = home ? rest(home).y : sky.height
   const lookAtScroll = useRef<number | null>(null)
@@ -1174,11 +1187,11 @@ export function ConstellationTree({
                 </g>
               )
             })}
-            {flowLive && [...lightOwners].map(([owner, legs]) => <RouteLight key={owner} owner={owner} legs={legs} />)}
+            <RouteLights owners={lightOwners} reducedMotion={reducedMotion} />
             </g>
             {home && shipRoute && (
               <g opacity={faded(home) ? TREE.pickFade : undefined} data-orbit-line={shipRoute} data-orbit-from={homeRoute ? (homeFrom ?? undefined) : homeStep?.from} data-orbit-to={home}>
-                <Ship d={shipRoute} still={!shipLive} />
+                <Ship d={shipRoute} reducedMotion={reducedMotion} />
               </g>
             )}
           </svg>
@@ -1260,7 +1273,7 @@ export function ConstellationTree({
                     )}
                     style={{ width: side, height: side, opacity: faded(n.id) && related !== n.id ? TREE.pickFade : quiet && related !== n.id && !lighthouse ? TREE.fogOpacity : undefined }}
                   >
-                    {next && <span aria-hidden="true" className={cn('starmap-tree-next absolute', !reducedMotion && 'starmap-tree-next-live')} data-tree-turn-held={(!reducedMotion && !turnLive) || undefined} style={{ inset: ringInset }} />}
+                    {next && <NextRing reducedMotion={reducedMotion} inset={ringInset} />}
                     {n.band === 'gap' && <span aria-hidden="true" data-tree-gap className="starmap-tree-gap absolute" style={{ inset: ringInset }} />}
                     {p ? <TreePlanet p={p} r={r} /> : <HorizonGlyph size={side} r={r} />}
                     {p && (

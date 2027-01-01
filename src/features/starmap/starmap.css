@@ -442,6 +442,13 @@
 
 .starmap-tree-route-flow {
   fill: var(--starmap-ice);
+  transition: opacity var(--motion-panel) var(--ease-out);
+}
+
+/* 选中后星球滑动时（#982），路线的光先藏起来，线到了位再淡入：光不跟着线滑 */
+[data-orbit-sliding] .starmap-tree-route-flow {
+  opacity: 0;
+  transition: none;
 }
 
 .starmap-tree-horizon-ring {
