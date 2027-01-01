@@ -258,6 +258,14 @@ describe('the student’s card', () => {
     expect(screen.queryByText(MIC.title)).toBeNull()
   })
 
+  // Phones have a classroom layout and are let in (#789): nothing on the card
+  // may send the student to a computer instead (review of #793).
+  it('does not send the student to a computer or a tablet', () => {
+    card('in_progress', 'classroom')
+    expect(screen.getByRole('button', ENTER)).toBeInTheDocument()
+    expect(screen.queryByText(/Computer|Tablet/)).toBeNull()
+  })
+
   it('not asked yet: says the browser will ask, asks on "Continue", then goes in', async () => {
     vi.mocked(readMicPermission).mockResolvedValue('prompt')
     const enter = card('in_progress', 'classroom')
@@ -438,9 +446,12 @@ describe('the new copy', () => {
       }
       expect(bundle.ask.help.mode.about.text, language).toBeTruthy()
       expect(bundle.ask.help.mode.about.classroom, language).toBeTruthy()
-      for (const key of ['waiting', 'ready', 'enter', 'biggerScreen', 'notIncluded', 'usedUp'] as const) {
+      for (const key of ['waiting', 'ready', 'enter', 'notIncluded', 'usedUp'] as const) {
         expect(bundle.ask.help.classroom[key], `${language} classroom.${key}`).toBeTruthy()
       }
+      // The classroom works on a phone too (review of #793): said as what it is, no device named.
+      expect(bundle.ask.help.mode.about.classroom, language).not.toMatch(/comput|tablet/i)
+      expect('biggerScreen' in bundle.ask.help.classroom, language).toBe(false)
       for (const key of ['title', 'body', 'deniedTitle', 'deniedBody', 'continue', 'withoutMic', 'cancel'] as const) {
         expect(bundle.ask.help.classroom.mic[key], `${language} classroom.mic.${key}`).toBeTruthy()
       }

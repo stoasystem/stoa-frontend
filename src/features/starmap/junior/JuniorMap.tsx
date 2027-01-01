@@ -25,9 +25,9 @@ import { HomeSearch } from '@/features/solarSystem/homeParts'
 import { PlanetGlyph } from '@/features/solarSystem/PlanetGlyph'
 import type { PlanetBody } from '@/features/solarSystem/planetArt'
 import { subjectPlanet } from '@/features/starmap/components/PlanetSwitcher'
-import { regionPlanets } from '@/features/starmap/constellation/regionPlanets'
-import { regionProgress, subjectRegionProgress, type RegionProgress } from '@/features/starmap/constellation/regions'
+import { regionProgress, type RegionProgress } from '@/features/starmap/constellation/regions'
 import { useMapExtras } from '@/features/starmap/fold/mapExtras'
+import { bodyShare, ringStroke } from '@/features/starmap/junior/juniorBody'
 import { JUNIOR_MAP_PHONE_BELOW, nameRooms, planJuniorMap, type NameSize } from '@/features/starmap/junior/juniorMapLayout'
 import { juniorPath, type JuniorStop } from '@/features/starmap/junior/juniorPath'
 import { useJuniorLight } from '@/features/starmap/junior/useJuniorLight'
@@ -37,6 +37,7 @@ import { usePlanetGlow } from '@/features/starmap/lighting/usePlanetGlow'
 import { shortNameOf, subjectOfNebula, type StarMap } from '@/features/starmap/model/starMap'
 import { usePrefersReducedMotion } from '@/features/starmap/motion/usePrefersReducedMotion'
 import { HORIZON, horizonCircle } from '@/features/starmap/render/constellations'
+import { RegionPlanetGlyph } from '@/features/starmap/regionPlanet/RegionPlanetGlyph'
 import { ReviewReminderCorner } from '@/features/starmap/reviewReminder/ReviewReminderMurmi'
 import { mostDueStar } from '@/features/starmap/reviewReminder/reviewReminder'
 import { clusterPath, pathForTarget } from '@/features/starmap/view/layers'
@@ -75,10 +76,6 @@ export function JuniorMap({ map, shown, waitingRegionId, ownerId, review, onReve
   if (waitingRegionId && (celebrated?.regionId !== waitingRegionId || celebrated.subjectId !== subjectId)) setCelebrated({ subjectId, regionId: waitingRegionId })
   const keep = waitingRegionId ?? (celebrated?.subjectId === subjectId ? celebrated.regionId : null)
   const path = useMemo(() => juniorPath(map, subjectId, studentYear, keep), [map, subjectId, studentYear, keep])
-  const bodies = useMemo(
-    () => regionPlanets(subjectRegionProgress(map, subjectId).filter((p) => p.total > 0).map((p) => p.region.regionId), subjectPlanet(subjectId, map.subject.name)),
-    [map, subjectId],
-  )
   const stops = path.stops.map((stop) => ({ ...stop, progress: regionProgress(shown, stop.regionId) }))
   const nameOf = ({ regionId, progress }: { regionId: string; progress: RegionProgress }) => {
     const nebula = map.nebulae.find((one) => one.topicId === regionId)
@@ -250,7 +247,6 @@ export function JuniorMap({ map, shown, waitingRegionId, ownerId, review, onReve
                   key={stop.regionId}
                   stop={stop}
                   name={nameOf(stop)}
-                  body={bodies.get(stop.regionId) ?? 'moon'}
                   placed={plan.stops[i]}
                   room={rooms[i]}
                   way={into(stop.regionId)}
@@ -275,24 +271,18 @@ export function JuniorMap({ map, shown, waitingRegionId, ownerId, review, onReve
 
 const lineOf = (points: readonly { x: number; y: number }[]) => points.map(({ x, y }, i) => `${i === 0 ? 'M' : 'L'}${x.toFixed(1)} ${y.toFixed(1)}`).join('')
 
-/** The planet across, of its progress ring; with no ring to leave room for, more. */
-const BODY_SHARE = { learned: 0.7, current: 0.74, next: 0.84 } as const
-/** `PlanetGlyph` draws a body of 40 in a box of 144. */
+/** `RegionPlanetGlyph` draws a body of 40 in a box of 144. */
 const GLYPH_OF_BODY = 1.8
-/** Two have rings of their own, which stay inside the progress ring. */
-const RINGED: Partial<Record<PlanetBody, number>> = { saturn: 0.78, uranus: 0.88 }
 
 function Stop({
   stop,
   name,
-  body,
   placed,
   room,
   way,
 }: {
   stop: JuniorStop & { progress: RegionProgress }
   name: string
-  body: PlanetBody
   placed: { x: number; y: number; r: number }
   room: number
   way: { to: string; state: unknown }
@@ -303,9 +293,9 @@ function Stop({
   const done = state === 'done'
   const { x, y, r } = placed
   const size = 2 * r
-  const glyph = size * BODY_SHARE[role] * GLYPH_OF_BODY * (RINGED[body] ?? 1)
-  const stroke = role === 'current' ? 9 : 5
+  const stroke = ringStroke(role)
   const ring = role !== 'next' || lit > 0
+  const glyph = size * bodyShare(regionId, role, r, ring) * GLYPH_OF_BODY
   const said = done ? 'junior.learned' : role === 'current' ? 'junior.current' : gap ? 'junior.again' : lit > 0 ? 'junior.started' : 'junior.ahead'
   return (
     <li className="absolute" style={{ left: x, top: y - r }}>
@@ -320,7 +310,7 @@ function Stop({
       >
         <span className="relative block" style={{ width: size, height: size }}>
           <span className="junior-body absolute" style={{ inset: (size - glyph) / 2 }}>
-            <PlanetGlyph body={body} size={`${glyph}px`} />
+            <RegionPlanetGlyph regionId={regionId} size={`${glyph}px`} />
           </span>
           {ring && (
             <svg aria-hidden="true" width={size} height={size} viewBox={`${-r} ${-r} ${size} ${size}`} className="absolute inset-0 overflow-visible">

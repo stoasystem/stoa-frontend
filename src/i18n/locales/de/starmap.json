@@ -16,7 +16,7 @@
     "retry": "Erneut versuchen"
   },
   "firstLanding": {
-    "carousel": "Jedes Sternbild ist ein Kapitel, und seine Sterne sind das, was du lernst. Fang mit dem ersten an.",
+    "carousel": "Jeder Planet hat Inseln. Mach die Lektionen einer Insel, und ihr Stern leuchtet. Fang mit dem ersten Planeten an.",
     "later": "Erst umschauen",
     "findOwn": "Meinen eigenen Stern finden"
   },
@@ -66,7 +66,7 @@
   },
   "firstReveal": {
     "title": "Dein erster Stern leuchtet!",
-    "body": "Wenn ein ganzes Sternbild leuchtet, kommt es in deine Sammlung. Als Nächstes: {{name}}",
+    "body": "Wenn alle Sterne eines Planeten leuchten, kommt er in deine Sammlung. Als Nächstes: {{name}}",
     "show": "Nächsten Stern zeigen",
     "later": "Alles klar"
   },
@@ -93,7 +93,7 @@
     "keys": "Tasten: Pfeile zum Nächsten in dieser Richtung, Tab folgt dem Kurs, + und − zoomen.",
     "label": "Was die Sterne bedeuten",
     "pointer": "Ziehen verschiebt, Scrollen oder Zwei-Finger-Zoom zoomt. Einen Stern wählen zeigt sein Kapitel; ihn gedrückt ziehen (am Touchscreen erst halten) zeigt, womit er zusammenhängt.",
-    "choose": "In der Gesamtansicht holt dich ein Tipp auf ein Sternbild nah heran; scroll oder zoom tiefer, bis du jeden Stern lesen kannst. Öffne den Stern, den du willst – der goldene Weg ist nur ein Vorschlag.",
+    "choose": "In der Gesamtansicht holt dich ein Tipp auf einen Planeten nah heran; scroll oder zoom tiefer, bis du jeden Stern lesen kannst. Öffne den Stern, den du willst – der goldene Weg ist nur ein Vorschlag.",
     "reviewDue": "Wiederholung fällig",
     "waiting": "Baut auf Sternen auf, die noch nicht leuchten"
   },
@@ -122,7 +122,7 @@
   },
   "stage": {
     "label": "Sternkarte: {{subject}}",
-    "nebulae": "Nebel"
+    "nebulae": "Planeten"
   },
   "star": {
     "progress": "{{percent}} % der Lektionen erledigt",
@@ -178,7 +178,7 @@
     "group": "Zoom",
     "in": "Hineinzoomen",
     "out": "Herauszoomen",
-    "whole": "Zurück zum ganzen Sternbild"
+    "whole": "Zurück zum ganzen Planeten"
   },
   "clusterGuide": {
     "gotIt": "Verstanden",
@@ -213,7 +213,7 @@
     "reviewDue_other": "{{count}} Karten fällig",
     "reveal": {
       "title": "Das ist deine Galaxie.",
-      "body": "Jeder Planet ist ein Fach; die Sonne zeigt, wie viele Sterne bei dir insgesamt schon leuchten."
+      "body": "Deine Fächer kreisen um die Sonne; sie zeigt, wie viele Sterne bei dir insgesamt schon leuchten."
     },
     "brighter": "Deine Galaxie leuchtet jetzt ein bisschen heller. Mach nächstes Mal bei «Weiterlernen» weiter.",
     "junior": {
@@ -223,13 +223,13 @@
       "underWay": "Du bist gerade bei: {{star}}",
       "start": "Los geht’s",
       "goOn": "Weitermachen",
-      "reveal": "Jeder Planet ist ein Fach. Wir fangen mit {{subject}} an.",
+      "reveal": "Das sind deine Fächer. Wir fangen mit {{subject}} an.",
       "brighter": "Deine Galaxie leuchtet heller!",
       "again": "Weisst du das noch? {{star}}",
       "repeat": "Wiederholen",
-      "pick": "Such dir einen Planeten aus.",
-      "look": "Schau dir deine Sternbilder an.",
-      "album": "Sternbilder",
+      "pick": "Such dir ein Fach aus.",
+      "look": "Schau dir deine Planeten-Sammlung an.",
+      "album": "Sammlung",
       "retry": "Nochmals",
       "failed": {
         "title": "Ich sehe die Sterne gerade nicht.",
@@ -314,85 +314,12 @@
       "physics-magnets": "Magnete und Motoren",
       "physics-ac-radio": "Wechselstrom und Funkwellen",
       "physics-fields-modern": "Elektrische Felder und moderne Physik"
-    },
-    "constellations": {
-      "Gem": "Zwillinge",
-      "Lep": "Hase",
-      "Mon": "Einhorn",
-      "Vul": "Fuchs",
-      "Vir": "Jungfrau",
-      "Tau": "Stier",
-      "Crt": "Becher",
-      "LMi": "Kleiner Löwe",
-      "CMa": "Grosser Hund",
-      "Lyn": "Luchs",
-      "CVn": "Jagdhunde",
-      "CMi": "Kleiner Hund",
-      "Tri": "Dreieck",
-      "Cam": "Giraffe",
-      "For": "Chemischer Ofen",
-      "Cnc": "Krebs",
-      "Ari": "Widder",
-      "Scl": "Bildhauer",
-      "Lac": "Eidechse",
-      "Cep": "Kepheus",
-      "PsA": "Südlicher Fisch",
-      "Cas": "Kassiopeia",
-      "Peg": "Pegasus",
-      "Aur": "Fuhrmann",
-      "UMi": "Kleiner Bär",
-      "Cap": "Steinbock",
-      "Equ": "Füllen",
-      "CrB": "Nördliche Krone",
-      "Sex": "Sextant",
-      "Leo": "Löwe",
-      "Crv": "Rabe",
-      "Com": "Haar der Berenike",
-      "Lib": "Waage",
-      "Boo": "Bärenhüter",
-      "Ser": "Schlange",
-      "Aql": "Adler",
-      "Sge": "Pfeil",
-      "Sct": "Schild",
-      "Lyr": "Leier",
-      "Cyg": "Schwan",
-      "Del": "Delphin",
-      "Ant": "Luftpumpe",
-      "Aqr": "Wassermann",
-      "Cet": "Walfisch",
-      "Dra": "Drache",
-      "Hya": "Wasserschlange",
-      "Oph": "Schlangenträger",
-      "Pyx": "Kompass",
-      "And": "Andromeda",
-      "UMa": "Grosser Bär",
-      "Ori": "Orion",
-      "Per": "Perseus",
-      "Psc": "Fische",
-      "Her": "Herkules",
-      "Oct": "Oktant",
-      "Lup": "Wolf",
-      "Nor": "Winkelmass",
-      "TrA": "Südliches Dreieck",
-      "Sco": "Skorpion",
-      "Cir": "Zirkel",
-      "Eri": "Eridanus",
-      "Pup": "Achterdeck",
-      "Gru": "Kranich",
-      "Cen": "Kentaur",
-      "CrA": "Südliche Krone",
-      "Tel": "Teleskop",
-      "Sgr": "Schütze",
-      "Mic": "Mikroskop",
-      "Pic": "Maler",
-      "Cae": "Grabstichel",
-      "Col": "Taube"
     }
   },
   "collection137": {
-    "title": "Sternbild-Sammlung",
+    "title": "Planeten-Sammlung",
     "collectedUnit": "gesammelt",
-    "count": "{{done}} von {{total}} Sternbildern gesammelt",
+    "count": "{{done}} von {{total}} Planeten gesammelt",
     "summaryLit_one": "{{count}} Stern leuchtet insgesamt",
     "summaryLit_other": "{{count}} Sterne leuchten insgesamt",
     "next_one": "Als Nächstes: {{name}} · noch {{count}} Stern",
@@ -404,11 +331,11 @@
     "left_other": "Noch {{count}} Sterne",
     "light": "Zum Leuchten bringen",
     "startAt": "Beginne bei {{star}}",
-    "all": "Alle {{count}} Sternbilder",
+    "all": "Alle {{count}} Planeten",
     "badge": "{{name}}, {{lit}} von {{total}} Sternen leuchten",
     "badgeDone": "{{name}}, gesammelt",
-    "subject": "{{subject}}: {{done}} von {{total}} Sternbildern gesammelt",
-    "none": "Für deine Fächer gibt es noch keine Sternbilder."
+    "subject": "{{subject}}: {{done}} von {{total}} Planeten gesammelt",
+    "none": "Für deine Fächer gibt es noch keine Planeten."
   },
   "collection138": {
     "notTaken": "Nicht belegt"
@@ -427,9 +354,9 @@
   },
   "search138": {
     "open": "Suchen",
-    "label": "Sternbilder und Wissenspunkte suchen",
-    "placeholder": "Sternbild oder Wissenspunkt",
-    "groupRegions": "Sternbilder",
+    "label": "Planeten und Wissenspunkte suchen",
+    "placeholder": "Planet oder Wissenspunkt",
+    "groupRegions": "Planeten",
     "groupUnits": "Wissenspunkte",
     "empty": "Keine Treffer für «{{query}}».",
     "count_one": "{{count}} Treffer",
@@ -439,18 +366,18 @@
     "keys": "↑ ↓ auswählen · Enter zum Öffnen"
   },
   "index138": {
-    "trigger": "{{name}} – alle Sternbilder",
-    "label": "{{subject}}: Sternbilder"
+    "trigger": "{{name}} – alle Planeten",
+    "label": "{{subject}}: Planeten"
   },
   "carousel138": {
     "position": "{{subject}} · {{index}} / {{count}}",
-    "prevRegion": "Vorheriges Sternbild: {{name}}",
-    "nextRegion": "Nächstes Sternbild: {{name}}",
+    "prevRegion": "Vorheriger Planet: {{name}}",
+    "nextRegion": "Nächster Planet: {{name}}",
     "zoomIn": "Alle Sterne ansehen",
     "notEnrolled": "Nicht belegt"
   },
   "constellationNav": {
-    "label": "Sternbild wechseln"
+    "label": "Planet wechseln"
   },
   "contextTips": {
     "prerequisites": "Die Sterne unter „{{first}}“ bereiten dich auf diesen hier vor.",
@@ -459,8 +386,8 @@
   },
   "emptyStates": {
     "album": {
-      "closest": "Dein erstes Sternbild ist nah",
-      "start": "Sammle dein erstes Sternbild",
+      "closest": "Dein erster Planet ist fast komplett",
+      "start": "Sammle deinen ersten Planeten",
       "toGo_one": "Noch {{count}} Stern",
       "toGo_other": "Noch {{count}} Sterne",
       "startAt": "Beginne mit {{star}}",
@@ -475,22 +402,22 @@
     }
   },
   "tree": {
-    "label": "Sternbilder in {{subject}}",
+    "label": "Planeten in {{subject}}",
     "number": "Nummer {{number}} von {{count}}",
-    "showCarousel": "Ein Sternbild nach dem anderen",
+    "showCarousel": "Ein Planet nach dem anderen",
     "foundations": "Grundlagen ({{count}})",
     "buildsOn": "Baut auf",
     "leadsTo": "Führt zu",
     "inSubject": "{{name}}, {{subject}}",
     "acrossSeveral": "{{relation}} · {{subject}} ({{count}})",
-    "acrossSeveralLabel": "{{count}} Sternbilder in {{subject}}",
-    "foundationsOpen": "Grundlagen zeigen: {{count}} Sternbilder unter deinem Schuljahr",
+    "acrossSeveralLabel": "{{count}} Planeten in {{subject}}",
+    "foundationsOpen": "Grundlagen zeigen: {{count}} Planeten unter deinem Schuljahr",
     "foundationsClose": "Grundlagen wieder einklappen",
     "presumed": "{{name}}, unter deinem Schuljahr",
     "gap": "{{name}}, Lücke in den Grundlagen: {{lit}} von {{total}} Sternen leuchten",
     "fog": "Weit voraus, im Nebel: {{name}}",
     "lighthouse": "Leuchtturm: {{name}}",
-    "horizon": "Horizont-Kapitel: {{name}}"
+    "horizon": "Ferner Planet: {{name}}"
   },
   "lighthouse": {
     "toggle": "Meine Leuchttürme",
@@ -501,7 +428,7 @@
     "remove": "Entfernen",
     "removeLabel": "Leuchtturm entfernen: {{name}}",
     "log": "Gespräch mit Murmi",
-    "opener": "Hallo, ich bin Murmi. Was machst du gern, und worauf bist du in letzter Zeit neugierig? Ich helfe dir, weit draussen im Nebel einen Leuchtturm zu finden.",
+    "opener": "Hallo, ich bin Murmi. Was machst du gern, und worauf bist du in letzter Zeit neugierig? Ich helfe dir, weit draussen im All einen Leuchtturm zu finden.",
     "openerHas": "Du hast schon Leuchttürme: {{names}}. Möchtest du einen tauschen, einen dazunehmen oder über etwas anderes reden?",
     "inputLabel": "Erzähl Murmi, was du magst",
     "send": "Senden",
@@ -510,7 +437,7 @@
     "setLabel": "Als Leuchtturm setzen: {{name}}",
     "isSet": "Leuchtturm",
     "isSetLabel": "Schon ein Leuchtturm: {{name}}",
-    "horizon": "Horizont-Kapitel",
+    "horizon": "Ferner Planet",
     "limit": "Du kannst höchstens zwei Leuchttürme haben. Entferne zuerst oben einen.",
     "lit": "Der Leuchtturm «{{name}}» leuchtet! Möchtest du noch einen oder einen anderen?",
     "announceSet": "Leuchtturm gesetzt: {{name}}. Sein Weg ist jetzt auf der Karte zu sehen.",
@@ -559,19 +486,19 @@
     "steps": {
       "map": {
         "tree": {
-          "title": "Jeder Planet ist ein Kapitel",
+          "title": "Das sind deine Planeten",
           "body": "Die nächsten am Boden kommen zuerst."
         },
         "next": {
-          "title": "Dein nächstes Kapitel",
+          "title": "Dein nächster Planet",
           "body": "Das kleine Schiff fliegt hin. Tipp auf den Planeten."
         },
         "card": {
-          "title": "Ein Kapitel aus der Nähe",
-          "body": "Öffne es und schau, was drin ist.",
-          "bodyNeeds": "«{{needs}}»: das hilft dir vorher. Öffne es und schau, was drin ist.",
-          "bodyLeads": "«{{leads}}»: dorthin bringt es dich. Öffne es und schau, was drin ist.",
-          "bodyNeedsLeads": "«{{needs}}» hilft dir vorher, «{{leads}}» zeigt, wohin es dich bringt. Öffne es jetzt."
+          "title": "Ein Planet aus der Nähe",
+          "body": "Öffne ihn und schau dir seine Inseln an.",
+          "bodyNeeds": "«{{needs}}»: das hilft dir vorher. Öffne ihn und schau dir seine Inseln an.",
+          "bodyLeads": "«{{leads}}»: dorthin bringt er dich. Öffne ihn und schau dir seine Inseln an.",
+          "bodyNeedsLeads": "«{{needs}}» hilft dir vorher, «{{leads}}» zeigt, wohin er dich bringt. Öffne ihn jetzt."
         },
         "light": {
           "title": "Folge dem Weg",
@@ -583,7 +510,7 @@
         },
         "back": {
           "title": "Zurück zur Sternkarte",
-          "body": "«{{subject}}» bringt dich zurück zu allen Kapiteln."
+          "body": "«{{subject}}» bringt dich zurück zu allen Planeten."
         },
         "lighthouse": {
           "title": "Ein Ziel weit weg",

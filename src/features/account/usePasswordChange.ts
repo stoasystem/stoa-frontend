@@ -93,6 +93,8 @@ export function usePasswordChange({
 
   function submitCurrent(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    // Enter pressed again while a request is out would mail a second code (#791).
+    if (requestMutation.isPending) return
     if (!currentPassword) {
       setFormError({ message: t('errors:required'), field: 'current' })
       return
@@ -103,6 +105,7 @@ export function usePasswordChange({
 
   function submitNew(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (confirmMutation.isPending) return
     const submittedCode = code.trim()
     if (!submittedCode) {
       setFormError({ message: t('errors:required'), field: 'code' })

@@ -28,7 +28,12 @@ export type VoiceLink = {
   leave: () => Promise<void>
 }
 
-export type VoiceConnector = (room: { roomUrl: string; token: string }, events: VoiceEvents) => Promise<VoiceLink>
+/** `micOn: false` joins with the microphone off: a student who muted it and joins again stays muted. */
+export type VoiceConnector = (
+  room: { roomUrl: string; token: string },
+  events: VoiceEvents,
+  options?: { micOn: boolean },
+) => Promise<VoiceLink>
 
 /** Louder than this, on Daily's 0-1 scale, counts as speaking. */
 const SPEAKING_LEVEL = 0.03
@@ -43,8 +48,8 @@ function remoteOf(call: DailyCall): DailyParticipant | undefined {
   return Object.values(call.participants()).find((participant) => !participant.local)
 }
 
-/** The default: Daily's call object, microphone on, never a camera. */
-export const dailyVoiceConnector: VoiceConnector = async ({ roomUrl, token }, events) => {
+/** The default: Daily's call object, microphone on unless asked otherwise, never a camera. */
+export const dailyVoiceConnector: VoiceConnector = async ({ roomUrl, token }, events, options) => {
   await previous
   const { default: Daily } = await import('@daily-co/daily-js')
   const call = Daily.createCallObject({
@@ -103,7 +108,7 @@ export const dailyVoiceConnector: VoiceConnector = async ({ roomUrl, token }, ev
   call.on('error', () => events.onFailed())
 
   try {
-    await call.join({ url: roomUrl, token, startVideoOff: true })
+    await call.join({ url: roomUrl, token, startVideoOff: true, startAudioOff: options?.micOn === false })
     sayRemote()
     for (const participant of Object.values(call.participants())) play(participant)
     await call.startRemoteParticipantsAudioLevelObserver(200).catch(() => undefined)

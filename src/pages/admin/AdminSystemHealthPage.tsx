@@ -6,13 +6,13 @@ import { Section, SectionEmpty } from '@/components/admin/systemHealth/Section'
 import { AlarmStateBadge } from '@/components/admin/systemHealth/StatusBadge'
 import { WindowSwitch, useWindowParam } from '@/components/admin/systemHealth/WindowSwitch'
 import { EmptyState } from '@/components/common/EmptyState'
-import { ErrorState } from '@/components/common/ErrorState'
 import { PageContainer } from '@/components/common/PageContainer'
 import { PageHeader } from '@/components/common/PageHeader'
 import { Skeleton } from '@/components/common/Skeleton'
 import { useSystemHealthQuery } from '@/hooks/admin/useSystemHealth'
 import { DashboardLayout } from '@/layouts/DashboardLayout'
 import { toUserFacingError } from '@/lib/userFacingText'
+import { AdminPageError } from '@/pages/admin/AdminPageError'
 import { SYSTEM_FEATURES, type FeatureHealth } from '@/services/admin/systemHealthApi'
 
 function emptyFeature(key: string): FeatureHealth {
@@ -61,7 +61,11 @@ export function AdminSystemHealthPage() {
             ))}
           </div>
         ) : query.isError && !data ? (
-          <ErrorState title={t('systemHealth.loadFailed')} message={toUserFacingError(query.error, t('systemHealth.loadFailed'))} />
+          <AdminPageError
+            title={t('systemHealth.loadFailed')}
+            message={toUserFacingError(query.error, t('systemHealth.loadFailed'))}
+            query={query}
+          />
         ) : (
           <>
             <section aria-label={t('systemHealth.featureGrid')} className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -73,7 +77,11 @@ export function AdminSystemHealthPage() {
               {data && hasTrendData(features) ? (
                 <FeatureTrends features={features} deploys={deploys} window={window} generatedAt={data.generatedAt} />
               ) : (
-                <EmptyState title={t('systemHealth.trends.empty')} description={t('systemHealth.trends.emptyHint')} />
+                <EmptyState
+                  murmi={false}
+                  title={t('systemHealth.trends.empty')}
+                  description={t('systemHealth.trends.emptyHint')}
+                />
               )}
             </Section>
             <div className="grid gap-4 lg:grid-cols-2">

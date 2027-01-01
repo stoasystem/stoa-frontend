@@ -5,6 +5,7 @@
  */
 import { describe, expect, it } from 'vitest'
 import {
+  CONTENT_ANIMATIONS,
   compare,
   readBaseline,
   report,
@@ -76,18 +77,26 @@ describe('what the guard stops', () => {
 describe('what the guard lets through', () => {
   it.each([
     ['token timings', 'src/x.css', '.a { transition: opacity var(--motion-press) var(--ease-out) }'],
-    ['a token with a literal fallback', 'src/x.css', '.a { animation: sky-breathe var(--breathe-duration, 3.2s) ease-in-out infinite }'],
+    [
+      'a token with a literal fallback',
+      'src/x.css',
+      '.a { animation: sky-breathe var(--breathe-duration, 3.2s) ease-in-out infinite }\n@media (prefers-reduced-motion: reduce) { .a { animation: none } }',
+    ],
     ['a zero delay', 'src/x.css', '.a { transition: opacity var(--motion-press) 0s }'],
     ['a calc of tokens', 'src/x.css', '.a { animation: solar-ring-grow calc(2 * var(--motion-jump)) var(--ease-standard) both }'],
     ['the token file', 'src/styles/brand-tokens.css', ':root { --motion-press: 120ms; --ease-out: cubic-bezier(0, 0, 0.58, 1); }'],
     ['comments', 'src/x.css', '/* transition: opacity 200ms cubic-bezier(1,0,0,1); @keyframes x {} */ .a {}'],
     ['TS comments', 'src/x.ts', '// 560 ms cubic-bezier(.3,.8,.2,1)\n/* el.animate([]) */ const a = 1'],
     ['a content @keyframes on the list', 'src/features/starmap/starmap.css', '@keyframes starmap-breathe { 50% { opacity: .5 } }'],
-    ['a content animation with its own time', 'src/features/starmap/starmap.css', '.star { animation: starmap-breathe 3.4s ease-in-out infinite }'],
+    [
+      'a content animation with its own time',
+      'src/features/starmap/starmap.css',
+      '.star { animation: starmap-breathe 3.4s ease-in-out infinite }\n@media (prefers-reduced-motion: reduce) { .star { animation: none } }',
+    ],
     ['Murmi, whole file', 'src/components/brand/murmi.css', '@keyframes murmi-new { to { opacity: 0 } } .m { animation: murmi-new 0.55s cubic-bezier(0.3, 1.5, 0.6, 1) }'],
     ['the attention file, whole', 'src/styles/attention.css', '@keyframes attn-new { to { opacity: 0 } }'],
     ['a token Tailwind duration', 'src/components/x.tsx', '<p className="transition-colors duration-[var(--motion-press)] ease-out" />'],
-    ['built-in Tailwind loops in a dialog', 'src/components/x.tsx', '<div role="dialog"><i className="animate-spin" /><i className="animate-pulse" /></div>'],
+    ['built-in Tailwind loops in a dialog, motion-safe', 'src/components/x.tsx', '<div role="dialog"><i className="motion-safe:animate-spin" /><i className="motion-safe:animate-pulse" /></div>'],
     ['a canvas engine easing in numbers', 'src/features/starmap/engine/e.ts', 'const ease = cubicBezier(0.3, 0.8, 0.2, 1); setTimeout(go, 300)'],
     ['a regex that reads cubic-bezier', 'src/features/starmap/render/r.ts', 'const n = /cubic-bezier\\(([^)]+)\\)/.exec(css)'],
     ['a cursor value', 'src/features/starmap/render/r.ts', "canvas.style.cursor = 'zoom-out'"],
@@ -110,6 +119,59 @@ describe('what the guard lets through', () => {
 
   it('reads Windows line endings like any other', () => {
     expect(scanSource('src/x.css', '.a {}\r\n.b { transition: opacity 200ms }')[0]).toMatchObject({ line: 2 })
+  })
+})
+
+// #971: with "reduce motion" on, the classroom's speaking bars and waiting dot
+// and a few spinners kept looping. A loop needs its reduced version.
+describe('loops have a reduced-motion version', () => {
+  it.each([
+    ['a Tailwind spin', 'src/pages/x.tsx', '<Loader2 className="h-4 w-4 animate-spin" />'],
+    ['a Tailwind pulse in a cn() condition', 'src/features/x/x.tsx', "cn('dot', waiting && 'animate-pulse')"],
+    ['a Tailwind ping behind another variant', 'src/components/x.tsx', '<i className="md:animate-ping" />'],
+    ['a Tailwind bounce in a prop', 'src/pages/x.tsx', "<Card iconClassName={busy ? 'animate-bounce' : undefined} />"],
+    ['an infinite CSS animation with no reduced rule', 'src/features/x/x.css', '.dot { animation: attn-spin var(--attn-sun-period) linear infinite; }'],
+    [
+      'an infinite CSS animation whose reduced rule names another selector',
+      'src/features/x/x.css',
+      '.dot { animation: attn-spin var(--attn-sun-period) linear infinite; }\n@media (prefers-reduced-motion: reduce) { .ring { animation: none } }',
+    ],
+    // Review of #1023: an arbitrary Tailwind animation and an inline style loop too.
+    ['an infinite arbitrary Tailwind animation', 'src/pages/x.tsx', '<i className="animate-[attn-spin_var(--attn-sun-period)_linear_infinite]" />'],
+    ['an infinite inline animation', 'src/pages/x.tsx', "<i style={{ animation: 'attn-spin var(--attn-sun-period) linear infinite' }} />"],
+    ['an inline iteration count of infinite', 'src/pages/x.tsx', "<i style={{ animationIterationCount: 'infinite' }} />"],
+  ])('stops %s', (_form, file, source) => {
+    expect(rules(file, source)).toEqual(['loop'])
+  })
+
+  it.each([
+    ['motion-safe', 'src/pages/x.tsx', '<Loader2 className="h-4 w-4 motion-safe:animate-spin" />'],
+    ['motion-safe behind another variant', 'src/pages/x.tsx', '<i className="md:motion-safe:animate-ping" />'],
+    ['motion-reduce:animate-none beside it', 'src/pages/x.tsx', '<i className="animate-spin motion-reduce:animate-none" />'],
+    ['animate-none', 'src/pages/x.tsx', '<i className="animate-none" />'],
+    [
+      'an infinite CSS animation stopped under reduced motion',
+      'src/features/x/x.css',
+      '.a .dot,\n.b { animation: attn-spin var(--attn-sun-period) linear infinite; }\n@media (prefers-reduced-motion: reduce) {\n  .a .dot,\n  .b { animation: none; }\n}',
+    ],
+    ['a CSS animation that ends', 'src/features/x/x.css', '.dot { animation: attn-pop var(--attn-pop-period) both; }'],
+    ['an excused loop', 'src/pages/x.tsx', '// motion-ok: the recording light must blink\n<i className="animate-pulse" />'],
+    // Review of #1023: other ways of saying "only when motion is wanted".
+    ['motion-safe before another variant', 'src/pages/x.tsx', '<i className="motion-safe:md:animate-spin" />'],
+    [
+      'an infinite CSS animation only under no-preference',
+      'src/features/x/x.css',
+      '@media (prefers-reduced-motion: no-preference) {\n  .dot { animation: attn-spin var(--attn-sun-period) linear infinite; }\n}',
+    ],
+    ['a motion-safe arbitrary Tailwind animation', 'src/pages/x.tsx', '<i className="motion-safe:animate-[attn-spin_var(--attn-sun-period)_linear_infinite]" />'],
+    ['an inline animation that ends', 'src/pages/x.tsx', "<i style={{ animation: 'attn-pop var(--attn-pop-period) both' }} />"],
+  ])('passes %s', (_form, file, source) => {
+    expect(scanSource(file, source)).toEqual([])
+  })
+
+  it('says what to write instead', () => {
+    const [finding] = scanSource('src/pages/x.tsx', '<i className="animate-spin" />')
+    expect(report({ added: [finding], stale: [] })).toContain('motion-safe:')
   })
 })
 
@@ -156,5 +218,40 @@ describe('src/ against scripts/motion-baseline.json', () => {
 
   it('is told when it can shrink', () => {
     if (result.stale.length) console.warn(report({ added: [], stale: result.stale }))
+  })
+})
+
+// #992: two ways in the guard did not see, and the baseline settled.
+describe('the gaps #992 found', () => {
+  it.each([
+    ['a transition behind a condition', 'src/features/x/x.tsx', "<p style={{ transition: open ? 'opacity 300ms' : undefined }} />", ['duration']],
+    ['a transition in the else branch', 'src/features/x/x.tsx', "<p style={{ opacity, transition: open ? 'none' : 'opacity 300ms, transform 300ms' }} />", ['duration']],
+    ['an animation behind a logical and', 'src/features/x/x.tsx', "const style = { animation: busy && 'x 200ms linear' }", ['duration']],
+    ['a ternary across lines', 'src/features/x/x.tsx', "const style = {\n  transition: open\n    ? 'opacity 300ms'\n    : undefined,\n}", ['duration']],
+    ['an endless SVG animateMotion', 'src/features/x/Route.tsx', '<circle r={3}><animateMotion dur="3s" repeatCount="indefinite" path={d} /></circle>', ['smil']],
+    ['an endless SVG animate in braces', 'src/features/x/Route.tsx', "<animate attributeName=\"opacity\" dur=\"2s\" repeatCount={'indefinite'} />", ['smil']],
+  ])('stops %s', (_form, file, source, expected) => {
+    expect(rules(file, source)).toEqual(expected)
+  })
+
+  it.each([
+    ['a conditional transition with tokens', 'src/features/x/x.tsx', "<p style={{ transition: open ? 'opacity var(--motion-press)' : undefined }} />"],
+    ['a numeric style beside it', 'src/features/x/x.tsx', "<p style={{ transition: open ? 'none' : undefined, width: 300 }} />"],
+    ['an SVG animation that plays once', 'src/features/x/Route.tsx', '<animateMotion dur="3s" repeatCount="1" fill="freeze" path={d} />'],
+    [
+      'an endless SVG animation in a file that stops it under reduced motion',
+      'src/features/x/Route.tsx',
+      'const still = usePrefersReducedMotion()\n{!still && <animateMotion dur="3s" repeatCount="indefinite" path={d} />}',
+    ],
+    ['an excused SVG loop', 'src/features/x/Route.tsx', '{/* motion-ok: a demo recording, never shown to students */}\n<animate repeatCount="indefinite" />'],
+    ['the attention source of the --attn-* curves', 'src/lib/attention.ts', "const EASE_OUT_FAST = 'cubic-bezier(0.2, 0.6, 0.3, 1)'"],
+  ])('passes %s', (_form, file, source) => {
+    expect(scanSource(file, source)).toEqual([])
+  })
+
+  it('keeps no keyframes that nothing plays', () => {
+    const listed = CONTENT_ANIMATIONS.map((entry) => String(entry.name))
+    expect(listed).not.toContain('blink')
+    expect(listed).not.toContain('constellation-pulse')
   })
 })

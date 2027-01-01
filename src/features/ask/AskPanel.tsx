@@ -9,6 +9,7 @@ import { focusFieldAt, openFieldToWrite } from '@/components/base/composerCursor
 import { COMPOSER } from '@/components/base/sizes'
 import { conversationDisplayTitle, subjectDisplayLabel } from '@/components/chat/conversationTitle'
 import { MathRenderer } from '@/components/ui/MathRenderer'
+import { announcementText } from '@/components/ui/spokenAnnouncement'
 import { UsagePeriodPausedNotice } from '@/components/usagePeriod/UsagePeriodRenewal'
 import { GRADE_SECTION_ID } from '@/features/account/GradeGroup'
 import { AskConversationList, AskEmptyState } from '@/features/ask/AskConversationList'
@@ -911,13 +912,21 @@ function AskThread({
     },
     [ownerId],
   )
-  const [announcement, setAnnouncement] = useState('')
+  const [announcement, setSpoken] = useState('')
+  const { i18n } = useTranslation()
+  const speechLanguage = i18n.resolvedLanguage ?? i18n.language
+  // Read out as words: formulas said (#973), Markdown's marks gone (#974).
+  // `plain`: a teacher's reply, drawn with no emphasis, keeps its asterisks.
+  const setAnnouncement = useCallback(
+    (words: string, plain = false) => setSpoken(announcementText(words, speechLanguage, { plain })),
+    [speechLanguage],
+  )
   const leftWords = left?.text
   const onBack = useCallback((messageId: string) => {
     showStep.current = messageId
     setAnnouncement(leftWords ?? '')
     setShows((count) => count + 1)
-  }, [leftWords])
+  }, [leftWords, setAnnouncement])
   const leftId = left?.messageId
   const leftAt = left?.at
   const repliesWait = messages.some((message) => message.id === repliesUnder && stepUp(message, places) !== null)
@@ -1030,7 +1039,7 @@ function AskThread({
       setAnnouncement((step === null ? structured?.answer?.trim() : structured?.steps?.[step]) ?? '')
       onStep(messageId, step)
     },
-    [messages, onStep],
+    [messages, onStep, setAnnouncement],
   )
 
   return (
@@ -1160,7 +1169,7 @@ function useFinishedReplyAnnouncement(
     teacher: string
     /** What an answer up on one of its steps reads as (#905); `null` for any other. */
     stepOf: (message: ChatMessage) => string | null
-    announce: (words: string) => void
+    announce: (words: string, plain?: boolean) => void
   },
 ) {
   const stepWords = useRef(stepOf)
@@ -1187,12 +1196,8 @@ function useFinishedReplyAnnouncement(
     // A teacher's reply says who it is from; an answer is the assistant's, read
     // as it is shown: in sections, its steps and answer, not the hint (#506).
     if (latest) {
-      announce(
-        latest.role === 'teacher'
-          ? `${teacher}: ${latest.content}`
-          : stepWords.current(latest) ??
-              (hasSections(latest.structured) ? sectionsSpokenText(latest.structured) : latest.content),
-      )
+      if (latest.role === 'teacher') announce(`${teacher}: ${latest.content}`, true)
+      else announce(stepWords.current(latest) ?? (hasSections(latest.structured) ? sectionsSpokenText(latest.structured) : latest.content))
     }
   }, [announce, loaded, messages, teacher])
 }

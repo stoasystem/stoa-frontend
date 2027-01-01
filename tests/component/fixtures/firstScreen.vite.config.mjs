@@ -21,7 +21,10 @@
  * package's index re-exports counts as imported wherever the index is, used or
  * not: lucide-react's icons, for one, all count as the first screen's.
  *
- * Each entry: { name, fileName, firstScreen, notImported: ['package/path', ...] }.
+ * Each entry: { name, fileName, firstScreen, notImported: ['package/path', ...],
+ * sources: ['src/...', ...] } - `sources` the project's own modules rendered
+ * into the chunk, so a test can hold that a feature stays out of the first
+ * screen (#984).
  */
 import { writeFileSync } from 'node:fs'
 import path from 'node:path'
@@ -79,6 +82,9 @@ function firstScreenReport() {
         notImported: Object.entries(chunk.modules)
           .filter(([id, module]) => module.renderedLength > 0 && !imported.has(id))
           .flatMap(([id]) => installedPath(id) ?? []),
+        sources: Object.entries(chunk.modules)
+          .filter(([id, module]) => module.renderedLength > 0 && installedPath(id) === null && !id.startsWith('\0'))
+          .map(([id]) => path.relative(ROOT, id.split('?')[0]).split(path.sep).join('/')),
       }))
       writeFileSync(process.env.FIRST_SCREEN_REPORT, JSON.stringify(report, null, 2))
     },

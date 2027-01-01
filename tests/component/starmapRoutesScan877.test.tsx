@@ -44,12 +44,12 @@ function skyOf(subjectId: string, year: number, { language = 'en' as Lang, recom
   }
 }
 
-function draw(subjectId: string, year: number, size: Size, { lighthouses = [] as string[], height = STAGES[size].height as number, language = 'en' as Lang, recommended = null as string | null } = {}) {
+function draw(subjectId: string, year: number, size: Size, { lighthouses = [] as string[], height = STAGES[size].height as number, language = 'en' as Lang, recommended = null as string | null, aside = 0 } = {}) {
   const map = skyOf(subjectId, year, { language, recommended })
   const { container } = render(
     <I18nextProvider i18n={i18n}>
       <MapExtrasValue value={{ studentYear: year, lighthouses, horizonChapters: DEMO_HORIZON_CHAPTERS, provided: false }}>
-        <ConstellationTree map={map} subjectId={subjectId} subjectName={subjectId} wide={size === 'wide'} width={STAGES[size].width} top={0} bottom={height} reducedMotion onOpen={vi.fn()} onAcross={vi.fn()} />
+        <ConstellationTree map={map} subjectId={subjectId} subjectName={subjectId} wide={size === 'wide'} width={STAGES[size].width} top={0} bottom={height} aside={aside} reducedMotion onOpen={vi.fn()} onAcross={vi.fn()} />
       </MapExtrasValue>
     </I18nextProvider>,
   )
@@ -183,6 +183,20 @@ describe('the lines of the star map, over the whole demo sky (#877)', () => {
       cleanup()
       await i18n.changeLanguage('en')
     }
+  })
+
+  it.each(SUBJECTS)('%s on a phone whose view toggle stands beside the zoom pair, taking 56 px of the tree', { timeout: 120_000 }, (subjectId) => {
+    const container = draw(subjectId, 1, 'phone', { aside: 56 })
+    const nodes = drawnIn(container)
+    const bad: string[] = []
+    for (const { id } of nodes) {
+      if (id === FOUNDATIONS) continue
+      fireEvent.click(container.querySelector(`[data-tree-node="${id}"]`)!)
+      bad.push(...look(container, nodes, `${id} picked`).bad)
+      fireEvent.keyDown(window, { key: 'Escape' })
+    }
+    cleanup()
+    expect(bad).toEqual([])
   })
 
   it('would be seen crossing one', () => {

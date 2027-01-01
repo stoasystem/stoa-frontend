@@ -1,10 +1,7 @@
 .premium-button-lift {
-  transition:
-    transform 180ms ease,
-    box-shadow 180ms ease,
-    background-color 180ms ease,
-    color 180ms ease,
-    border-color 180ms ease;
+  transition-property: transform, box-shadow, background-color, color, border-color;
+  transition-duration: var(--motion-press);
+  transition-timing-function: var(--ease-out);
 }
 
 /* The focus ring sits in the `base` layer (#73) so a utility on the element

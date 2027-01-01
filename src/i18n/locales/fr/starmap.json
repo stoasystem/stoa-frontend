@@ -16,7 +16,7 @@
     "retry": "Réessayer"
   },
   "firstLanding": {
-    "carousel": "Chaque constellation est un chapitre, et ses étoiles sont ce que tu vas apprendre. Commence par la première.",
+    "carousel": "Chaque planète a des îles. Fais les leçons d’une île, et son étoile s’allume. Commence par la première planète.",
     "later": "D’abord explorer",
     "findOwn": "Trouver ma propre étoile"
   },
@@ -66,7 +66,7 @@
   },
   "firstReveal": {
     "title": "Ta première étoile brille !",
-    "body": "Quand toute une constellation brille, elle rejoint ta collection. Ensuite : {{name}}",
+    "body": "Quand toutes les étoiles d’une planète brillent, elle rejoint ta collection. Ensuite : {{name}}",
     "show": "Voir l’étoile suivante",
     "later": "Compris"
   },
@@ -93,7 +93,7 @@
     "keys": "Clavier : flèches vers le plus proche dans ce sens, Tab suit le cours, + et − zooment.",
     "label": "Ce que signifient les étoiles",
     "pointer": "Fais glisser pour te déplacer, fais défiler ou pince pour zoomer. Choisis une étoile pour voir son chapitre ; appuie dessus et fais-la glisser (en tactile, maintiens-la d’abord) pour voir ses liens.",
-    "choose": "Vue d’ensemble : touche une constellation pour t’en approcher ; fais défiler ou pince encore pour lire chaque étoile. Ouvre l’étoile que tu veux – le chemin doré n’est qu’une suggestion.",
+    "choose": "Vue d’ensemble : touche une planète pour t’en approcher ; fais défiler ou pince encore pour lire chaque étoile. Ouvre l’étoile que tu veux – le chemin doré n’est qu’une suggestion.",
     "reviewDue": "À réviser",
     "waiting": "S’appuie sur des étoiles pas encore allumées"
   },
@@ -123,7 +123,7 @@
   },
   "stage": {
     "label": "Carte du ciel : {{subject}}",
-    "nebulae": "Nébuleuses"
+    "nebulae": "Planètes"
   },
   "star": {
     "progress": "{{percent}} % des leçons faites",
@@ -184,7 +184,7 @@
     "group": "Zoom",
     "in": "Zoomer",
     "out": "Dézoomer",
-    "whole": "Revenir à toute la constellation"
+    "whole": "Revenir à toute la planète"
   },
   "clusterGuide": {
     "gotIt": "Compris",
@@ -220,7 +220,7 @@
     "reviewDue_other": "{{count}} cartes à réviser",
     "reveal": {
       "title": "Voici ta galaxie.",
-      "body": "Chaque planète est une matière ; le soleil montre combien d’étoiles tu as allumées en tout."
+      "body": "Tes matières tournent autour du soleil. Il montre combien d’étoiles tu as allumées en tout."
     },
     "brighter": "Ta galaxie brille un peu plus. La prochaine fois, continue avec « Reprendre ».",
     "junior": {
@@ -230,13 +230,13 @@
       "underWay": "Tu en es à : {{star}}",
       "start": "C’est parti",
       "goOn": "Continuer",
-      "reveal": "Chaque planète est une matière. On commence par : {{subject}}.",
+      "reveal": "Voici tes matières. On commence par : {{subject}}.",
       "brighter": "Ta galaxie brille plus fort !",
       "again": "Tu t’en souviens ? {{star}}",
       "repeat": "Réviser",
-      "pick": "Choisis une planète.",
-      "look": "Regarde tes constellations.",
-      "album": "Constellations",
+      "pick": "Choisis une matière.",
+      "look": "Regarde ta collection de planètes.",
+      "album": "Collection",
       "retry": "Réessayer",
       "failed": {
         "title": "Je ne vois pas les étoiles.",
@@ -321,85 +321,12 @@
       "physics-magnets": "Aimants et moteurs",
       "physics-ac-radio": "Courant alternatif et ondes radio",
       "physics-fields-modern": "Champs électriques et physique moderne"
-    },
-    "constellations": {
-      "Gem": "Gémeaux",
-      "Lep": "Lièvre",
-      "Mon": "Licorne",
-      "Vul": "Petit Renard",
-      "Vir": "Vierge",
-      "Tau": "Taureau",
-      "Crt": "Coupe",
-      "LMi": "Petit Lion",
-      "CMa": "Grand Chien",
-      "Lyn": "Lynx",
-      "CVn": "Chiens de chasse",
-      "CMi": "Petit Chien",
-      "Tri": "Triangle",
-      "Cam": "Girafe",
-      "For": "Fourneau",
-      "Cnc": "Cancer",
-      "Ari": "Bélier",
-      "Scl": "Sculpteur",
-      "Lac": "Lézard",
-      "Cep": "Céphée",
-      "PsA": "Poisson austral",
-      "Cas": "Cassiopée",
-      "Peg": "Pégase",
-      "Aur": "Cocher",
-      "UMi": "Petite Ourse",
-      "Cap": "Capricorne",
-      "Equ": "Petit Cheval",
-      "CrB": "Couronne boréale",
-      "Sex": "Sextant",
-      "Leo": "Lion",
-      "Crv": "Corbeau",
-      "Com": "Chevelure de Bérénice",
-      "Lib": "Balance",
-      "Boo": "Bouvier",
-      "Ser": "Serpent",
-      "Aql": "Aigle",
-      "Sge": "Flèche",
-      "Sct": "Écu de Sobieski",
-      "Lyr": "Lyre",
-      "Cyg": "Cygne",
-      "Del": "Dauphin",
-      "Ant": "Machine pneumatique",
-      "Aqr": "Verseau",
-      "Cet": "Baleine",
-      "Dra": "Dragon",
-      "Hya": "Hydre",
-      "Oph": "Ophiuchus",
-      "Pyx": "Boussole",
-      "And": "Andromède",
-      "UMa": "Grande Ourse",
-      "Ori": "Orion",
-      "Per": "Persée",
-      "Psc": "Poissons",
-      "Her": "Hercule",
-      "Oct": "Octant",
-      "Lup": "Loup",
-      "Nor": "Règle",
-      "TrA": "Triangle austral",
-      "Sco": "Scorpion",
-      "Cir": "Compas",
-      "Eri": "Éridan",
-      "Pup": "Poupe",
-      "Gru": "Grue",
-      "Cen": "Centaure",
-      "CrA": "Couronne australe",
-      "Tel": "Télescope",
-      "Sgr": "Sagittaire",
-      "Mic": "Microscope",
-      "Pic": "Peintre",
-      "Cae": "Burin",
-      "Col": "Colombe"
     }
   },
   "collection137": {
-    "title": "Collection de constellations",
+    "title": "Collection de planètes",
     "collectedUnit": "collectées",
-    "count": "Constellations collectées : {{done}} sur {{total}}",
+    "count": "Planètes collectées : {{done}} sur {{total}}",
     "summaryLit_one": "{{count}} étoile allumée en tout",
     "summaryLit_other": "{{count}} étoiles allumées en tout",
     "summaryLit_many": "{{count}} étoiles allumées en tout",
@@ -414,11 +341,11 @@
     "left_many": "Encore {{count}} étoiles",
     "light": "Allumer",
     "startAt": "Commence par {{star}}",
-    "all": "Les {{count}} constellations",
+    "all": "Les {{count}} planètes",
     "badge": "{{name}}, étoiles allumées : {{lit}} sur {{total}}",
     "badgeDone": "{{name}}, collectée",
-    "subject": "{{subject}}, constellations collectées : {{done}} sur {{total}}",
-    "none": "Tes matières n’ont pas encore de constellations."
+    "subject": "{{subject}}, planètes collectées : {{done}} sur {{total}}",
+    "none": "Tes matières n’ont pas encore de planètes."
   },
   "collection138": {
     "notTaken": "Matière non suivie"
@@ -437,9 +364,9 @@
   },
   "search138": {
     "open": "Rechercher",
-    "label": "Rechercher des constellations et des notions",
-    "placeholder": "Constellation ou notion",
-    "groupRegions": "Constellations",
+    "label": "Rechercher des planètes et des notions",
+    "placeholder": "Planète ou notion",
+    "groupRegions": "Planètes",
     "groupUnits": "Notions",
     "empty": "Aucun résultat pour « {{query}} ».",
     "count_one": "{{count}} résultat",
@@ -450,18 +377,18 @@
     "keys": "↑ ↓ pour choisir · Entrée pour y aller"
   },
   "index138": {
-    "trigger": "{{name}} – toutes les constellations",
-    "label": "{{subject}} : constellations"
+    "trigger": "{{name}} – toutes les planètes",
+    "label": "{{subject}} : planètes"
   },
   "carousel138": {
     "position": "{{subject}} · {{index}} / {{count}}",
-    "prevRegion": "Constellation précédente : {{name}}",
-    "nextRegion": "Constellation suivante : {{name}}",
+    "prevRegion": "Planète précédente : {{name}}",
+    "nextRegion": "Planète suivante : {{name}}",
     "zoomIn": "Voir toutes les étoiles",
     "notEnrolled": "Matière non suivie"
   },
   "constellationNav": {
-    "label": "Changer de constellation"
+    "label": "Changer de planète"
   },
   "contextTips": {
     "prerequisites": "Les étoiles sous « {{first}} » te préparent à celle-ci.",
@@ -470,8 +397,8 @@
   },
   "emptyStates": {
     "album": {
-      "closest": "Ta première constellation est proche",
-      "start": "Collectionne ta première constellation",
+      "closest": "Ta première planète est presque complète",
+      "start": "Collectionne ta première planète",
       "toGo_one": "Encore {{count}} étoile",
       "toGo_many": "Encore {{count}} étoiles",
       "toGo_other": "Encore {{count}} étoiles",
@@ -487,22 +414,22 @@
     }
   },
   "tree": {
-    "label": "Constellations de {{subject}}",
+    "label": "Planètes de {{subject}}",
     "number": "numéro {{number}} sur {{count}}",
-    "showCarousel": "Une constellation à la fois",
+    "showCarousel": "Une planète à la fois",
     "foundations": "Bases ({{count}})",
     "buildsOn": "S’appuie sur",
     "leadsTo": "Mène à",
     "inSubject": "{{name}}, {{subject}}",
     "acrossSeveral": "{{relation}} · {{subject}} ({{count}})",
-    "acrossSeveralLabel": "{{count}} constellations, {{subject}}",
-    "foundationsOpen": "Montrer les bases : {{count}} constellations sous ton année scolaire",
+    "acrossSeveralLabel": "{{count}} planètes, {{subject}}",
+    "foundationsOpen": "Montrer les bases : {{count}} planètes sous ton année scolaire",
     "foundationsClose": "Replier les bases",
     "presumed": "{{name}}, sous ton année scolaire",
     "gap": "{{name}}, lacune dans les bases, étoiles allumées : {{lit}} sur {{total}}",
     "fog": "Loin devant, dans le brouillard : {{name}}",
     "lighthouse": "Phare : {{name}}",
-    "horizon": "Chapitre d’horizon : {{name}}"
+    "horizon": "Planète lointaine : {{name}}"
   },
   "lighthouse": {
     "toggle": "Mes phares",
@@ -513,7 +440,7 @@
     "remove": "Retirer",
     "removeLabel": "Retirer le phare : {{name}}",
     "log": "Discussion avec Murmi",
-    "opener": "Salut, je suis Murmi. Qu’est-ce que tu aimes faire, et qu’est-ce qui t’intrigue ces temps ? Je t’aide à trouver un phare loin dans la nébuleuse.",
+    "opener": "Salut, je suis Murmi. Qu’est-ce que tu aimes faire, et qu’est-ce qui t’intrigue ces temps ? Je t’aide à trouver un phare loin dans l’espace.",
     "openerHas": "Tu as déjà des phares : {{names}}. Tu veux en changer un, en ajouter un, ou parler d’autre chose ?",
     "inputLabel": "Dis à Murmi ce que tu aimes",
     "send": "Envoyer",
@@ -522,7 +449,7 @@
     "setLabel": "Choisir comme phare : {{name}}",
     "isSet": "Phare",
     "isSetLabel": "Déjà un phare : {{name}}",
-    "horizon": "Chapitre de l’horizon",
+    "horizon": "Planète lointaine",
     "limit": "Tu peux avoir deux phares au plus. Retire d’abord un phare ci-dessus.",
     "lit": "Le phare « {{name}} » est allumé ! Tu en veux un autre, ou un différent ?",
     "announceSet": "Phare choisi : {{name}}. Son chemin s’affiche maintenant sur la carte.",
@@ -571,19 +498,19 @@
     "steps": {
       "map": {
         "tree": {
-          "title": "Chaque planète est un chapitre",
+          "title": "Voici tes planètes",
           "body": "Les plus proches du sol viennent en premier."
         },
         "next": {
-          "title": "Ton prochain chapitre",
+          "title": "Ta prochaine planète",
           "body": "Le petit vaisseau y vole. Touche la planète."
         },
         "card": {
-          "title": "Un chapitre de près",
-          "body": "Ouvre-le pour voir ce qu’il contient.",
-          "bodyNeeds": "« {{needs}} » : utile à savoir avant. Ouvre-le pour voir ce qu’il contient.",
-          "bodyLeads": "« {{leads}} » : là où il te mène. Ouvre-le pour voir ce qu’il contient.",
-          "bodyNeedsLeads": "« {{needs}} » : utile à savoir avant ; « {{leads}} » : là où il te mène. Ouvre-le maintenant."
+          "title": "Une planète de près",
+          "body": "Ouvre-la pour voir ses îles.",
+          "bodyNeeds": "« {{needs}} » : utile à savoir avant. Ouvre-la pour voir ses îles.",
+          "bodyLeads": "« {{leads}} » : là où elle te mène. Ouvre-la pour voir ses îles.",
+          "bodyNeedsLeads": "« {{needs}} » : utile à savoir avant ; « {{leads}} » : là où elle te mène. Ouvre-la maintenant."
         },
         "light": {
           "title": "Suis le chemin",
@@ -595,7 +522,7 @@
         },
         "back": {
           "title": "Retour à la carte du ciel",
-          "body": "« {{subject}} » te ramène à tous les chapitres."
+          "body": "« {{subject}} » te ramène à toutes les planètes."
         },
         "lighthouse": {
           "title": "Un but au loin",

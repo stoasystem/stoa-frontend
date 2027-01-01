@@ -16,7 +16,7 @@
     "retry": "Riprova"
   },
   "firstLanding": {
-    "carousel": "Ogni costellazione è un capitolo e le sue stelle sono ciò che imparerai. Inizia dalla prima.",
+    "carousel": "Ogni pianeta ha delle isole. Svolgi le lezioni di un’isola e la sua stella si accende. Inizia dal primo pianeta.",
     "later": "Prima dai un’occhiata",
     "findOwn": "Trova la mia stella"
   },
@@ -66,7 +66,7 @@
   },
   "firstReveal": {
     "title": "La tua prima stella è accesa!",
-    "body": "Quando un’intera costellazione è accesa, entra nella tua collezione. Prossima: {{name}}",
+    "body": "Quando tutte le stelle di un pianeta sono accese, il pianeta entra nella tua collezione. Poi: {{name}}",
     "show": "Mostra la prossima stella",
     "later": "Capito"
   },
@@ -93,7 +93,7 @@
     "keys": "Tastiera: frecce verso il più vicino da quel lato, Tab segue il corso, + e − per lo zoom.",
     "label": "Cosa significano le stelle",
     "pointer": "Trascina per spostarti, scorri o pizzica per lo zoom. Scegli una stella per vederne il capitolo; premila e trascinala (sul touch, prima tienila premuta) per vedere a cosa è collegata.",
-    "choose": "Nella vista d’insieme, tocca una costellazione per avvicinarla; scorri o pizzica ancora per leggere ogni stella. Apri la stella che vuoi: il percorso dorato è solo un suggerimento.",
+    "choose": "Nella vista d’insieme, tocca un pianeta per avvicinarlo; scorri o pizzica ancora per leggere ogni stella. Apri la stella che vuoi: il percorso dorato è solo un suggerimento.",
     "reviewDue": "Da ripassare",
     "waiting": "Si basa su stelle non ancora accese"
   },
@@ -123,7 +123,7 @@
   },
   "stage": {
     "label": "Mappa stellare: {{subject}}",
-    "nebulae": "Nebulose"
+    "nebulae": "Pianeti"
   },
   "star": {
     "progress": "{{percent}}% delle lezioni svolte",
@@ -184,7 +184,7 @@
     "group": "Zoom",
     "in": "Ingrandisci",
     "out": "Riduci",
-    "whole": "Torna a tutta la costellazione"
+    "whole": "Torna a tutto il pianeta"
   },
   "clusterGuide": {
     "gotIt": "Capito",
@@ -220,7 +220,7 @@
     "reviewDue_other": "{{count}} schede da ripassare",
     "reveal": {
       "title": "Questa è la tua galassia.",
-      "body": "Ogni pianeta è una materia; il sole mostra quante stelle hai acceso in tutto."
+      "body": "Le tue materie girano intorno al sole, che mostra quante stelle hai acceso in tutto."
     },
     "brighter": "La tua galassia è diventata un po’ più luminosa. La prossima volta riparti da «Continua a imparare».",
     "junior": {
@@ -230,13 +230,13 @@
       "underWay": "Stai lavorando su: {{star}}",
       "start": "Si parte",
       "goOn": "Continua",
-      "reveal": "Ogni pianeta è una materia. Iniziamo da: {{subject}}.",
+      "reveal": "Ecco le tue materie. Iniziamo da: {{subject}}.",
       "brighter": "La tua galassia brilla di più!",
       "again": "Te lo ricordi? {{star}}",
       "repeat": "Ripassa",
-      "pick": "Scegli un pianeta.",
-      "look": "Guarda le tue costellazioni.",
-      "album": "Costellazioni",
+      "pick": "Scegli una materia.",
+      "look": "Guarda la tua collezione di pianeti.",
+      "album": "Collezione",
       "retry": "Riprova",
       "failed": {
         "title": "Non riesco a vedere le stelle.",
@@ -321,104 +321,31 @@
       "physics-magnets": "Magneti e motori",
       "physics-ac-radio": "Corrente alternata e onde radio",
       "physics-fields-modern": "Campi elettrici e fisica moderna"
-    },
-    "constellations": {
-      "Gem": "Gemelli",
-      "Lep": "Lepre",
-      "Mon": "Unicorno",
-      "Vul": "Volpetta",
-      "Vir": "Vergine",
-      "Tau": "Toro",
-      "Crt": "Cratere",
-      "LMi": "Leone Minore",
-      "CMa": "Cane Maggiore",
-      "Lyn": "Lince",
-      "CVn": "Cani da Caccia",
-      "CMi": "Cane Minore",
-      "Tri": "Triangolo",
-      "Cam": "Giraffa",
-      "For": "Fornace",
-      "Cnc": "Cancro",
-      "Ari": "Ariete",
-      "Scl": "Scultore",
-      "Lac": "Lucertola",
-      "Cep": "Cefeo",
-      "PsA": "Pesce Australe",
-      "Cas": "Cassiopea",
-      "Peg": "Pegaso",
-      "Aur": "Auriga",
-      "UMi": "Orsa Minore",
-      "Cap": "Capricorno",
-      "Equ": "Cavallino",
-      "CrB": "Corona Boreale",
-      "Sex": "Sestante",
-      "Leo": "Leone",
-      "Crv": "Corvo",
-      "Com": "Chioma di Berenice",
-      "Lib": "Bilancia",
-      "Boo": "Boote",
-      "Ser": "Serpente",
-      "Aql": "Aquila",
-      "Sge": "Freccia",
-      "Sct": "Scudo",
-      "Lyr": "Lira",
-      "Cyg": "Cigno",
-      "Del": "Delfino",
-      "Ant": "Macchina Pneumatica",
-      "Aqr": "Acquario",
-      "Cet": "Balena",
-      "Dra": "Dragone",
-      "Hya": "Idra",
-      "Oph": "Ofiuco",
-      "Pyx": "Bussola",
-      "And": "Andromeda",
-      "UMa": "Orsa Maggiore",
-      "Ori": "Orione",
-      "Per": "Perseo",
-      "Psc": "Pesci",
-      "Her": "Ercole",
-      "Oct": "Ottante",
-      "Lup": "Lupo",
-      "Nor": "Squadra",
-      "TrA": "Triangolo Australe",
-      "Sco": "Scorpione",
-      "Cir": "Compasso",
-      "Eri": "Eridano",
-      "Pup": "Poppa",
-      "Gru": "Gru",
-      "Cen": "Centauro",
-      "CrA": "Corona Australe",
-      "Tel": "Telescopio",
-      "Sgr": "Sagittario",
-      "Mic": "Microscopio",
-      "Pic": "Pittore",
-      "Cae": "Bulino",
-      "Col": "Colomba"
     }
   },
   "collection137": {
-    "title": "Collezione di costellazioni",
-    "collectedUnit": "raccolte",
-    "count": "Costellazioni raccolte: {{done}} su {{total}}",
+    "title": "Collezione di pianeti",
+    "collectedUnit": "raccolti",
+    "count": "Pianeti raccolti: {{done}} su {{total}}",
     "summaryLit_one": "{{count}} stella accesa in tutto",
     "summaryLit_other": "{{count}} stelle accese in tutto",
     "summaryLit_many": "{{count}} stelle accese in tutto",
-    "next_one": "Prossima: {{name}} · ancora {{count}} stella",
-    "next_other": "Prossima: {{name}} · ancora {{count}} stelle",
-    "next_many": "Prossima: {{name}} · ancora {{count}} stelle",
+    "next_one": "Prossimo: {{name}} · ancora {{count}} stella",
+    "next_other": "Prossimo: {{name}} · ancora {{count}} stelle",
+    "next_many": "Prossimo: {{name}} · ancora {{count}} stelle",
     "open": "Apri la collezione",
-    "nearly": "Quasi complete",
+    "nearly": "Quasi completi",
     "startHere": "Da dove iniziare",
     "left_one": "Ancora {{count}} stella",
     "left_other": "Ancora {{count}} stelle",
     "left_many": "Ancora {{count}} stelle",
     "light": "Accendi",
     "startAt": "Inizia da {{star}}",
-    "all": "Tutte le {{count}} costellazioni",
+    "all": "Tutti i {{count}} pianeti",
     "badge": "{{name}}, stelle accese: {{lit}} su {{total}}",
-    "badgeDone": "{{name}}, raccolta",
-    "subject": "{{subject}}, costellazioni raccolte: {{done}} su {{total}}",
-    "none": "Le tue materie non hanno ancora costellazioni."
+    "badgeDone": "{{name}}, raccolto",
+    "subject": "{{subject}}, pianeti raccolti: {{done}} su {{total}}",
+    "none": "Le tue materie non hanno ancora pianeti."
   },
   "collection138": {
     "notTaken": "Materia non seguita"
@@ -437,9 +364,9 @@
   },
   "search138": {
     "open": "Cerca",
-    "label": "Cerca costellazioni e punti di conoscenza",
-    "placeholder": "Costellazione o punto di conoscenza",
-    "groupRegions": "Costellazioni",
+    "label": "Cerca pianeti e punti di conoscenza",
+    "placeholder": "Pianeta o punto di conoscenza",
+    "groupRegions": "Pianeti",
     "groupUnits": "Punti di conoscenza",
     "empty": "Nessun risultato per «{{query}}».",
     "count_one": "{{count}} risultato",
@@ -450,18 +377,18 @@
     "keys": "↑ ↓ per scegliere · Invio per andarci"
   },
   "index138": {
-    "trigger": "{{name}} – tutte le costellazioni",
-    "label": "{{subject}}: costellazioni"
+    "trigger": "{{name}} – tutti i pianeti",
+    "label": "{{subject}}: pianeti"
   },
   "carousel138": {
     "position": "{{subject}} · {{index}} / {{count}}",
-    "prevRegion": "Costellazione precedente: {{name}}",
-    "nextRegion": "Costellazione successiva: {{name}}",
+    "prevRegion": "Pianeta precedente: {{name}}",
+    "nextRegion": "Pianeta successivo: {{name}}",
     "zoomIn": "Vedi tutte le stelle",
     "notEnrolled": "Materia non seguita"
   },
   "constellationNav": {
-    "label": "Cambia costellazione"
+    "label": "Cambia pianeta"
   },
   "contextTips": {
     "prerequisites": "Le stelle sotto «{{first}}» ti preparano a questa.",
@@ -470,8 +397,8 @@
   },
   "emptyStates": {
     "album": {
-      "closest": "La tua prima costellazione è vicina",
-      "start": "Raccogli la tua prima costellazione",
+      "closest": "Il tuo primo pianeta è quasi completo",
+      "start": "Raccogli il tuo primo pianeta",
       "toGo_one": "Ancora {{count}} stella",
       "toGo_many": "Ancora {{count}} stelle",
       "toGo_other": "Ancora {{count}} stelle",
@@ -487,22 +414,22 @@
     }
   },
   "tree": {
-    "label": "Costellazioni di {{subject}}",
+    "label": "Pianeti di {{subject}}",
     "number": "numero {{number}} di {{count}}",
-    "showCarousel": "Una costellazione alla volta",
+    "showCarousel": "Un pianeta alla volta",
     "foundations": "Basi ({{count}})",
     "buildsOn": "Si basa su",
     "leadsTo": "Porta a",
     "inSubject": "{{name}}, {{subject}}",
     "acrossSeveral": "{{relation}} · {{subject}} ({{count}})",
-    "acrossSeveralLabel": "{{count}} costellazioni in {{subject}}",
-    "foundationsOpen": "Mostra le basi: {{count}} costellazioni sotto il tuo anno scolastico",
+    "acrossSeveralLabel": "{{count}} pianeti in {{subject}}",
+    "foundationsOpen": "Mostra le basi: {{count}} pianeti sotto il tuo anno scolastico",
     "foundationsClose": "Richiudi le basi",
     "presumed": "{{name}}, sotto il tuo anno scolastico",
     "gap": "{{name}}, lacuna nelle basi, stelle accese: {{lit}} su {{total}}",
     "fog": "Lontano, nella nebbia: {{name}}",
     "lighthouse": "Faro: {{name}}",
-    "horizon": "Capitolo d’orizzonte: {{name}}"
+    "horizon": "Pianeta lontano: {{name}}"
   },
   "lighthouse": {
     "toggle": "I miei fari",
@@ -513,7 +440,7 @@
     "remove": "Togli",
     "removeLabel": "Togli il faro: {{name}}",
     "log": "Chat con Murmi",
-    "opener": "Ciao, sono Murmi. Che cosa ti piace fare, e che cosa ti incuriosisce in questo periodo? Ti aiuto a trovare un faro lontano nella nebulosa.",
+    "opener": "Ciao, sono Murmi. Che cosa ti piace fare, e che cosa ti incuriosisce in questo periodo? Ti aiuto a trovare un faro lontano nello spazio.",
     "openerHas": "Hai già dei fari: {{names}}. Vuoi cambiarne uno, aggiungerne uno o parlare d’altro?",
     "inputLabel": "Racconta a Murmi che cosa ti piace",
     "send": "Invia",
@@ -522,7 +449,7 @@
     "setLabel": "Scegli come faro: {{name}}",
     "isSet": "Faro",
     "isSetLabel": "Già un faro: {{name}}",
-    "horizon": "Capitolo dell’orizzonte",
+    "horizon": "Pianeta lontano",
     "limit": "Puoi avere al massimo due fari. Prima togline uno qui sopra.",
     "lit": "Il faro «{{name}}» è acceso! Ne vuoi un altro, o uno diverso?",
     "announceSet": "Faro scelto: {{name}}. Il suo percorso ora appare sulla mappa.",
@@ -571,18 +498,18 @@
     "steps": {
       "map": {
         "tree": {
-          "title": "Ogni pianeta è un capitolo",
+          "title": "Ecco i tuoi pianeti",
           "body": "I più vicini al suolo vengono per primi."
         },
         "next": {
-          "title": "Il tuo prossimo capitolo",
+          "title": "Il tuo prossimo pianeta",
           "body": "La navicella ci sta volando. Tocca il pianeta."
         },
         "card": {
-          "title": "Un capitolo da vicino",
-          "body": "Aprilo per vedere cosa c’è dentro.",
-          "bodyNeeds": "«{{needs}}»: utile da sapere prima. Aprilo per vedere cosa c’è dentro.",
-          "bodyLeads": "«{{leads}}»: dove ti porta. Aprilo per vedere cosa c’è dentro.",
+          "title": "Un pianeta da vicino",
+          "body": "Aprilo per vedere le sue isole.",
+          "bodyNeeds": "«{{needs}}»: utile da sapere prima. Aprilo per vedere le sue isole.",
+          "bodyLeads": "«{{leads}}»: dove ti porta. Aprilo per vedere le sue isole.",
           "bodyNeedsLeads": "«{{needs}}» è utile da sapere prima, «{{leads}}» mostra dove ti porta. Ora aprilo."
         },
         "light": {
@@ -595,7 +522,7 @@
         },
         "back": {
           "title": "Torna alla mappa stellare",
-          "body": "«{{subject}}» ti riporta a tutti i capitoli."
+          "body": "«{{subject}}» ti riporta a tutti i pianeti."
         },
         "lighthouse": {
           "title": "Una meta lontana",

@@ -179,17 +179,18 @@ describe('the constellation tree\'s view toggle stacked over the zoom pair (card
     expect(meets(t, zoom.getBoundingClientRect())).toBe(false)
   })
 
-  it('goes beside the pair, level with its top, where over it would cover a star of the tree (360 x 640)', () => {
+  it('goes beside the pair, level with its top, where there is no room over it under the top line, and says how much of the tree that takes (360 x 640)', () => {
     const small = { left: 0, top: 0, width: 360, height: 640 }
-    const { root, zoom } = stageWith(small, { left: 298, top: 454, width: 46, height: 90 }, [['data-tree-node', { left: 310, top: 385, width: 46, height: 46 }]])
+    const { root, zoom } = stageWith(small, { left: 298, top: 129, width: 46, height: 90 }, [])
     const toggle = control(small, 46, 16)
     root.append(toggle)
-    stackOverCorner(root, toggle, zoom)
+    expect(stackOverCorner(root, toggle, zoom)).toBe(0)
+    root.style.setProperty('--starmap-top-line', '80px')
+    expect(stackOverCorner(root, toggle, zoom)).toBe(46 + CORNER_STACK_GAP)
     const t = toggle.getBoundingClientRect()
-    expect(t.top).toBe(454)
+    expect(t.top).toBe(129)
     expect(298 - t.right).toBe(CORNER_STACK_GAP)
     expect(meets(t, zoom.getBoundingClientRect())).toBe(false)
-    expect(meets(t, root.querySelector<HTMLElement>('[data-tree-node]')!.getBoundingClientRect())).toBe(false)
   })
 
   it('steps out of the way with the pair', () => {
@@ -198,7 +199,7 @@ describe('the constellation tree\'s view toggle stacked over the zoom pair (card
     zoom.style.visibility = 'hidden'
     const toggle = control(phone, 46, 16)
     root.append(toggle)
-    stackOverCorner(root, toggle, zoom)
+    expect(stackOverCorner(root, toggle, zoom)).toBeNull()
     expect(toggle.style.visibility).toBe('hidden')
   })
 })

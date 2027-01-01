@@ -23,8 +23,6 @@ export type ConstellationRegion = {
   constellation: string
   /** 星座区名的 i18n 键。 */
   nameKey: string
-  /** 星座本名的 i18n 键。 */
-  constellationNameKey: string
   /** 知识点 unitId，按星序：第 i 个落在星座第 i 颗连线星上，也是学习顺序。 */
   units: string[]
   /** 连线星比知识点多出的装饰星数，不算进度。 */
@@ -43,7 +41,6 @@ const ALL: readonly ConstellationRegion[] = REGIONS_137.map(
     subjectId: r.subjectId,
     constellation: r.constellation,
     nameKey: `starmap:regions137.regions.${r.regionId}`,
-    constellationNameKey: `starmap:regions137.constellations.${r.constellation}`,
     units: [...r.units],
     spare: Math.max(0, (lineStars.get(r.constellation) ?? r.units.length) - r.star.filter((i) => i >= 0).length),
     parent: r.parent,

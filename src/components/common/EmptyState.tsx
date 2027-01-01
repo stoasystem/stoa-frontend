@@ -8,6 +8,8 @@ type EmptyStateProps = {
   action?: ReactNode
   /** What Murmi is doing while there is nothing here. Omit for the usual quiet. */
   mood?: MurmiMood
+  /** Murmi at all. Off on the administrators' pages, which have none (#981). */
+  murmi?: boolean
 }
 
 /**
@@ -17,7 +19,7 @@ type EmptyStateProps = {
  * product feels least finished, so the marmot stands in for the thing that is
  * missing — and says nothing the text does not already say.
  */
-export function EmptyState({ title, description, message, action, mood = 'calm' }: EmptyStateProps) {
+export function EmptyState({ title, description, message, action, mood = 'calm', murmi = true }: EmptyStateProps) {
   const body = description ?? message
 
   return (
@@ -25,7 +27,7 @@ export function EmptyState({ title, description, message, action, mood = 'calm' 
       className="mx-auto flex flex-col items-center text-center"
       style={{ gap: 'var(--state-gap)', maxWidth: 'var(--state-measure)' }}
     >
-      <Murmi mood={mood} size="var(--murmi-state)" />
+      {murmi && <Murmi mood={mood} size="var(--murmi-state)" />}
       <div>
         {title && <p className="m-0 text-base font-semibold text-foreground">{title}</p>}
         {body && (

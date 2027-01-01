@@ -34,13 +34,57 @@ import { NavigationType, useLocation, useNavigationType } from 'react-router-dom
  * is.
  */
 
-type ReportName = (pathname: string, name: string | null) => void
+/**
+ * `wait`: the route's own name, from a page that names itself once its data is
+ * in (a lesson, #994). The arrival waits for that name, `NAME_WAIT_MS` at most,
+ * and says the route's name if none comes.
+ */
+type ReportName = (pathname: string, name: string | null, options?: { wait?: boolean }) => void
 
 const ReportNameContext = createContext<ReportName>(() => {})
+const ReleaseNameContext = createContext<(pathname: string) => void>(() => {})
+
+/** How long an arrival waits for a page that names itself. */
+export const NAME_WAIT_MS = 3000
+
+/** The name a page gave itself, so its route's generic one does not overwrite the tab. */
+let ownName: { pathname: string; name: string } | null = null
+
+/** The name the page at `pathname` gave itself with usePageName, if it did. */
+export function pageOwnName(pathname: string): string | null {
+  return ownName?.pathname === pathname ? ownName.name : null
+}
 
 /** For PageTitle: the name of the page shown at `pathname`, or null if it has none to say. */
 export function useReportPageName(): ReportName {
   return useContext(ReportNameContext)
+}
+
+/**
+ * For a page whose route is `namedByPage` (#994): its own name, for the tab and
+ * for what is said on arrival. `undefined` while it is still being read; `null`
+ * when it has none (not found, failed), and the route's name stands.
+ */
+export function usePageName(name: string | null | undefined) {
+  const { pathname } = useLocation()
+  const report = useContext(ReportNameContext)
+  const release = useContext(ReleaseNameContext)
+  useEffect(() => {
+    if (name === undefined) return
+    if (name) {
+      const own = { pathname, name }
+      ownName = own
+      document.title = `${name} · STOA`
+      report(pathname, name)
+      // Left, or renamed: the next page's route names it again.
+      return () => {
+        if (ownName === own) ownName = null
+      }
+    } else {
+      if (ownName?.pathname === pathname) ownName = null
+      release(pathname)
+    }
+  }, [name, pathname, report, release])
 }
 
 /** On the page itself, or on an element that was taken out of it. */
@@ -127,6 +171,8 @@ export function RouteArrival({ children }: { children: ReactNode }) {
   /** Whether the change of path to `pathname` is the reader's move to another page. */
   const arrival = useRef<{ pathname: string; moved: boolean } | null>(null)
   const spoken = useRef(0)
+  /** A page that names itself, still being waited for: where, and the route's name to say if it never does. */
+  const waiting = useRef<{ pathname: string; name: string | null; timer: ReturnType<typeof setTimeout> } | null>(null)
   const [said, setSaid] = useState<{ name: string; count: number } | null>(null)
 
   const currentMain = () => pages.current?.querySelector('main') ?? null
@@ -151,6 +197,7 @@ export function RouteArrival({ children }: { children: ReactNode }) {
   const settle = useCallback(() => {
     const path = pending.current
     if (path === null) return
+    if (waiting.current?.pathname === path) return
     const report = named.current?.pathname === path ? named.current : null
     const targets = arrivalTargets(pages.current)
     if (!report && targets.length === 0) return
@@ -182,7 +229,17 @@ export function RouteArrival({ children }: { children: ReactNode }) {
   }, [])
 
   const reportName = useCallback<ReportName>(
-    (path, name) => {
+    (path, name, options) => {
+      if (options?.wait) {
+        if (waiting.current) clearTimeout(waiting.current.timer)
+        const timer = setTimeout(() => releaseRef.current(path), NAME_WAIT_MS)
+        waiting.current = { pathname: path, name, timer }
+        return
+      }
+      if (waiting.current?.pathname === path) {
+        clearTimeout(waiting.current.timer)
+        waiting.current = null
+      }
       named.current = { pathname: path, name }
       if (path === shown.current) shownOnceSettled(path)
       // The page behind a loading screen has just arrived. Its name is
@@ -192,6 +249,24 @@ export function RouteArrival({ children }: { children: ReactNode }) {
     },
     [settle, shownOnceSettled],
   )
+
+  /** The page that names itself has no name: the route's stands. */
+  const release = useCallback(
+    (path: string) => {
+      const wait = waiting.current
+      if (wait?.pathname !== path) return
+      reportName(path, wait.name)
+    },
+    [reportName],
+  )
+  const releaseRef = useRef(release)
+  useEffect(() => {
+    releaseRef.current = release
+  }, [release])
+
+  useEffect(() => () => {
+    if (waiting.current) clearTimeout(waiting.current.timer)
+  }, [])
 
   // Decided as the new page is put in the document, before it is painted and
   // before its passive effects run: it starts at its top, and a place it
@@ -231,6 +306,7 @@ export function RouteArrival({ children }: { children: ReactNode }) {
 
   return (
     <ReportNameContext.Provider value={reportName}>
+      <ReleaseNameContext.Provider value={release}>
       {/* No box of its own: it only marks where the pages are. */}
       <div ref={pages} className="contents" data-route-pages="">
         {children}
@@ -239,6 +315,7 @@ export function RouteArrival({ children }: { children: ReactNode }) {
       <div role="status" aria-live="polite" aria-atomic="true" className="sr-only" data-route-announcer="">
         {said && <span key={said.count}>{said.name}</span>}
       </div>
+      </ReleaseNameContext.Provider>
     </ReportNameContext.Provider>
   )
 }
