@@ -126,6 +126,16 @@ function takeFocus(target: HTMLElement) {
 }
 
 /**
+ * For an error drawn in place of part of a page (#1007): it takes focus, as
+ * the page's own error does on arrival, when focus was lost with what it
+ * replaced or is still where the arrival left it, on <main>. Focus the reader
+ * put elsewhere (Ask's composer) stays there.
+ */
+export function takeFocusIfLost(target: HTMLElement) {
+  if (focusLost() || document.activeElement?.matches('main[data-route-focus]')) takeFocus(target)
+}
+
+/**
  * For a page that arrives as a skeleton: the arrival could only put focus on
  * its <main>. Once what was `loading` is drawn, focus goes on to the heading,
  * if it is still where the arrival left it.

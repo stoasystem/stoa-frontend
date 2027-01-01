@@ -1,6 +1,7 @@
 import { Suspense, useEffect, useState, type ReactNode } from 'react'
 import { useParams } from 'react-router-dom'
 import { useHeadingAfterLoading } from '@/app/router/RouteArrival'
+import { PartErrorBoundary } from '@/components/common/AppErrorBoundary'
 import { AskHost } from '@/features/ask/AskHost'
 import type { AskRoute } from '@/features/ask/useAskController'
 import { MapExtrasProvider } from '@/features/starmap/fold/mapExtras'
@@ -11,7 +12,8 @@ import { StarMapRouteChunk } from '@/pages/map/starMapRouteChunk'
 /**
  * The star map (or the page given instead) fills Ask's sky surface; the panel stays outside its token scope.
  * The map's route and engine load on demand (#984): until they are in, the same dot as while the sky is read,
- * inside the shell, so Ask's dock stays mounted.
+ * inside the shell, so Ask's dock stays mounted. A map that fails shows the page's error in its place, and
+ * Ask stays as the student left it (#1007).
  */
 export function PlanetScreen({ ask, children }: { ask?: AskRoute; children?: ReactNode }) {
   const { subjectId } = useParams()
@@ -21,7 +23,9 @@ export function PlanetScreen({ ask, children }: { ask?: AskRoute; children?: Rea
       <AskHost route={ask} browsingSubjectId={subjectId}>
         {children ?? (
           <MapExtrasProvider>
-            <StarMapOnceLoaded />
+            <PartErrorBoundary onSky>
+              <StarMapOnceLoaded />
+            </PartErrorBoundary>
           </MapExtrasProvider>
         )}
       </AskHost>
