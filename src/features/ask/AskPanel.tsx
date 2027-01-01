@@ -593,7 +593,7 @@ export function AskPanel({
         className="shrink-0"
         // On a phone, as high off the bottom as the docked composer it opens
         // from (`DOCKED_COMPOSER.phone`): Ask's composer stands where that one
-        // stood (src/motion). A safe-area bottom (#789) has to move both at once.
+        // stood (src/motion). Both go by one bottom over the safe area (#881).
         style={phone ? { paddingTop: 0, paddingLeft: DOCKED_COMPOSER.phone.inset, paddingRight: DOCKED_COMPOSER.phone.inset, paddingBottom: DOCKED_COMPOSER.phone.bottom } : columnPadding(column, 0, 14, 16)}
       >
         {isStreaming && (

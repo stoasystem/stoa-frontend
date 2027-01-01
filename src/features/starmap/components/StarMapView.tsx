@@ -54,6 +54,7 @@ import { TOUCH_REACH } from '@/components/base/Button'
 import { formattingLocale } from '@/i18n/languages'
 import { useTopBarSlot } from '@/layouts/topBarSlot'
 import { Fraction } from '@/components/common/Numerals'
+import { pageBottomInset } from '@/features/ask/askLayout'
 import { PlanetGlyph } from '@/features/solarSystem/PlanetGlyph'
 import { SubjectFold, subjectPlanet } from '@/features/starmap/components/PlanetSwitcher'
 import { STAR_CARD_PLACE, StarCard } from '@/features/starmap/components/StarCard'
@@ -738,7 +739,7 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
       const rect = stage.getBoundingClientRect()
       const isWideNow = isWide({ width: rect.width, height: rect.height })
       const style = getComputedStyle(stage)
-      const bottomInset = parseFloat(style.getPropertyValue('--page-bottom-inset')) || 0
+      const bottomInset = pageBottomInset(stage)
       // 行星地平线正中的高度，底部的轮播卡停在它之上（CarouselCard）。
       stage.style.setProperty('--starmap-horizon', `${Math.ceil(horizonReach(Math.round(rect.height)))}px`)
       // On a phone a chosen star is framed above its collapsed sheet (#139).

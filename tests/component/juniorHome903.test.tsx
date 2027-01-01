@@ -13,6 +13,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { demoStarMap } from '@/dev/demo/sky/demoStarMap'
 import { asNewcomer } from '@/dev/demo/sky/newcomer'
 import { demoStarMapOverride } from '@/dev/preview/lighting'
+import { PHONE_COMPOSER_BOTTOM } from '@/features/ask/askLayout'
 import { continueWay } from '@/features/solarSystem/continueWay'
 import { SUN_REACH, columnsOf, juniorMinHeight, placeJunior } from '@/features/solarSystem/juniorLayout'
 import { juniorPlanets } from '@/features/solarSystem/juniorPlanets'
@@ -253,7 +254,7 @@ describe("Ask's dock", () => {
   it('is the ways to ask as buttons, with their height kept clear on the page', () => {
     open(demoMap())
     expect(choice('write')).toBeVisible()
-    expect(page().style.getPropertyValue('--page-bottom-inset')).toMatch(/^(100|112)px$/)
+    expect(['100px', `calc(${PHONE_COMPOSER_BOTTOM} + 78px)`]).toContain(page().style.getPropertyValue('--page-bottom-inset'))
   })
 
   it('opens the field and the latest conversations on "Write"', async () => {
@@ -329,7 +330,7 @@ describe('the tier', () => {
       expect(document.querySelector('[data-solar-total]')).not.toBeNull()
       expect(document.querySelector('[data-solar-continue-link]')).toHaveAttribute('href', continueWay(continueTarget(map, takenOf(planetsOf(map.subjects)), undefined)!).to)
       expect(document.querySelector('[data-ask-docked] [data-composer="docked"]')).toHaveStyle({ height: '46px' })
-      expect(document.querySelector<HTMLElement>('[data-ask-page]')!.style.getPropertyValue('--page-bottom-inset')).toMatch(/^(68|80)px$/)
+      expect(['68px', `calc(${PHONE_COMPOSER_BOTTOM} + 46px)`]).toContain(document.querySelector<HTMLElement>('[data-ask-page]')!.style.getPropertyValue('--page-bottom-inset'))
     },
   )
 })

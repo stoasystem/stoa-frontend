@@ -9,6 +9,7 @@ import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type Keyb
 import { useTranslation } from 'react-i18next'
 import { Fraction } from '@/components/common/Numerals'
 import { progressInOrder } from '@/features/starmap/constellation/regions'
+import { pageBottomInset } from '@/features/ask/askLayout'
 import type { StarMap } from '@/features/starmap/model/starMap'
 import type { JumpTarget } from '@/features/starmap/search/searchIndex'
 import { cn } from '@/lib/utils'
@@ -56,7 +57,7 @@ export function ConstellationIndex({ map, subjectId, subjectName, wide, currentR
       const stage = panel.closest<HTMLElement>('[data-starmap-stage]')
       if (!stage) return
       const box = stage.getBoundingClientRect()
-      const inset = parseFloat(getComputedStyle(stage).getPropertyValue('--page-bottom-inset')) || 0
+      const inset = pageBottomInset(stage)
       const top = panel.getBoundingClientRect().top
       setRoom(box.height > 0 ? Math.max(0, Math.floor(box.bottom - inset - INDEX_COMPOSER_GAP - top)) : null)
     }
