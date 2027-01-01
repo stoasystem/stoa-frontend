@@ -49,6 +49,8 @@ import '@/features/starmap/junior/junior.css'
 const CORNER_FROM = 1100
 /** Between the lowest name and Murmi. */
 const UNDER = 10
+/** Room kept between the name of the planet you are on and Murmi, when the page first shows it. */
+const NAME_GAP_SHOWN = 12
 
 export type JuniorMapProps = {
   /** The sky as it is. */
@@ -128,13 +130,14 @@ export function JuniorMap({ map, shown, waitingRegionId, ownerId, review, onReve
     (unitId: string) => {
       const at = plan.stops[order.split(' ').indexOf(regionOf.get(unitId) ?? '')]
       const scroller = page.current
-      // On a small screen the page scrolls: out of sight, it waits.
-      if (!at || !scroller || at.y < scroller.scrollTop || at.y > scroller.scrollTop + scroller.clientHeight) return null
+      // On a small screen the page scrolls: out of sight, or behind Murmi at the foot of what is seen, it waits.
+      const footTop = scroller ? Math.min(sky.height, scroller.scrollTop + scroller.clientHeight - foot.height) : 0
+      if (!at || !scroller || at.y < scroller.scrollTop || at.y > footTop) return null
       // Its label keeps clear of everything written: the names, where you are, Murmi. A planet it may cover.
       const keepClear = [
         ...plan.stops.map(({ x, y, r }, i) => ({ x0: x - (sizes[i]?.width ?? 0) / 2, x1: x + (sizes[i]?.width ?? 0) / 2, y0: y + r, y1: y + r + 5 + (sizes[i]?.height ?? 0) })),
         { x0: 0, x1: sky.width, y0: 0, y1: head.height },
-        { x0: 0, x1: sky.width, y0: sky.height, y1: sky.height + foot.height },
+        { x0: 0, x1: sky.width, y0: footTop, y1: footTop + foot.height },
       ]
       return { x: at.x, y: at.y, size: at.r * 1.2, keepClear }
     },
@@ -143,6 +146,34 @@ export function JuniorMap({ map, shown, waitingRegionId, ownerId, review, onReve
   const glow = useRef<HTMLDivElement>(null)
   const ignite = usePlanetGlow(glow, locate)
   const at = roles.indexOf('current')
+  // Murmi stays at the foot of what is seen (#900): where the path is taller than the room, the page first shows the
+  // planet you are on with its name above Murmi. It keeps to that while the page settles (names measured, the reminder
+  // arriving under Murmi, Ask's inset), until you scroll yourself.
+  useEffect(() => {
+    const scroller = page.current
+    if (!scroller) return
+    let yoursNow = false
+    const yours = () => {
+      yoursNow = true
+    }
+    const place = () => {
+      const says = scroller.querySelector<HTMLElement>('[data-junior-says]')
+      const name = scroller.querySelector<HTMLElement>('[data-junior-stop="current"] [data-junior-name]')
+      if (yoursNow || !says || !name) return
+      const bottom = name.getBoundingClientRect().bottom - scroller.getBoundingClientRect().top + scroller.scrollTop + NAME_GAP_SHOWN
+      scroller.scrollTop = Math.max(0, bottom - (scroller.clientHeight - says.offsetHeight))
+    }
+    const events = ['wheel', 'touchstart', 'keydown', 'pointerdown'] as const
+    for (const event of events) scroller.addEventListener(event, yours, { passive: true })
+    // The border box: Murmi grows by its padding too, when Ask moves its box.
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(place)
+    for (const child of scroller.querySelectorAll('[data-junior-says], [data-junior-says] + div, [data-junior-stop]')) observer?.observe(child, { box: 'border-box' })
+    place()
+    return () => {
+      observer?.disconnect()
+      for (const event of events) scroller.removeEventListener(event, yours)
+    }
+  }, [subjectId, order])
   useJuniorLight(canvas, plan, { width: sky.width, height: sky.height, current: at, still, held: paused || busy || waitingRegionId !== null })
 
   const wholeSky = { to: pathForTarget(subjectId, { layer: 'map' }) + withWholeSky(search, true), state: { fromJuniorPath: true } satisfies FromJuniorPath }
@@ -186,39 +217,47 @@ export function JuniorMap({ map, shown, waitingRegionId, ownerId, review, onReve
       </div>
       <div ref={page} data-junior-page className="absolute inset-0 overflow-x-hidden overflow-y-auto overscroll-contain">
         <div className="relative flex min-h-full flex-col">
-          <div ref={head.ref} className="absolute inset-x-0 top-0 z-4 flex items-start justify-between gap-3 px-4 pt-1 pb-3 sm:px-6 sm:pt-4 sm:pb-4">
-            <Link
-              to={'/' + withWholeSky(search, false)}
-              aria-label={t('shell136.backToGalaxy')}
-              data-starmap-galaxy-link
-              className="inline-flex min-h-11 shrink-0 items-center gap-1 text-[15px] font-bold whitespace-nowrap text-[color:var(--on-sky-text-body)] hover:opacity-70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-            >
-              <ChevronLeft size={18} strokeWidth={1.8} aria-hidden="true" />
-              <span aria-hidden="true">{t('shell136.galaxy')}</span>
-            </Link>
-            <div className="flex min-w-0 flex-col items-end gap-2">
-              <div className="flex min-w-0 items-center gap-2.5 sm:gap-3.5">
-                {/* The narrowest phones have room for the subject's name only; its planet is at the foot of the page. */}
-                <PlanetGlyph body={ownBody} size={phone ? '48px' : '72px'} className="-my-2 shrink-0 max-[359px]:hidden" />
-                <div className="min-w-0">
-                  <h1 className="junior-subject">{map.subject.name}</h1>
-                  <p className="m-0 mt-1.5 flex gap-1.5">
-                    <span className="sr-only">{t('junior.learnedOf', { count: stops.length, done: learned })}</span>
-                    {stops.map(({ regionId, role, progress }) => (
-                      <span key={regionId} aria-hidden="true" data-junior-dot={progress.state === 'done' ? 'learned' : role === 'next' ? 'next' : 'current'} className="junior-dot" />
-                    ))}
-                  </p>
+          {/* Kept in sight while a short phone scrolls the path, as Murmi is at the foot; of no height, so the path lays out as before. */}
+          <div className="sticky top-0 z-4 h-0">
+            <div ref={head.ref} className="absolute inset-x-0 top-0 flex items-start justify-between gap-3 px-4 pt-1 pb-3 sm:px-6 sm:pt-4 sm:pb-4">
+              <Link
+                to={'/' + withWholeSky(search, false)}
+                aria-label={t('shell136.backToGalaxy')}
+                data-starmap-galaxy-link
+                className="inline-flex min-h-11 shrink-0 items-center gap-1 text-[15px] font-bold whitespace-nowrap text-[color:var(--on-sky-text-body)] hover:opacity-70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              >
+                <ChevronLeft size={18} strokeWidth={1.8} aria-hidden="true" />
+                <span aria-hidden="true">{t('shell136.galaxy')}</span>
+              </Link>
+              <div className="flex min-w-0 flex-col items-end gap-2">
+                <div className="flex min-w-0 items-center gap-2.5 sm:gap-3.5">
+                  {/* The narrowest phones have room for the subject's name only; its planet is at the foot of the page. */}
+                  <PlanetGlyph body={ownBody} size={phone ? '48px' : '72px'} className="-my-2 shrink-0 max-[359px]:hidden" />
+                  <div className="min-w-0">
+                    <h1 className="junior-subject">{map.subject.name}</h1>
+                    <p className="m-0 mt-1.5 flex gap-1.5">
+                      <span className="sr-only">{t('junior.learnedOf', { count: stops.length, done: learned })}</span>
+                      {stops.map(({ regionId, role, progress }) => (
+                        <span key={regionId} aria-hidden="true" data-junior-dot={progress.state === 'done' ? 'learned' : role === 'next' ? 'next' : 'current'} className="junior-dot" />
+                      ))}
+                    </p>
+                  </div>
                 </div>
+                {corner && reminder}
               </div>
-              {corner && reminder}
             </div>
           </div>
 
-          {/* Read and reached first after where you are, drawn under the path. */}
+          {/*
+            Read and reached first after where you are, drawn under the path. On a short phone the path is taller than the
+            room and the page scrolls (#900): Murmi and the buttons stay at the foot of what is seen, clear of Ask's docked
+            box (its bottom padding is `--page-bottom-inset`, which Ask sets from where it puts the box), and the path
+            scrolls behind them.
+          */}
           <div
             ref={foot.ref}
             data-junior-says
-            className="relative z-4 order-last mx-auto w-full max-w-[640px] px-3"
+            className="sticky bottom-0 z-4 order-last mx-auto w-full max-w-[640px] px-3"
             style={{ paddingBottom: `calc(var(--page-bottom-inset, 0px) + var(--space-12) + ${notice}px)` }}
           >
             <MurmiSays mood="pointing" {...says} />
