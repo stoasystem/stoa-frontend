@@ -161,3 +161,33 @@ test('reduced motion: the rings going out keep no square frame', async ({ page, 
   // Still, the ring itself is drawn heavier, as every still ring of the motion library is.
   for (const [, stroke] of outlines) expect(stroke).toBe(still)
 })
+
+for (const tier of ['full', 'simple'] as const) {
+  for (const width of [320, 375]) {
+    test(`the ${tier} home at ${width} px cannot be moved sideways while its rings are at their widest`, async ({ page, backend }) => {
+      const world = new StudentWorld(backend)
+      world.install()
+      backend.on('GET', '/practice/knowledge-map', () => ({ status: 200, body: fiveSubjects() }))
+      if (tier === 'simple') backend.on('GET', '/students/me/profile', () => ({ status: 200, body: { ...world.profile(), interfaceMode: 'simple' } }))
+      await page.emulateMedia({ reducedMotion: 'no-preference' })
+      await page.setViewportSize({ width, height: 700 })
+      await signInAsStudent(page)
+      await page.goto('/')
+      await expect(page.locator('[data-solar-home] [data-solar-box]')).toBeVisible()
+      await expect(page.locator('.solar-planet-glyph').first()).toBeVisible()
+      await page.waitForTimeout(1000)
+      // Whichever planet has them (the last one learned, a new student's first): the rings as the home draws them, on every planet.
+      await page.evaluate(() => {
+        for (const glyph of Array.from(document.querySelectorAll('.solar-planet-glyph'))) {
+          const size = glyph.querySelector('svg')!.getAttribute('width')
+          const ring = (attrs: string) => `<svg aria-hidden="true" viewBox="-72 -72 144 144" width="${size}" height="${size}" ${attrs}><circle class="solar-last-ring" r="56"/></svg>`
+          glyph.insertAdjacentHTML('beforeend', ring('class="attn-ripple" data-solar-ripple') + `<span data-solar-beacon class="contents">${ring('class="attn-beacon" data-attn-ring="1"')}</span>`)
+        }
+      })
+      await widest(page)
+      const box = await page.locator('[data-solar-box]').evaluate((element) => ({ scroll: element.scrollWidth, client: element.clientWidth, page: document.documentElement.scrollWidth }))
+      expect(box.scroll, 'the home\'s own box').toBeLessThanOrEqual(box.client)
+      expect(box.page, 'the page').toBeLessThanOrEqual(width)
+    })
+  }
+}
