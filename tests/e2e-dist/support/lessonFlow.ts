@@ -25,11 +25,11 @@ const EXERCISES = [
 ]
 const RIGHT = ['1/2', '1', 'One', 'A mill', 'One half']
 
-/** `exercises`: which of the five, counted from 1. */
-export function installFlow(backend: MockBackend, exercises: number[] = [1, 2, 3, 4, 5]) {
+/** `exercises`: which of the five, counted from 1. `prompt`: what the first one asks instead, read at each request (#979). */
+export function installFlow(backend: MockBackend, exercises: number[] = [1, 2, 3, 4, 5], prompt?: () => string) {
   const lessons = [1, 2, 3].map((n) => ({ id: `reducing-${n}`, title: `Part ${n}`, subjectId: 'math', gradeLevel: '8', unitId: UNIT, topicId: 'fractions', estimatedMinutes: 5 }))
   let done = 1
-  new StudentWorld(backend).install()
+  Object.assign(new StudentWorld(backend), { locale: flowLocale }).install()
   backend.on('GET', '/practice/curriculum/catalog', () => ({
     status: 200,
     body: {
@@ -64,7 +64,13 @@ export function installFlow(backend: MockBackend, exercises: number[] = [1, 2, 3
   }))
   backend.on('GET', '/practice/lessons/{lesson_id}', () => ({
     status: 200,
-    body: { ...lessons[1], topic: 'Reducing fractions', difficulty: 'intro', status: 'available', challenges: exercises.map((n) => EXERCISES[n - 1]) },
+    body: {
+      ...lessons[1],
+      topic: 'Reducing fractions',
+      difficulty: 'intro',
+      status: 'available',
+      challenges: exercises.map((n, index) => (index === 0 && prompt ? { ...EXERCISES[n - 1], prompt: prompt() } : EXERCISES[n - 1])),
+    },
   }))
   backend.on('POST', '/practice/challenges/{challenge_id}/answer', ({ body, pathname }) => {
     const index = EXERCISES.findIndex((exercise) => pathname.includes(`/${exercise.challengeId}/`))
@@ -160,6 +166,19 @@ export function installFlow(backend: MockBackend, exercises: number[] = [1, 2, 3
       }),
     },
   }))
+}
+
+/** The account's language for `installFlowIn` (#975): what is measured there is the labels' width. */
+let flowLocale: StudentWorld['locale'] = 'en'
+
+/** `installFlow` for an account in `locale`. */
+export function installFlowIn(locale: StudentWorld['locale'], backend: MockBackend, exercises?: number[]) {
+  flowLocale = locale
+  try {
+    installFlow(backend, exercises)
+  } finally {
+    flowLocale = 'en'
+  }
 }
 
 export async function openFlow(page: Page, size: { width: number; height: number }, reducedMotion: 'reduce' | 'no-preference' = 'no-preference', path = LESSON_PATH) {

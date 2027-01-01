@@ -1,8 +1,7 @@
 /*
- * 卡 138 D：星图搜索的纯函数。数据只取已加载的星图：四科的星座区名、星座本地名与拉丁名、知识点名。
+ * 卡 138 D：星图搜索的纯函数。数据只取已加载的星图：四科的星座区名与知识点名（真实星座的名字不再搜得到，#871）。
  * 匹配不分大小写、不分变音符：Übung、Uebung、ubung 相同，ß 与 ss 相同。
  */
-import { CONSTELLATIONS } from '@/features/starmap/constellation/constellationSky.data'
 import { progressInOrder, regionById, regionOfUnit, type ConstellationRegion } from '@/features/starmap/constellation/regions'
 import { starLook, subjectOfNebula, type StarLook, type StarMap } from '@/features/starmap/model/starMap'
 import { clusterPath } from '@/features/starmap/view/layers'
@@ -22,7 +21,7 @@ export type SearchEntry = {
   regionId: string
   unitId?: string
   name: string
-  /** 星座本地名。 */
+  /** 知识点所在星座区的名字；星座区自己为空。 */
   constellation: string
   /** 知识点在星座里的星序，从 1 起；星座区与表外的星为 null。 */
   ordinal: number | null
@@ -49,7 +48,6 @@ export function foldText(text: string): string {
     .trim()
 }
 
-const latinOf = new Map(CONSTELLATIONS.map((c) => [c.id, c.la]))
 const subjectKey = (id: string) => normalSubjectId(id) ?? id
 
 type Translate = (key: string) => string
@@ -67,9 +65,7 @@ export function buildSearchIndex(map: Pick<StarMap, 'stars' | 'subjects' | 'subj
     for (const progress of progressInOrder(map, galaxy.subjectId)) {
       const { region } = progress
       const name = t(region.nameKey)
-      const constellation = t(region.constellationNameKey)
-      const latin = latinOf.get(region.constellation) ?? ''
-      regionInfo.set(region.regionId, { region, constellation, subjectId: galaxy.subjectId, subjectName: galaxy.name })
+      regionInfo.set(region.regionId, { region, constellation: name, subjectId: galaxy.subjectId, subjectName: galaxy.name })
       entries.push({
         kind: 'region',
         id: region.regionId,
@@ -77,13 +73,13 @@ export function buildSearchIndex(map: Pick<StarMap, 'stars' | 'subjects' | 'subj
         subjectName: galaxy.name,
         regionId: region.regionId,
         name,
-        constellation,
+        constellation: '',
         ordinal: null,
         status: { kind: 'count', lit: progress.lit, total: progress.total },
         started: progress.state !== 'untouched',
         order: order++,
         foldedName: foldText(name),
-        haystack: foldText([name, nebulaShort.get(region.regionId) ?? '', constellation, latin].join(' ')),
+        haystack: foldText([name, nebulaShort.get(region.regionId) ?? ''].join(' ')),
       })
     }
   }
@@ -91,7 +87,7 @@ export function buildSearchIndex(map: Pick<StarMap, 'stars' | 'subjects' | 'subj
   for (const star of map.stars) {
     const region = regionOfUnit(star.unitId) ?? regionById(star.nebulaId)
     let info: { constellation: string; subjectId: string; subjectName: string } | undefined = region ? regionInfo.get(region.regionId) : undefined
-    // 重组表之外的知识点：跳到它所在的天区，星座名写天区名。
+    // 重组表之外的知识点：跳到它所在的天区，写天区名。
     if (!region) {
       const nebula = nebulaOf.get(star.nebulaId)
       const galaxy = galaxyOf.get(subjectKey(nebula?.subjectId ?? map.subject.subjectId))
@@ -125,7 +121,7 @@ export function buildSearchIndex(map: Pick<StarMap, 'stars' | 'subjects' | 'subj
   return entries
 }
 
-/** 名字与查询的贴合程度，越小越前：等于、开头、某个词开头、包含、只在星座名里。 */
+/** 名字与查询的贴合程度，越小越前：等于、开头、某个词开头、包含、只在短名里。 */
 function matchRank(entry: SearchEntry, query: string, tokens: string[]): number {
   const name = entry.foldedName
   if (name === query) return 0
@@ -138,7 +134,7 @@ function matchRank(entry: SearchEntry, query: string, tokens: string[]): number 
 
 /**
  * 按查询筛出并排好：星座在前、知识点在后；同类里当前学科优先，已开始的在前，再按贴合程度与自然顺序。
- * 查询的每个词都要出现在名字或星座名里。空查询为空数组。
+ * 查询的每个词都要出现在名字或短名里。空查询为空数组。
  */
 export function searchEntries(entries: readonly SearchEntry[], query: string, currentSubjectId: string): SearchEntry[] {
   const folded = foldText(query)

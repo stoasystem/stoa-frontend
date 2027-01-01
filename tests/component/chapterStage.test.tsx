@@ -15,7 +15,7 @@
  *   reduced motion.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { I18nextProvider } from 'react-i18next'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
@@ -311,11 +311,13 @@ const emptyThread = (id: string) =>
 // Harness
 // ---------------------------------------------------------------------------
 
-function emulate(width: number, { reducedMotion = false } = {}) {
+function emulate(width: number, { reducedMotion = false, height = 900 } = {}) {
   window.matchMedia = ((query: string) => {
     const min = query.match(/min-width:\s*(\d+)px/)
+    // A short window (#975) is asked by its height.
+    const maxHeight = query.match(/max-height:\s*(\d+)px/)
     return {
-      matches: query.includes('prefers-reduced-motion') ? reducedMotion : !min || width >= Number(min[1]),
+      matches: query.includes('prefers-reduced-motion') ? reducedMotion : maxHeight ? height <= Number(maxHeight[1]) : !min || width >= Number(min[1]),
       media: query,
       onchange: null,
       addEventListener: () => {},
@@ -338,9 +340,9 @@ function Where() {
 
 function open(
   at: string | { pathname: string; state: unknown },
-  { width = 1280, reducedMotion = false, fromMap = false } = {},
+  { width = 1280, reducedMotion = false, fromMap = false, height = 900 } = {},
 ) {
-  emulate(width, { reducedMotion })
+  emulate(width, { reducedMotion, height })
   // A query that keeps its own retry (the sky's, #368) retries at once.
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, retryDelay: 0 } } })
   // Come from the star map, which has read the sky.
@@ -466,7 +468,7 @@ describe('the chapter', () => {
     const progress = screen.getByRole('progressbar', { name: 'Chapter progress' })
     // What the point still needs, as the star map counts it (#342): exercises
     // answered right, not lessons.
-    expect(progress).toHaveAttribute('aria-valuetext', '1 of 3 lessons done. 7 more exercises to answer right before this point lights.')
+    expect(progress).toHaveAttribute('aria-valuetext', '1 of 3 lessons done. 7 more exercises to answer right before this star lights up.')
     expect(progress).toHaveAttribute('aria-valuenow', '33')
     // A lesson open to the student can be tested out of; a done one cannot (#96).
     const more = await openMore()
@@ -792,6 +794,38 @@ describe('the practice stage', () => {
     expect(within(verdict).getAllByText(/^Correct\.?$/)).toHaveLength(1)
   })
 
+  it('reads the verdict out once, its formulas in words, not again when they are typeset (#974)', async () => {
+    vi.mocked(submitChallengeAnswer).mockResolvedValueOnce({
+      challengeId: 'ch-1',
+      correct: true,
+      feedback: '**Well done.**',
+      explanation: '$3x = 15$, so $x = \\frac{15}{3}$.',
+      attemptsRemaining: 2,
+    })
+    open('/chapter/u-5/l-2')
+
+    await screen.findByRole('heading', { level: 2, name: '3x + 5 = 20' })
+    const region = () => document.querySelector('[data-stage-feedback]')!.closest('[aria-live="polite"]') as HTMLElement
+    // What the live region reads out: its text, but none of what is hidden from a screen reader.
+    const said = () => {
+      const copy = region().cloneNode(true) as HTMLElement
+      for (const hidden of copy.querySelectorAll('[aria-hidden="true"]')) hidden.remove()
+      return copy.textContent ?? ''
+    }
+    await userEvent.click(screen.getByRole('radio', { name: /x = 5/ }))
+    await userEvent.click(screen.getByRole('button', { name: 'Check answer' }))
+
+    await screen.findByText('Correct')
+    // At once, before KaTeX has set the formulas: words, never the source.
+    const first = said()
+    expect(first).toContain('Well done.')
+    expect(first).toContain('x equals 15 over 3')
+    expect(first).not.toMatch(/[$*\\]/)
+    // Once they are set, what is read is the same: nothing new to read again.
+    await waitFor(() => expect(region().querySelectorAll('.katex').length).toBe(2))
+    expect(said()).toBe(first)
+  })
+
   it('finishes the lesson, and the chapter reads its progress again', async () => {
     open('/chapter/u-5/l-2')
 
@@ -921,6 +955,29 @@ describe('the lit button and the verdict stay in view (card 136 review)', () => 
     expect(await screen.findByText('Correct')).toBeInTheDocument()
     expect(scrollTo).toHaveBeenCalledWith({ top: 100, behavior: 'smooth' })
     expect(screen.getByRole('button', { name: 'Next question' })).toHaveFocus()
+  })
+
+  // #975 review: under about 500 px the page scrolls, not the exercise: the verdict and the lit button are brought up there.
+  it('scrolls the page in a window under 500 px tall, the lit button in view with the verdict', async () => {
+    const rect = HTMLElement.prototype.getBoundingClientRect as unknown as ReturnType<typeof vi.fn>
+    rect.mockImplementation(function (this: HTMLElement) {
+      const [top, bottom] = this.hasAttribute('data-stage-page')
+        ? [0, 390]
+        : this.hasAttribute('data-stage-feedback')
+          ? [300, 360]
+          : this.hasAttribute('data-stage-action-bar')
+            ? [370, 440]
+            : [0, 0]
+      return { top, bottom, left: 0, right: 0, width: 0, height: bottom - top, x: 0, y: top, toJSON: () => ({}) } as DOMRect
+    })
+    open('/chapter/u-5/l-2', { width: 844, height: 390 })
+    await userEvent.click(await screen.findByRole('radio', { name: /x = 5/ }))
+    await userEvent.click(screen.getByRole('button', { name: 'Check answer' }))
+    expect(await screen.findByText('Correct')).toBeInTheDocument()
+    expect(scrollTo).toHaveBeenCalledTimes(1)
+    expect(scrollTo.mock.contexts[0]).toBe(stage())
+    // Down to the lit button's row, which stands after the verdict here.
+    expect(scrollTo.mock.calls[0][0]).toEqual({ top: 50, behavior: 'smooth' })
   })
 
   it('jumps instead of gliding under reduced motion', async () => {
@@ -1171,6 +1228,71 @@ describe('Ask beside the stage', () => {
     expect(screen.queryByRole('dialog', { name: 'Ask' })).not.toBeInTheDocument()
     expect(stage()).not.toHaveAttribute('inert')
     expect(dockedField()).toHaveFocus()
+  })
+
+  describe('in a short window (#975)', () => {
+    it('on a phone, makes the docked composer one button that opens the sheet and takes the keyboard back', async () => {
+      vi.mocked(createConversation).mockImplementation(() => new Promise(() => {}))
+      open('/chapter/u-5/l-2', { width: 375, height: 667 })
+      await screen.findByRole('heading', { level: 2, name: '3x + 5 = 20' })
+      const docked = document.querySelector<HTMLElement>('[data-ask-docked]')!
+      expect(docked).toHaveAttribute('data-ask-compact')
+      expect(within(docked).queryByRole('textbox')).not.toBeInTheDocument()
+      expect(stage()).toHaveAttribute('data-stage-short')
+
+      const button = within(docked).getByRole('button', { name: 'Ask' })
+      await userEvent.click(button)
+      const sheet = screen.getByRole('dialog', { name: 'Ask' })
+      expect(within(sheet).getByRole('textbox', { name: 'Your question' })).toHaveFocus()
+
+      await userEvent.keyboard('{Escape}')
+      expect(screen.queryByRole('dialog', { name: 'Ask' })).not.toBeInTheDocument()
+      expect(within(document.querySelector<HTMLElement>('[data-ask-docked]')!).getByRole('button', { name: 'Ask' })).toHaveFocus()
+    })
+
+    it('on a phone, keeps Skip beside Check rather than under it', async () => {
+      open('/chapter/u-5/l-2', { width: 375, height: 667 })
+      await screen.findByRole('heading', { level: 2, name: '3x + 5 = 20' })
+      const row = document.querySelector<HTMLElement>('[data-stage-actions]')!
+      expect(row.className).not.toMatch(/flex-col/)
+      expect(within(row).getByRole('button', { name: 'Skip' })).toBeInTheDocument()
+    })
+
+    it('on a wide screen, leaves the tab on the edge as the way into Ask, with no composer docked', async () => {
+      open('/chapter/u-5/l-2', { width: 1280, height: 700 })
+      await screen.findByRole('heading', { level: 2, name: '3x + 5 = 20' })
+      expect(document.querySelector('[data-ask-docked]')).toBeNull()
+      expect(screen.getByRole('button', { name: /^Ask: / })).toBeInTheDocument()
+    })
+
+    it('starts the next question at the top of the page that scrolls under 500 px', async () => {
+      open('/chapter/u-5/l-2', { width: 844, height: 390 })
+      await userEvent.click(await screen.findByRole('radio', { name: /x = 5/ }))
+      await userEvent.click(screen.getByRole('button', { name: 'Check answer' }))
+      const next = await screen.findByRole('button', { name: 'Next question' })
+      stage().scrollTop = 240
+      await userEvent.click(next)
+      await screen.findByRole('heading', { level: 2, name: 'What is 12 ÷ 4?' })
+      expect(stage().scrollTop).toBe(0)
+    })
+
+    it('keeps room for the Ask button as wide as it is, beside the action row and the cards’ button', async () => {
+      const width = vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockImplementation(function (this: HTMLElement) {
+        return this.closest('[data-ask-compact]') ? 125 : 0
+      })
+      open('/chapter/u-5/l-2', { width: 375, height: 667 })
+      await screen.findByRole('heading', { level: 2, name: '3x + 5 = 20' })
+      expect(stage()).toHaveAttribute('data-ask-compact-room')
+      expect(stage().closest<HTMLElement>('[data-stage-host]')!.style.getPropertyValue('--ask-compact-width')).toBe('125px')
+      width.mockRestore()
+    })
+
+    it('is not short at full height: the composer stays docked', async () => {
+      open('/chapter/u-5/l-2', { width: 375, height: 812 })
+      await screen.findByRole('heading', { level: 2, name: '3x + 5 = 20' })
+      expect(dockedField()).toBeInTheDocument()
+      expect(stage()).not.toHaveAttribute('data-stage-short')
+    })
   })
 
   describe('in a conversation already open', () => {
@@ -1431,9 +1553,9 @@ describe('lit is the star map\'s word (#342)', () => {
     star = { state: 'in_progress', unmetExercises: 2 }
     open('/chapter/u-5')
 
-    expect(await screen.findByRole('progressbar', { name: 'Chapter progress' })).toHaveAttribute('aria-valuetext', '3 of 3 lessons done. 2 more exercises to answer right before this point lights.')
-    expect(screen.getByText('2 more exercises to answer right before this point lights.')).toBeVisible()
-    expect(screen.queryByText('This knowledge point is lit.')).not.toBeInTheDocument()
+    expect(await screen.findByRole('progressbar', { name: 'Chapter progress' })).toHaveAttribute('aria-valuetext', '3 of 3 lessons done. 2 more exercises to answer right before this star lights up.')
+    expect(screen.getByText('2 more exercises to answer right before this star lights up.')).toBeVisible()
+    expect(screen.queryByText('This star is lit.')).not.toBeInTheDocument()
   })
 
   it('calls it lit when the sky does', async () => {
@@ -1441,7 +1563,7 @@ describe('lit is the star map\'s word (#342)', () => {
     star = { state: 'lit', unmetExercises: 0 }
     open('/chapter/u-5')
 
-    expect(await screen.findByText('This knowledge point is lit.')).toBeInTheDocument()
+    expect(await screen.findByText('This star is lit.')).toBeInTheDocument()
     // The whole chapter: cheering, and moving (#592).
     const murmi = document.querySelector('[data-isle-murmi] [data-murmi]')
     expect(murmi).toHaveAttribute('data-murmi', 'cheering')
@@ -1816,5 +1938,126 @@ describe('figures (#504)', () => {
     open('/chapter/u-5/l-2')
     await screen.findByRole('heading', { level: 2, name: '3x + 5 = 20' })
     expect(document.querySelector('[data-exercise-figure]')).toBeNull()
+  })
+})
+
+describe('the explanation cards and the strip (#788)', () => {
+  const sections = [
+    { id: 'card-1', title: 'What balancing means', body: 'Do the same to both sides.' },
+    { id: 'card-2', title: 'Undo in reverse', body: 'Take away first, then divide.' },
+  ]
+
+  it('counts no question and offers no hint while the cards are read, on a phone', async () => {
+    vi.mocked(getPracticeLesson).mockResolvedValue({ ...lesson, sections })
+    open('/chapter/u-5/l-2', { width: 375 })
+
+    await screen.findByRole('region', { name: 'Explanation' })
+    expect(screen.queryByText(/Question 1 of 2/)).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Hint' })).toBeNull()
+    expect(getPracticeHint).not.toHaveBeenCalled()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Start the exercises' }))
+    await screen.findByRole('heading', { level: 2, name: '3x + 5 = 20' })
+    expect(screen.getByText(/Question 1 of 2/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Hint' })).toBeInTheDocument()
+  })
+
+  it.each([375, 1280])('opens the cards again from an exercise and comes back to it as it was (%ipx)', async (width) => {
+    vi.mocked(getPracticeLesson).mockResolvedValue({ ...lesson, sections })
+    open('/chapter/u-5/l-2', { width })
+
+    // Not over the cards themselves.
+    await screen.findByRole('region', { name: 'Explanation' })
+    expect(screen.queryByRole('button', { name: 'Read the explanation again' })).toBeNull()
+    await userEvent.click(screen.getByRole('button', { name: 'Start the exercises' }))
+
+    await screen.findByRole('heading', { level: 2, name: '3x + 5 = 20' })
+    await userEvent.click(screen.getByRole('radio', { name: 'x = 5' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Check answer' }))
+    await screen.findByText('Correct')
+
+    await userEvent.click(screen.getByRole('button', { name: 'Read the explanation again' }))
+    const cards = await screen.findByRole('region', { name: 'Explanation' })
+    expect(within(cards).getByRole('heading', { level: 2, name: 'Explanation' })).toHaveFocus()
+    expect(screen.queryByText(/Question 1 of 2/)).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Start the exercises' })).toBeNull()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Back to the exercises' }))
+    // The answer checked and its verdict are still there, and the way on.
+    expect(await screen.findByRole('heading', { level: 2, name: '3x + 5 = 20' })).toBeInTheDocument()
+    expect(screen.getByText('Correct')).toBeInTheDocument()
+    expect(screen.getByRole('radio', { name: 'x = 5' })).toBeChecked()
+    expect(screen.getByText(/Question 1 of 2/)).toBeInTheDocument()
+    expect(submitChallengeAnswer).toHaveBeenCalledTimes(1)
+    await userEvent.click(screen.getByRole('button', { name: 'Next question' }))
+    expect(await screen.findByRole('heading', { level: 2, name: 'What is 12 ÷ 4?' })).toBeInTheDocument()
+  })
+
+  it('offers no way back to cards a lesson does not have', async () => {
+    vi.mocked(getPracticeLesson).mockResolvedValue({ ...lesson, sections: [] })
+    open('/chapter/u-5/l-2', { width: 375 })
+    await screen.findByRole('heading', { level: 2, name: '3x + 5 = 20' })
+    expect(screen.queryByRole('button', { name: 'Read the explanation again' })).toBeNull()
+  })
+})
+
+describe('a drawing on a grid in a lesson (#788)', () => {
+  const GRID = {
+    xMin: 0,
+    xMax: 10,
+    yMin: 0,
+    yMax: 8,
+    step: 1,
+    axes: true,
+    labels: ['A', 'B'],
+    given: { points: [], segments: [], polygons: [] },
+    limits: { points: 26, segments: 30, polygons: 6 },
+  }
+  const SOLUTION = { points: [{ label: 'A', x: 2, y: 3 }], segments: [], polygons: [] }
+
+  /** Lays the grid out at 1 px a viewbox unit (40 a step, 30 margin) and taps (x, y). */
+  function tap(x: number, y: number) {
+    const surface = document.querySelector<HTMLElement>('[data-grid-surface]')!
+    const svg = surface.querySelector('svg')!
+    svg.getBoundingClientRect = () => ({ left: 0, top: 0, width: 460, height: 380, right: 460, bottom: 380, x: 0, y: 0, toJSON: () => ({}) })
+    fireEvent.click(surface, { clientX: 30 + x * 40, clientY: 30 + (8 - y) * 40 })
+  }
+
+  async function drawAndCheck(correct: boolean) {
+    vi.mocked(getPracticeLesson).mockResolvedValue({
+      ...lesson,
+      challenges: [
+        challenge('grid-1', { type: 'grid_drawing', prompt: 'Draw the point A(2|3).', grid: GRID, options: undefined }),
+        lesson.challenges[1],
+      ],
+    })
+    vi.mocked(submitChallengeAnswer).mockResolvedValue({
+      challengeId: 'grid-1',
+      correct,
+      feedback: correct ? 'Right where it belongs.' : 'Look at the axes again.',
+      attemptsRemaining: correct ? 2 : 1,
+      standardDrawing: SOLUTION,
+    })
+    open('/chapter/u-5/l-2')
+    await screen.findByRole('heading', { level: 2, name: 'Draw the point A(2|3).' })
+    tap(2, 3)
+    await userEvent.click(screen.getByRole('button', { name: 'Check answer' }))
+    expect(submitChallengeAnswer).toHaveBeenCalledWith('grid-1', { answer: SOLUTION })
+  }
+
+  it('shows a right drawing under a right answer, as the review does', async () => {
+    await drawAndCheck(true)
+    await screen.findByText('Correct')
+    const block = document.querySelector<HTMLElement>('[data-stage-standard-drawing]')!
+    expect(block).not.toBeNull()
+    expect(within(block).getByText('A right drawing')).toBeInTheDocument()
+    expect(within(block).getByRole('img', { name: /^A right drawing: A\(2\|3\)$/ })).toBeInTheDocument()
+    expect(within(block).getByText('Other drawings can be right too.')).toBeInTheDocument()
+  })
+
+  it('holds it back from a wrong answer', async () => {
+    await drawAndCheck(false)
+    await screen.findByText('Not quite')
+    expect(document.querySelector('[data-stage-standard-drawing]')).toBeNull()
   })
 })

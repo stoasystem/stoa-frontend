@@ -33,6 +33,8 @@ type FirstScreenChunk = {
   firstScreen: boolean
   /** Installed packages' modules in the chunk that the first screen never imports, as `package/path`. */
   notImported: string[]
+  /** The project's own modules in the chunk, as `src/...`. */
+  sources: string[]
 }
 
 const ROOT = path.resolve(__dirname, '../..')
@@ -79,6 +81,20 @@ describe('the first screen of a production build', () => {
       .filter((candidate) => candidate.firstScreen)
       .filter((candidate) => candidate.notImported.length > 0)
       .map(({ name, notImported }) => ({ chunk: name, notImported }))
+    expect(carried).toEqual([])
+  })
+
+  // #984: placing the sky as constellations (the tables, about 46 kB gzip)
+  // is a student's star map's, not every visitor's first screen.
+  it('leaves the constellations to the star map', () => {
+    const constellation = (candidate: FirstScreenChunk) =>
+      candidate.sources.filter((source) => source.startsWith('src/features/starmap/constellation/'))
+    // The report does see them, in a chunk that loads later.
+    expect(report.some((candidate) => !candidate.firstScreen && constellation(candidate).length > 0)).toBe(true)
+    const carried = report
+      .filter((candidate) => candidate.firstScreen)
+      .map((candidate) => ({ chunk: candidate.name, constellation: constellation(candidate) }))
+      .filter((candidate) => candidate.constellation.length > 0)
     expect(carried).toEqual([])
   })
 

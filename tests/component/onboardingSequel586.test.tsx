@@ -57,9 +57,10 @@ const OWNER = 'u-1'
 const KP = DEMO_KNOWLEDGE_POINT.unitId
 let server: FakeAskServer
 
-function emulate({ wide = true, reducedMotion = false } = {}) {
+function emulate({ wide = true, reducedMotion = false, short = false } = {}) {
   window.matchMedia = ((query: string) => ({
-    matches: /reduce/.test(query) ? reducedMotion : wide,
+    // A window of full height: not a short one (#975).
+    matches: /reduce/.test(query) ? reducedMotion : /max-height/.test(query) ? short : wide,
     media: query,
     onchange: null,
     addEventListener() {},
@@ -127,7 +128,7 @@ describe('1. the first landing offers two ways on', () => {
     }
     const layer = renderBubble()
     act(() => clock.advance(500))
-    expect(screen.getByRole('heading', { name: 'Each constellation is a chapter, and its stars are what you’ll learn. Start with the first one.' })).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'Every planet has islands. Do an island’s lessons and its star lights up. Start with the first planet.' })).toBeTruthy()
     expect(layer.querySelector('a')).toBeNull()
     expect([...layer.querySelectorAll('button')].map((button) => button.textContent)).toEqual(['Find my own star', 'Look around first'])
 
@@ -268,6 +269,17 @@ describe('3. the practice stage’s "stuck?" tip', () => {
     const tip = await screen.findByRole('complementary', { name: TIP })
     expect(document.querySelector('[data-stage-ask-tip-status]')!.textContent).toBe(TIP)
     expect(tip.contains(document.activeElement)).toBe(false)
+  })
+
+  // #975 review: a short phone has no docked composer for Murmi to point at, so it is not drawn -- nor said, nor spent.
+  it('waits for a taller window on a short phone: neither drawn nor read out', async () => {
+    emulate({ wide: false, short: true })
+    const view = await onStage()
+    view.rerender(<Stage stuck={WRONG} />)
+    act(() => vi.advanceTimersByTime(STUCK_AFTER_MS))
+    await act(async () => {})
+    expect(tipShown()).toBeNull()
+    expect(document.querySelector('[data-stage-ask-tip-status]')!.textContent).toBe('')
   })
 
   it('comes after a minute on an exercise without an answer', async () => {

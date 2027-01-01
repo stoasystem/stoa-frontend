@@ -145,7 +145,13 @@ describe('the search, open and empty', () => {
     const buttons = within(examples).getAllByRole('button')
     expect(buttons.map((b) => b.getAttribute('data-search-example'))).toEqual(['region', 'unit'])
     const mathRegions = regionsOf('math').map((r) => r.regionId)
-    expect(mathRegions).toContain(buttons[0].getAttribute('data-search-id'))
+    const regionId = buttons[0].getAttribute('data-search-id')!
+    expect(mathRegions).toContain(regionId)
+    // The planet's own drawing before its name, a star before a star's (#871).
+    expect(buttons[0].querySelector(`[data-region-planet="${regionId}"]`)).not.toBeNull()
+    expect(buttons[0].querySelector('.lucide')).toBeNull()
+    expect(buttons[1].querySelector('.lucide-star')).not.toBeNull()
+    expect(buttons[1].querySelector('[data-region-planet]')).toBeNull()
     const star = map.stars.find((s) => s.unitId === buttons[1].getAttribute('data-search-id'))!
     expect(star).toBeTruthy()
     expect(buttons[1]).toHaveAccessibleName(`Search for ${star.name}`)

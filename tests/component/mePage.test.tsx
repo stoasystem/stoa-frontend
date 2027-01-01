@@ -14,6 +14,7 @@ import { I18nextProvider } from 'react-i18next'
 import { MemoryRouter, useLocation, useNavigate } from 'react-router-dom'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { AppRoutes } from '@/app/router/AppRoutes'
+import { Button as UiButton } from '@/components/ui/button'
 import i18n from '@/i18n'
 import enAuth from '@/i18n/locales/en/auth.json'
 import enCommon from '@/i18n/locales/en/common.json'
@@ -891,5 +892,58 @@ describe('the answer style on /me (#597)', () => {
     await screen.findByRole('region', { name: enCommon.me.grade.heading })
     await waitFor(() => expect(screen.getByRole('combobox', { name: enCommon.me.grade.label })).toBeEnabled())
     expect(screen.queryByRole('region', { name: style.heading })).toBeNull()
+  })
+})
+
+/*
+ * #990: the student's /me is on the sky, and its filled buttons are the gold
+ * `onSky`, not the cool blue the page's --accent is remapped to. Disabled and
+ * submitting included. The administrator's light /me keeps the accent.
+ */
+describe('the gold buttons on the student’s /me (#990)', () => {
+  const filledOnPage = () => [...document.querySelectorAll<HTMLElement>('main [data-variant="filled"]')]
+
+  it('draws every filled button on the student’s /me gold, disabled and while sending', async () => {
+    const user = userEvent.setup()
+    backend({
+      request: () => new Promise<Response>(() => {}) as unknown as Response,
+    })
+    openAt('/me')
+
+    const grade = await screen.findByRole('region', { name: enCommon.me.grade.heading })
+    const gradeSave = within(grade).getByRole('button', { name: enCommon.me.grade.save })
+    // Nothing changed yet: disabled, and gold all the same.
+    expect(gradeSave).toBeDisabled()
+    expect(gradeSave).toHaveAttribute('data-variant', 'onSky')
+    const style = screen.getByRole('region', { name: enCommon.me.answerStyle.heading })
+    expect(within(style).getByRole('button', { name: enCommon.me.answerStyle.save })).toHaveAttribute('data-variant', 'onSky')
+
+    const password = screen.getByRole('region', { name: enCommon.me.password.heading })
+    expect(within(password).getByRole('button', { name: copy.sendCodeCta })).toHaveAttribute('data-variant', 'onSky')
+    await sendCode(user)
+    // The request never answers: the button stays on "Sending…".
+    const sending = await within(password).findByRole('button', { name: enCommon.actions.sending })
+    expect(sending).toBeDisabled()
+    expect(sending).toHaveAttribute('data-variant', 'onSky')
+
+    expect(filledOnPage()).toEqual([])
+  })
+
+  it('leaves the administrator’s light /me on the accent', async () => {
+    backend()
+    openAt('/me', 'admin')
+
+    const send = await screen.findByRole('button', { name: copy.sendCodeCta })
+    expect(send).toHaveAttribute('data-variant', 'filled')
+    expect(document.querySelector('main [data-variant="onSky"]')).toBeNull()
+  })
+
+  it('paints the other button set’s `onSky` gold too, not Ask’s cool blue', () => {
+    render(<UiButton variant="onSky">x</UiButton>)
+    const classes = screen.getByRole('button', { name: 'x' }).className
+
+    expect(classes).toContain('var(--on-sky-button)')
+    expect(classes).toContain('var(--on-sky-button-edge)')
+    expect(classes).not.toContain('--accent-on-sky')
   })
 })

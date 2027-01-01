@@ -369,7 +369,10 @@
      below what text needs; this is 6.76:1, and ink on it is the same 6.76
      the other way. The two are the same colour to the reader - one is simply
      the version that can be read on a dark surface. */
-  --accent-on-sky: #9AA3CF;                /* card 136: the cool blue Ask is told by */
+  /* Card 136: the cool blue Ask is told by. Review and the student's /me and
+     /assignments read it too, as their --accent (the remap further down); the
+     filled button on /me is the gold --on-sky-button all the same (#990). */
+  --accent-on-sky: #9AA3CF;
   --on-accent-on-sky: #0B0E17;
   --on-sky-button: #D4B06A;                /* filled button on dark: card 136, gold */
   /*
@@ -734,6 +737,8 @@
  *
  * Card 136: the student's /me and /assignments are on the sky too and are
  * built from the same light components, so they carry this remap as well.
+ * /me's filled buttons do not read --accent: they are the base Button's gold
+ * `onSky` (#990), so this cool blue is left to the plain links and controls.
  */
 [data-surface="sky"][data-review-surface] {
   --ground: var(--sky);
@@ -817,7 +822,6 @@
   --attn-ripple-opacity: 0.9;
   --attn-flare-duration: 900ms;
   --attn-flare-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
-  --attn-collect-step: 120ms;
   --attn-blink-duration: 600ms;
   --attn-blink-count: 3;
   --attn-blink-dim: 0.15;
@@ -842,23 +846,25 @@
 }
 
 /*
- * ---- 星座收藏册（卡 137）-------------------------------------------------
- * 徽章尺寸、星座小图与新收集徽章的翻入。类在 src/features/collection/collection.css。
+ * ---- 星球收藏册（卡 137）-------------------------------------------------
+ * 徽章尺寸与进度条。类在 src/features/collection/collection.css。
  */
 :root {
-  --collection-badge-home: 62px;
-  --collection-badge-phone: 50px;
-  --collection-badge-wall: 64px;
-  --collection-badge-cell: 78px;
-  --collection-mini-near: 88px;
-  --collection-mini-share: 0.66;
-  --collection-ring-width: 2.5px;
-  --collection-untouched-opacity: 0.75;
-  --collection-flip-duration: 600ms;
-  --collection-flip-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --collection-badge-home: 68px;
+  --collection-badge-compact: 54px;
+  --collection-badge-wall: 74px;
+  --collection-badge-near: 88px;
+  --collection-badge-cell: 92px;
   --collection-bar-h: 4px;
   --collection-bar-gap: 3px;
   --collection-album-max: 1120px;
+}
+
+@media (max-width: 639px) {
+  :root {
+    --collection-badge-wall: 60px;
+    --collection-badge-near: 76px;
+  }
 }
 
 /*
@@ -883,5 +889,4 @@
 :root {
   --me-page-max: 1312px;
   --me-tabs-h: 40px;
-  --collection-subject-planet: 26px;
 }

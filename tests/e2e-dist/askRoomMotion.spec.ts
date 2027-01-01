@@ -132,7 +132,14 @@ test('beside the map and raised again: one surface, the map laid out anew once e
 
 test('read further up, the thread stays at the message that was being read', async ({ page }) => {
   const log = page.locator(`${ASK} [role="log"]`)
-  await log.evaluate((element) => void (element.scrollTop = 150))
+  // The scroll event comes with the browser's next frame, not with a step: pressed before that, the thread still counts as at its end.
+  await log.evaluate(
+    (element) =>
+      new Promise<void>((done) => {
+        element.addEventListener('scroll', () => setTimeout(done), { once: true })
+        element.scrollTop = 150
+      }),
+  )
   await step(page, 50)
   const reading = () =>
     log.evaluate((element) => {

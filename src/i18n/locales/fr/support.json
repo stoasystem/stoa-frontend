@@ -100,11 +100,11 @@
           },
           {
             "title": "Ta galaxie",
-            "description": "Ton accueil, c’est ta galaxie. Chaque planète est une de tes matières : choisis-en une pour l’ouvrir."
+            "description": "Ton accueil, c’est ta galaxie. Choisis une de tes matières pour l’ouvrir."
           },
           {
-            "title": "Constellations et étoiles",
-            "description": "Sur une planète, chaque constellation est un chapitre et chaque étoile une chose à apprendre. Fais les leçons d’une étoile, et elle s’allume. Allume toutes les étoiles d’une constellation pour l’ajouter à ta collection."
+            "title": "Planètes et étoiles",
+            "description": "Chaque matière a ses planètes, et chaque planète a ses îles. Fais les leçons d’une île, et son étoile s’allume. Allume toutes les étoiles d’une planète pour l’ajouter à ta collection."
           },
           {
             "title": "Poser tes questions",
