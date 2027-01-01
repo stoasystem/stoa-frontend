@@ -18,7 +18,11 @@
          and after a moment the same dot the application shows while it reads.
          Plain CSS here, because the stylesheets come with the application,
          after the release is checked (src/main.tsx). React replaces it on its
-         first render; a start that fails writes its sentence over it. -->
+         first render; a start that fails writes its sentence over it, on the
+         browser's own white, so the sentence never depends on this.
+         The night sky (--sky) and its caption colour (--on-sky-text-caption):
+         the sign-in page and every student page are drawn on that sky, and
+         only staff pages are light, so most starts go from dark to dark. -->
     <style>
       .stoa-boot {
         position: fixed;
@@ -26,13 +30,13 @@
         display: flex;
         align-items: center;
         justify-content: center;
-        background: #f5f5f7;
+        background: #0b0e17;
       }
       .stoa-boot > span {
         width: 12px;
         height: 12px;
         border-radius: 50%;
-        background: #68686d;
+        background: rgba(255, 255, 255, 0.65);
         opacity: 0;
         animation: stoa-boot-in 200ms ease-out 400ms forwards, stoa-boot-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) 600ms infinite;
       }
