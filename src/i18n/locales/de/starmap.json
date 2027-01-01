@@ -381,7 +381,7 @@
   },
   "contextTips": {
     "prerequisites": "Die Sterne unter „{{first}}“ bereiten dich auf diesen hier vor.",
-    "review": "Gelernte Sterne brauchen ab und zu eine kurze Wiederholung. Tipp hier für ein paar Fragen, dann bleibt es dir im Kopf.",
+    "review": "Gelernte Sterne brauchen ab und zu eine kurze Wiederholung. Tipp hier für ein paar Fragen, dann bleibt dir das Gelernte im Kopf.",
     "gotIt": "Verstanden"
   },
   "emptyStates": {
