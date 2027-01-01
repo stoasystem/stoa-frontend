@@ -47,7 +47,8 @@ for (const [name, size, card] of [
     await page.setViewportSize(size)
     await signInAsStudent(page)
     await page.goto(A)
-    await expect(page.getByRole('heading', { level: 1, name: NAME_A })).toBeVisible()
+    // The card's title is an h2 under the map's h1 (#994).
+    await expect(page.locator(card).getByRole('heading', { level: 2, name: NAME_A })).toBeVisible()
     await page.waitForTimeout(800)
     await page.locator(card).evaluate((element) => element.setAttribute('data-the-same', ''))
     const outer = (await page.locator(card).boundingBox())!
@@ -57,7 +58,7 @@ for (const [name, size, card] of [
     await keep(page, 'before')
     await goTo(page, B)
     // Before a single frame: the new star's card, whole, and nothing of the old one within reach.
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText(NAME_B)
+    await expect(page.locator(`${card} #starmap-star-title`).filter({ visible: true })).toHaveText(NAME_B)
     await expect(page.locator(`${card}[data-the-same]`)).toHaveCount(1)
     await expect(page.locator(`${card} [data-star-primary]`).first()).toBeEnabled()
     await expect(page.locator(`${card} [data-motion-swap="out"]`)).toHaveAttribute('inert', '')
@@ -86,7 +87,7 @@ for (const [name, size, card] of [
       await step(page, 30)
       expect(await page.locator(`${card} [data-motion-swap]`).count()).toBeLessThanOrEqual(3)
     }
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText(NAME_A)
+    await expect(page.locator(`${card} #starmap-star-title`).filter({ visible: true })).toHaveText(NAME_A)
     await step(page, 1200)
     await expect(page.locator(`${card} [data-motion-swap]`)).toHaveCount(1)
     await keep(page, 'again')

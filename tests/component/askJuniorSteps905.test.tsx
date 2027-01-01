@@ -381,7 +381,8 @@ describe('what does not change', () => {
     expect(log().getByText('Adding the bottoms.')).toBeInTheDocument()
     expect(log().getByRole('button', { name: "I don't get this step (Step 1)" })).toBeInTheDocument()
     // A size after the leading would take the leading out of the class list.
-    expect(document.querySelector('[data-ask-surface] h2, h2')).toHaveClass('text-[15px]', 'leading-[1.3]')
+    // At /ask the title is the page's h1 (#994); in the classroom it is an h2.
+    expect(document.querySelector('[data-ask-surface] :is(h1, h2), h2')).toHaveClass('text-[15px]', 'leading-[1.3]')
     const bubble = document.querySelector<HTMLElement>('[data-quote-id="a1"]')!
     expect(bubble.style.fontSize).toBe('15px')
   }

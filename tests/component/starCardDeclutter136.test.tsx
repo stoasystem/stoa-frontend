@@ -246,4 +246,11 @@ describe('an open knowledge point’s headings', () => {
     expect(title.tagName).toBe('H2')
     expect(container.querySelectorAll('h1')).toHaveLength(1)
   })
+
+  it('puts the card’s sections under its title, as h3', () => {
+    const map = mathSky()
+    const star = starWithPrerequisites(map)
+    const { container } = show(map, { layer: 'star', nebulaId: star.nebulaId, unitId: star.unitId }, 1280, 800)
+    expect(container.querySelector('#starmap-star-prerequisites')!.tagName).toBe('H3')
+  })
 })

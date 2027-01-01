@@ -126,7 +126,7 @@ function places() {
 /** The star's sheet pulled up (a phone: jsdom's stage has no width), where its columns are. */
 async function openSheet() {
   const name = await waitFor(() => {
-    const button = document.querySelector<HTMLButtonElement>('[data-star-sheet] h1 button')
+    const button = document.querySelector<HTMLButtonElement>('[data-star-sheet] h2 button')
     expect(button).not.toBeNull()
     return button!
   })

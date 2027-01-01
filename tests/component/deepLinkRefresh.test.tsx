@@ -159,7 +159,7 @@ describe('a deep link refreshed in the browser', () => {
     // The demo sky, injected through the star map source the way the design preview does (#131).
     refreshAt('/map/math/numbers/numbers-5', (app) => <DemoStarMapSource>{app}</DemoStarMapSource>)
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'Numbers 5' }, LANDING)).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 2, name: 'Numbers 5' }, LANDING)).toBeInTheDocument()
     expect(window.location.pathname).toBe('/map/math/numbers/numbers-5')
     expect(screen.getByRole('article', { name: 'Numbers 5' })).toBeInTheDocument()
     expect(screen.getByText('Placeholder star · demo content, no chapter.')).toBeInTheDocument()

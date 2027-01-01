@@ -313,9 +313,9 @@ export function StarCardDetails({ map, demo = false, star }: { map: StarMap; dem
 
       {star.skills.length > 0 && (
         <section aria-labelledby="starmap-star-skills" className="flex flex-col gap-1.5">
-          <h2 id="starmap-star-skills" className="m-0 text-[13px] font-semibold text-[color:var(--on-sky-text-body)]">
+          <h3 id="starmap-star-skills" className="m-0 text-[13px] font-semibold text-[color:var(--on-sky-text-body)]">
             {t('star.skills')}
-          </h2>
+          </h3>
           {/* Compact dotted tags (card 136); a question type keeps its own line for its hints. */}
           <ul className={cn('m-0 flex list-none gap-1.5 p-0', questionTypes ? 'flex-col items-start' : 'flex-wrap')}>
             {star.skills.map((skill) => (
@@ -415,9 +415,9 @@ export function StarCardRelations({ map, star }: { map: StarMap; star: Star }) {
       {/* Where the first-time tip stands on a phone (`ContextTips.tsx`): not there while empty. */}
       <div data-star-tip-slot className="contents empty:hidden" />
       <section aria-labelledby="starmap-star-prerequisites" className="flex flex-col gap-1.5">
-        <h2 id="starmap-star-prerequisites" className="m-0 t-eyebrow text-type-secondary">
+        <h3 id="starmap-star-prerequisites" className="m-0 t-eyebrow text-type-secondary">
           {t('star.prerequisites')}
-        </h2>
+        </h3>
         {list(waiting)}
       </section>
     </div>
