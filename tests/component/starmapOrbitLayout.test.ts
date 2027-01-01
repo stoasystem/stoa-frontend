@@ -28,6 +28,21 @@ const orbitOf = (orbits: readonly string[], width: number) => (p: { x: number; y
   return heights.reduce((best, y, i) => (Math.abs(y - p.y) < Math.abs(heights[best] - p.y) ? i : best), 0)
 }
 
+const COURSES = ['math', 'physics', 'german', 'english'].flatMap((subjectId) => [1280, 390].map((width) => [subjectId, width] as const))
+/** A whole course as laid out, and the middle of the room it has. */
+function courseOf(subjectId: string, width: number) {
+  const ids = regionsInOrder(subjectId).map((region) => region.regionId)
+  const needs = (id: string) => tableNeeds(regionById(id)!)
+  const tree = foldTree(ids.map((id) => ({ id, parent: needs(id)[0] ?? null })), () => 'view', false)
+  const s = stage({ width, ...(width < 768 ? { left: 10, right: 62 } : {}) })
+  const { at, orbits } = orbitLayout(tree.nodes.map((n) => node(n.id, n.from, { needs: needs(n.id) })), s)
+  const on = orbitOf(orbits, width)
+  /** Where the planets of each orbit stand across, the lowest orbit first. */
+  const across = orbits.map((_, i) => ids.map((id) => at.get(id)!).filter((p) => on(p) === i).map((p) => p.x).sort((a, b) => a - b))
+  return { ids, needs, at, on, across, middle: (s.left + width - s.right) / 2 }
+}
+const meanOf = (xs: readonly number[]) => xs.reduce((sum, x) => sum + x, 0) / xs.length
+
 describe('the orbits over a subject', () => {
   it('climbs in the order given, and puts what builds on a planet on a higher orbit, the horizon over everything', () => {
     const nodes = [node('a'), node('b', 'a'), node('fog', null, { band: 'fog' }), node('c', 'b'), node('beyond', null, { band: 'horizon' })]
@@ -45,14 +60,10 @@ describe('the orbits over a subject', () => {
     expect(at.get('late')!.y).toBeLessThan(at.get('b')!.y)
   })
 
-  it.each(['math', 'physics', 'german', 'english'].flatMap((subjectId) => [1280, 390].map((width) => [subjectId, width] as const)))(
+  it.each(COURSES)(
     '%s, %i wide: is read in the order it is learnt, and every prerequisite is on a lower orbit',
     (subjectId, width) => {
-      const ids = regionsInOrder(subjectId).map((region) => region.regionId)
-      const needs = (id: string) => tableNeeds(regionById(id)!)
-      const tree = foldTree(ids.map((id) => ({ id, parent: needs(id)[0] ?? null })), () => 'view', false)
-      const { at, orbits } = orbitLayout(tree.nodes.map((n) => node(n.id, n.from, { needs: needs(n.id) })), stage({ width, ...(width < 768 ? { left: 10, right: 62 } : {}) }))
-      const on = orbitOf(orbits, width)
+      const { ids, needs, at, on } = courseOf(subjectId, width)
       ids.forEach((id, i) => {
         for (const later of ids.slice(i + 1)) expect(isBefore(at.get(id)!, at.get(later)!, on), `${id} before ${later}`).toBe(true)
         for (const need of needs(id)) expect(at.get(id)!.y, `${need} under ${id}`).toBeLessThan(at.get(need)!.y)
@@ -60,9 +71,42 @@ describe('the orbits over a subject', () => {
     },
   )
 
-  it('keeps a few together in the middle', () => {
+  it.each(COURSES)('%s, %i wide: every orbit is spread about the middle, and the climb is no slope (2026-12-29)', (subjectId, width) => {
+    const { across, middle } = courseOf(subjectId, width)
+    expect(across.some((orbit) => orbit.length > 2)).toBe(subjectId !== 'physics')
+    for (const orbit of across) if (orbit.length > 2) expect(Math.abs(meanOf(orbit) - middle)).toBeLessThan(1)
+    // The line drawn through the middles of the orbits: how far across it goes from the lowest to the highest.
+    const half = (across.length - 1) / 2
+    const lean = across.reduce((sum, orbit, i) => sum + (i - half) * meanOf(orbit), 0) / across.reduce((sum, _, i) => sum + (i - half) ** 2, 0)
+    expect(Math.abs(lean * (across.length - 1))).toBeLessThan(ORBIT.swing)
+  })
+
+  it.each(COURSES)('%s, %i wide: orbits of one or two stand now left, now right of the middle, so they make no pole', (subjectId, width) => {
+    const { across, middle } = courseOf(subjectId, width)
+    const off = across.filter((orbit) => orbit.length < 3).map((orbit) => meanOf(orbit) - middle)
+    off.forEach((by, i) => {
+      expect(Math.abs(by)).toBeGreaterThan(0)
+      expect(Math.abs(by)).toBeLessThanOrEqual(ORBIT.swing)
+      // More than a planet's width between one and the next.
+      if (i > 0) expect(Math.abs(by - off[i - 1])).toBeGreaterThan(48)
+      if (i > 0) expect(Math.sign(by)).toBe(-Math.sign(off[i - 1]))
+    })
+  })
+
+  it('keeps a few together in the middle, one alone right in it', () => {
+    const middle = (76 + 1440 - 78) / 2
     const { at } = orbitLayout([node('a'), node('b', 'a')], stage({ width: 1440 }))
-    expect(at.get('b')!.x - at.get('a')!.x).toBe(ORBIT.step)
+    for (const { x } of at.values()) expect(Math.abs(x - middle)).toBeLessThanOrEqual(ORBIT.swing)
+    expect(orbitLayout([node('a')], stage({ width: 1440 })).at.get('a')!.x).toBe(middle)
+    const three = orbitLayout([node('a'), node('b'), node('c')], stage({ width: 1440 })).at
+    expect(['a', 'b', 'c'].map((id) => three.get(id)!.x)).toEqual([middle - ORBIT.step, middle, middle + ORBIT.step])
+  })
+
+  it('puts a horizon chapter across from what it builds on', () => {
+    for (const under of ['a', 'b', 'c']) {
+      const { at } = orbitLayout([node('a'), node('b'), node('c'), node('beyond', null, { band: 'horizon', needs: [under] })], stage())
+      expect(at.get('beyond')!.x).toBeCloseTo(at.get(under)!.x)
+    }
   })
 
   it.each([1360, 900, 375])('keeps every planet and name apart and inside a stage %i wide, higher when it must', (width) => {

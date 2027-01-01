@@ -1,0 +1,21 @@
+/*
+ * The classroom below 768 px (#789): the same tree as beside each other, laid
+ * out as one panel at a time. The board and the sidebar stay mounted when the
+ * screen turns across 768 px -- swapping trees reloaded the board and lost
+ * what the sidebar had attached and typed. react-resizable-panels writes its
+ * flex layout inline on each panel, hence `!important`.
+ */
+[data-classroom-layout='tabs'] [data-classroom-stage] {
+  position: relative;
+  display: block !important;
+}
+
+[data-classroom-layout='tabs'] [data-classroom-stage] > [data-panel] {
+  position: absolute !important;
+  inset: 0;
+  flex: none !important;
+}
+
+[data-classroom-layout='tabs'] [data-classroom-stage] > [data-panel][hidden] {
+  display: none !important;
+}

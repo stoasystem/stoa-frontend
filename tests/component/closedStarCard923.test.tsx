@@ -7,6 +7,7 @@
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { openOnTree } from './openOnTree'
 import type { ComponentProps, ReactNode } from 'react'
 import { I18nextProvider } from 'react-i18next'
 import { MemoryRouter, Route, Routes, useLocation, useNavigate, type NavigateFunction } from 'react-router-dom'
@@ -123,7 +124,7 @@ async function openAt(path: string) {
     await waitFor(() => expect(layer()).toBe(to))
   }
   const openRegion = async () => {
-    fireEvent.click(container.querySelector(`[data-nebula-link="${REGION}"]`)!)
+    await openOnTree(container, REGION)
     await waitFor(() => expect(layer()).not.toBe('map'))
   }
   return { layer, escape, openRegion }

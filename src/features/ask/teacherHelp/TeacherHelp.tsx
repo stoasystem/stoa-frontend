@@ -1,6 +1,7 @@
 import { GraduationCap, Lock, MessageSquareText, Mic, MicOff, Presentation } from 'lucide-react'
 import { useEffect, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useInRouterContext, useMatch } from 'react-router-dom'
 import { Button, Pill, type PillTone } from '@/components/base'
 import { ICON, ROW } from '@/components/base/sizes'
 import { cn } from '@/lib/utils'
@@ -68,13 +69,7 @@ const KNOWN_STATUSES: ReadonlySet<string> = new Set(Object.keys(PILL_TONE))
  * its answer comes in this conversation. Asking never takes the student out
  * of the conversation.
  */
-export function TeacherHelpStatusCard({
-  request,
-  teachersOnline,
-  withdraw,
-  onNewConversation,
-  onEnterClassroom,
-}: {
+type StatusCardProps = {
   request: TeacherHelpRequest
   /** `false` while no teacher is online: said plainly, with no time (#12 point 7). */
   teachersOnline: boolean | undefined
@@ -84,7 +79,30 @@ export function TeacherHelpStatusCard({
   onNewConversation?: () => void
   /** Into this request's classroom; offered only for a classroom request a teacher has accepted. */
   onEnterClassroom?: () => void
-}) {
+}
+
+/**
+ * The card on the classroom's own route (its sidebar is Ask) neither offers
+ * to enter the classroom nor says the teacher is waiting there: the student
+ * is in it. Drawn outside any router, the card is never in the classroom.
+ */
+export function TeacherHelpStatusCard(props: StatusCardProps) {
+  return useInRouterContext() ? <RoutedStatusCard {...props} /> : <StatusCard {...props} inClassroom={false} />
+}
+
+function RoutedStatusCard(props: StatusCardProps) {
+  const inClassroom = useMatch('/classroom/:conversationId') !== null
+  return <StatusCard {...props} inClassroom={inClassroom} />
+}
+
+function StatusCard({
+  request,
+  teachersOnline,
+  withdraw,
+  onNewConversation,
+  onEnterClassroom,
+  inClassroom,
+}: StatusCardProps & { inClassroom: boolean }) {
   const { t } = useTranslation('chat')
   const status = KNOWN_STATUSES.has(request.status) ? request.status : null
   const withdrawable = withdraw?.withdrawable === true
@@ -125,7 +143,9 @@ export function TeacherHelpStatusCard({
       ? t('ask.help.classroom.offline')
       : t('ask.help.offline')
     : classroomReady
-      ? t('ask.help.classroom.ready')
+      ? inClassroom
+        ? null
+        : t('ask.help.classroom.ready')
       : classroom && status === 'assigned'
         ? t('ask.help.classroom.assigned', { name })
         : classroom && !ended && status
@@ -156,7 +176,7 @@ export function TeacherHelpStatusCard({
         </span>
         <div className="flex min-w-0 flex-1 flex-col gap-px">
           <p className="text-[14px] font-semibold leading-[1.3] text-ink">{title}</p>
-          <p className="text-[13px] leading-[1.4] text-caption">{body}</p>
+          {body !== null && <p className="text-[13px] leading-[1.4] text-caption">{body}</p>}
           {waiting && (
             <p data-help-waiting-note className="text-[13px] leading-[1.4] text-caption">
               {t('ask.help.waitingNote')}
@@ -195,7 +215,7 @@ export function TeacherHelpStatusCard({
             </Button>
           </div>
         ))}
-      {classroomReady && onEnterClassroom && <ClassroomEntry onEnter={onEnterClassroom} />}
+      {classroomReady && onEnterClassroom && !inClassroom && <ClassroomEntry onEnter={onEnterClassroom} />}
       {withdraw?.errorKey && (
         <p role="alert" className="text-[13px] leading-[1.4] text-red">
           {t(withdraw.errorKey)}
@@ -321,8 +341,6 @@ function ClassroomEntry({ onEnter }: { onEnter: () => void }) {
           {t('ask.help.classroom.enter')}
         </Button>
       )}
-      {/* The classroom is made for a computer or a tablet. */}
-      <p className="text-[13px] leading-[1.4] text-caption sm:hidden">{t('ask.help.classroom.biggerScreen')}</p>
     </div>
   )
 }

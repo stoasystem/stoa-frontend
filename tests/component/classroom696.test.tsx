@@ -316,6 +316,22 @@ describe('the voice', () => {
     expect(screen.getByRole('button', { name: tr('classroom.mic.unmute') })).toHaveAttribute('aria-pressed', 'false')
   })
 
+  // Joining again turned the microphone back on for someone who had muted it (review of #793).
+  it('joins again with the microphone still off, if it was switched off', async () => {
+    server.seed({ helpRequests: [help('in_progress')] })
+    const voice = standInVoice()
+    open('/classroom/c1', voice.connect)
+    await waitFor(() => expect(voice.joined.events).toBeDefined())
+    await userEvent.click(await screen.findByRole('button', { name: tr('classroom.mic.mute') }))
+
+    act(() => voice.joined.events?.onFailed())
+    await userEvent.click(await screen.findByRole('button', { name: tr('classroom.voice.retry') }))
+
+    await waitFor(() => expect(voice.connect).toHaveBeenCalledTimes(2))
+    expect(vi.mocked(voice.connect).mock.calls[1][2]).toEqual({ micOn: false })
+    expect(await screen.findByRole('button', { name: tr('classroom.mic.unmute') })).toHaveAttribute('aria-pressed', 'false')
+  })
+
   it('says when the browser refused the microphone, and offers no switch', async () => {
     const voice = standInVoice()
     open('/classroom/c1', voice.connect)

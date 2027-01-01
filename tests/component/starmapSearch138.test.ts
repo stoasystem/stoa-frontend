@@ -68,7 +68,7 @@ describe('searchEntries', () => {
     expect(searchEntries(entries, 'straßen', 'german').map((e) => e.id)).toEqual(['deutsch-woerter-nomen'])
   })
 
-  it('Sternbilder vor Wissenspunkten, das aktuelle Fach zuerst, Begonnenes vor Unberührtem', () => {
+  it('Planeten vor Wissenspunkten, das aktuelle Fach zuerst, Begonnenes vor Unberührtem', () => {
     const hits = searchEntries(entries, 'n', 'german')
     const kinds = hits.map((e) => e.kind)
     expect(kinds.indexOf('unit')).toBeGreaterThan(kinds.lastIndexOf('region'))
@@ -80,12 +80,12 @@ describe('searchEntries', () => {
     expect(regions[0].subjectId).toBe('german')
   })
 
-  it('findet ein Sternbild am Namen des Bereichs, am deutschen und am lateinischen Sternbildnamen', () => {
-    for (const query of ['Zahlen bis 1000', 'schlangentrager', 'Ophiuchus']) {
-      expect(searchEntries(entries, query, 'german').filter((e) => e.kind === 'region').map((e) => e.id)).toContain('math-counting-to-1000')
-    }
-    // Ein Wissenspunkt wird nur an seinem eigenen Namen gefunden, nicht am Sternbild.
-    expect(searchEntries(entries, 'ophiuchus', 'german').some((e) => e.kind === 'unit')).toBe(false)
+  it('findet einen Planeten an seinem Namen, nicht am Sternbild, dem er früher gehörte (#871)', () => {
+    const hits = searchEntries(entries, 'Zahlen bis 1000', 'german')
+    expect(hits.filter((e) => e.kind === 'region').map((e) => e.id)).toContain('math-counting-to-1000')
+    // Ein Wissenspunkt wird nur an seinem eigenen Namen gefunden, nicht am Planeten.
+    expect(hits.some((e) => e.kind === 'unit')).toBe(false)
+    for (const query of ['schlangentrager', 'Ophiuchus']) expect(searchEntries(entries, query, 'german')).toEqual([])
   })
 
   it('jedes Wort muss vorkommen; leere Suche ergibt nichts', () => {
@@ -99,7 +99,9 @@ describe('searchEntries', () => {
     expect(verb.status).toEqual({ kind: 'look', look: 'in_progress' })
     // 卡 140：星座内按推荐学习顺序编号，动词排第 5。
     expect(verb.ordinal).toBe(5)
-    expect(verb.constellation).toBe(de('regions137.constellations.CrB'))
+    // Beim Wissenspunkt steht sein Planet, beim Planeten selbst nur das Fach.
+    expect(verb.constellation).toBe(de('regions137.regions.german-word-classes'))
+    expect(entries.find((e) => e.id === 'german-word-classes')!.constellation).toBe('')
     // 卡 140：先修只是推荐，不再有等待态。
     expect(entries.find((e) => e.id === 'brueche-u1')!.status).toEqual({ kind: 'look', look: 'ready' })
     expect(jumpTargetOf(verb)).toEqual({ subjectId: 'german', regionId: 'german-word-classes', unitId: 'deutsch-woerter-verb' })

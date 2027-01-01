@@ -503,6 +503,16 @@ export const SEQUENCE_ROLES = {
       frames: [{ offsetDistance: '0%' }, { offsetDistance: '50%' }],
     },
   },
+  /** A planet collected since the student last looked (#871): it turns in, and its gold ring closes round it. */
+  collect: {
+    planet: {
+      at: [0, 600],
+      ease: 'ease-out',
+      frames: [{ opacity: 0, transform: 'scale(.6) rotate(-40deg)' }, { offset: 0.6, opacity: 1, transform: 'scale(1.06) rotate(4deg)' }, { opacity: 1, transform: 'scale(1) rotate(0deg)' }],
+    },
+    /** `pathLength` 1; the page draws it whole, without dashes. */
+    ring: { at: [250, 1150], ease: 'ease-in-out', frames: [{ strokeDasharray: '0 1' }, { strokeDasharray: '1 1' }] },
+  },
   /** Into an island (#859): the land comes up from slightly smaller, where the map's zoom leaves off. */
   islandEnter: {
     land: { at: [0, 520], ease: 'cubic-bezier(.2, .7, .3, 1)', frames: [{ opacity: 0, transform: 'scale(.94)' }, { offset: 0.5, opacity: 1 }, { opacity: 1, transform: 'scale(1)' }] },

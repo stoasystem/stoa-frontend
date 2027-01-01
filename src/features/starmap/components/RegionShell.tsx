@@ -36,7 +36,7 @@ export function regionProgressOf(map: Pick<StarMap, 'stars'>, nebulaId: string):
   return regionById(nebulaId) ? regionProgress(map, nebulaId) : null
 }
 
-/** 第 2/3 级的页头：星座本名（眉题）、星座区名、点亮进度与分段条、要先去别处时的胶囊。 */
+/** 第 2/3 级的页头：星座区名、点亮进度与分段条、要先去别处时的胶囊。 */
 export function RegionHeading({
   map,
   nebulaId,
@@ -45,7 +45,6 @@ export function RegionHeading({
   wide,
   onGo,
   titleSlot,
-  planet = false,
 }: {
   map: StarMap
   nebulaId: string
@@ -56,8 +55,6 @@ export function RegionHeading({
   onGo: (nebulaId: string) => void
   /** 卡 138 补：把标题包一层（星座名旁的 ▾ 打开星座列表）。 */
   titleSlot?: (title: ReactNode) => ReactNode
-  /** On the map of a planet: the sky's constellation is not named. */
-  planet?: boolean
 }) {
   const { t } = useTranslation('starmap')
   const members = regionMembers(map, nebulaId)
@@ -67,22 +64,8 @@ export function RegionHeading({
   const blockedFull = blockedBy ? (map.nebulae.find((n) => n.topicId === blockedBy)?.name ?? t(regionById(blockedBy)?.nameKey ?? blockedBy)) : null
   // 同标题：写短名，悬停与读屏给全名。全名在窄手机上要折成三行。
   const blockedName = blockedBy ? (map.nebulae.find((n) => n.topicId === blockedBy)?.shortName ?? blockedFull) : null
-  const constellationKey = regionById(nebulaId)?.constellationNameKey
   return (
     <div data-region-heading={nebulaId} data-canvas-keepout={wide ? undefined : ''} className={cn('flex min-w-0 flex-col gap-1', !wide && 'w-fit max-w-full')}>
-      {constellationKey && !planet && (
-        // 卡 143：真实星座名作眉题，冰蓝小字，前面一个小连线图标。
-        <p data-region-constellation className="m-0 inline-flex items-center gap-2 t-label text-[color:var(--starmap-ice)]">
-          <svg aria-hidden="true" viewBox="0 0 24 13" className="h-3 w-6 shrink-0">
-            <path d="M2 10 L8 4 L15 7 L22 2" fill="none" stroke="currentColor" strokeWidth="1.2" opacity="0.8" />
-            <circle cx="2" cy="10" r="1.5" fill="currentColor" />
-            <circle cx="8" cy="4" r="1.5" fill="currentColor" />
-            <circle cx="15" cy="7" r="1.5" fill="currentColor" />
-            <circle cx="22" cy="2" r="1.5" fill="currentColor" />
-          </svg>
-          {t(constellationKey)}
-        </p>
-      )}
       {/* 卡 143：标题写短名，悬停与读屏给全名；卡 138 补：标题外包一层（星座名旁的 ▾ 打开星座列表）。 */}
       {(titleSlot ?? ((title: ReactNode) => title))(
         <h1 title={fullName} aria-label={fullName} className="m-0 min-w-0 max-w-full t-title-1 t-name t-clamp-1">

@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { usagePeriodPathFor } from '@/app/router/routeManifest'
 import { Group, Row } from '@/components/base'
+import { LoadError } from '@/components/common/LoadError'
 import { PageContainer } from '@/components/common/PageContainer'
 import { PageHeader } from '@/components/common/PageHeader'
 import { Badge } from '@/components/ui/badge'
@@ -719,12 +720,9 @@ export function AdminAccountsPage() {
           * in effect, that the platform had none. The groups only render once
           * the list has actually been read. */}
         {listFailed ? (
-          <p
-            role="alert"
-            className="mb-3 rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive"
-          >
-            {refusal(accountsQuery.error, t('accounts.loadFailed'))}
-          </p>
+          <div className="mb-3">
+            <LoadError message={refusal(accountsQuery.error, t('accounts.loadFailed'))} query={accountsQuery} />
+          </div>
         ) : null}
         {accountsQuery.isRefetchError ? (
           <p role="alert" className="mb-3 text-sm text-destructive">

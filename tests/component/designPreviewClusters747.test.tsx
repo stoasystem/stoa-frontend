@@ -126,7 +126,7 @@ describe('the design preview mounts the production star map source (#747)', () =
     )
     await waitFor(() => expect(container.querySelector('[data-starmap-stage]')).not.toBeNull())
     expect(container.querySelector('[data-starmap-empty]')).toBeNull()
-    const clusters = [...container.querySelectorAll<HTMLElement>('[data-nebula-link]')].map((link) => link.dataset.nebulaLink)
+    const clusters = [...container.querySelectorAll<HTMLElement>('[data-tree-node]:not([data-motion-copy] *)')].map((node) => node.dataset.treeNode)
     expect(clusters).toEqual(expect.arrayContaining(['math-counting-to-1000', 'math-circles-similarity-trig', 'math-linear-equations', 'math-statistics']))
   })
 
@@ -160,7 +160,7 @@ describe('the design preview mounts the production star map source (#747)', () =
     const panorama = mount(whole.path(1000).split('?')[0])
     await waitFor(() => expect(panorama.container.querySelector('[data-starmap-stage]')).not.toBeNull())
     const own = clustersOf(projectStarMap(demoKnowledgeMap(1000), { subjectId: subject, language: 'en' }), 'en').map((c) => c.clusterId)
-    const links = [...panorama.container.querySelectorAll<HTMLElement>('[data-nebula-link]')].map((link) => link.dataset.nebulaLink)
+    const links = [...panorama.container.querySelectorAll<HTMLElement>('[data-tree-node]:not([data-motion-copy] *)')].map((node) => node.dataset.treeNode)
     expect(links).toEqual(expect.arrayContaining(own))
     panorama.unmount()
 

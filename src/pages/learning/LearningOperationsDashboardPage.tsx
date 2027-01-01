@@ -3,6 +3,7 @@ import type { TFunction } from 'i18next'
 import { useTranslation } from 'react-i18next'
 import { Activity, AlertCircle, BarChart3, Database, RefreshCw, Target } from 'lucide-react'
 import { ErrorState } from '@/components/common/ErrorState'
+import { RetryButton } from '@/components/common/LoadError'
 import { LoadingState } from '@/components/common/LoadingState'
 import { PageContainer } from '@/components/common/PageContainer'
 import { PageHeader } from '@/components/common/PageHeader'
@@ -146,8 +147,10 @@ export function LearningOperationsDashboardPage() {
           </CardContent>
         </Card>
 
+        {/* An administrator's or organisation's page: what failed and "Try again", without Murmi
+            or "it is not your fault" (#981), on each of the three reads. */}
         {analyticsQuery.isLoading && <LoadingState message={t('learningOps.loading')} />}
-        {analyticsQuery.error && <ErrorState title={t('learningOps.failed')} message={toUserFacingError(analyticsQuery.error, t('learningOps.failedBody'))} />}
+        {analyticsQuery.error && <ErrorState title={t('learningOps.failed')} message={toUserFacingError(analyticsQuery.error, t('learningOps.failedBody'))} murmi={false} reassure={false} action={<RetryButton query={analyticsQuery} />} />}
 
         {analytics && (
           <>
@@ -237,7 +240,7 @@ export function LearningOperationsDashboardPage() {
             </CardHeader>
             <CardContent className="space-y-3">
               {readinessQuery.isLoading && <LoadingState message={t('learningOps.loadingReadiness')} />}
-              {readinessQuery.error && <ErrorState title={t('learningOps.readinessFailed')} message={toUserFacingError(readinessQuery.error, t('learningOps.failedBody'))} />}
+              {readinessQuery.error && <ErrorState title={t('learningOps.readinessFailed')} message={toUserFacingError(readinessQuery.error, t('learningOps.failedBody'))} murmi={false} reassure={false} action={<RetryButton query={readinessQuery} />} />}
               {readiness && (
                 <>
                   <div className="grid gap-3 sm:grid-cols-2">
@@ -271,7 +274,7 @@ export function LearningOperationsDashboardPage() {
             </CardHeader>
             <CardContent className="space-y-3">
               {exportQuery.isLoading && <LoadingState message={t('learningOps.loadingExport')} />}
-              {exportQuery.error && <ErrorState title={t('learningOps.exportFailed')} message={toUserFacingError(exportQuery.error, t('learningOps.failedBody'))} />}
+              {exportQuery.error && <ErrorState title={t('learningOps.exportFailed')} message={toUserFacingError(exportQuery.error, t('learningOps.failedBody'))} murmi={false} reassure={false} action={<RetryButton query={exportQuery} />} />}
               {exportDenied && (
                 <p className="rounded-md border border-dashed p-4 text-sm text-muted-foreground">
                   {/* The grant is a capability id, the same in every language. */}

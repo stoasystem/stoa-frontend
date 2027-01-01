@@ -118,7 +118,6 @@ export function attnCssVars(): Record<string, string> {
     '--attn-ripple-opacity': String(ATTN.ripple.opacity),
     '--attn-flare-duration': ms(ATTN.flare.duration),
     '--attn-flare-ease': ATTN.flare.ease,
-    '--attn-collect-step': ms(ATTN.collect.step),
     '--attn-blink-duration': ms(ATTN.blink.duration),
     '--attn-blink-count': String(ATTN.blink.count),
     '--attn-blink-dim': String(ATTN.blink.dim),
