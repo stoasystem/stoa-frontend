@@ -233,7 +233,7 @@ export function NotificationCenter({
           // Over the sky it is a dark flat card with the hard offset cast (card 136).
           className={cn(
             'fixed inset-x-4 top-[var(--notification-panel-top,calc(env(safe-area-inset-top)+3.5rem))] z-50 rounded-lg border border-border/80 bg-card p-3 sm:absolute sm:inset-x-auto sm:right-0 sm:top-11 sm:w-[22rem]',
-            onSky ? 'text-ink shadow-[var(--shadow-hard)]' : 'shadow-[var(--platform-shadow-soft)]',
+            onSky ? 'text-ink shadow-[var(--shadow-hard)]' : 'shadow-[var(--shadow-float)]',
           )}
         >
           <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">

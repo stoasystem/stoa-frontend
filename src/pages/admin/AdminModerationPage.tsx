@@ -11,6 +11,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Textarea } from '@/components/ui/textarea'
+import { Select } from '@/components/ui/select'
 import {
   useAddModerationCaseNoteMutation,
   useAdminModerationCaseQuery,
@@ -434,17 +435,17 @@ function FilterSelect<T extends string>({
   return (
     <label className="grid gap-2 text-sm font-medium">
       {label}
-      <select
+      <Select
         value={value}
         onChange={(event) => onChange(event.target.value as T)}
-        className="h-10 w-full min-w-0 rounded-md border bg-background px-3 text-sm"
+        className="w-full min-w-0"
       >
         {values.map((option) => (
           <option key={option || 'all'} value={option}>
             {option ? formatOption(option) : allLabel}
           </option>
         ))}
-      </select>
+      </Select>
     </label>
   )
 }

@@ -21,6 +21,7 @@ import { DashboardLayout } from '@/layouts/DashboardLayout'
 import { isApiPathValue } from '@/services/api/apiPath'
 import { ApiError } from '@/services/api/httpClient'
 import type { AutomationCandidate, AutomationPolicy } from '@/types/learningOperations'
+import { Select } from '@/components/ui/select'
 
 const defaultPolicy: AutomationPolicy = {
   status: 'active',
@@ -255,29 +256,29 @@ export function LearningAutomationConsolePage() {
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="confidence">{t('automationConsole.confidence')}</Label>
-                    <select
+                    <Select
                       id="confidence"
-                      className="min-h-10 w-full rounded-md border bg-background px-3 text-sm"
+                      className="w-full"
                       value={confidence}
                       onChange={(event) => setConfidence(event.target.value as AutomationPolicy['confidenceThreshold'])}
                     >
                       <option value="low">{t('automationConsole.option.low')}</option>
                       <option value="medium">{t('automationConsole.option.medium')}</option>
                       <option value="high">{t('automationConsole.option.high')}</option>
-                    </select>
+                    </Select>
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="policy-status">{t('automationConsole.policyStatus')}</Label>
-                    <select
+                    <Select
                       id="policy-status"
-                      className="min-h-10 w-full rounded-md border bg-background px-3 text-sm"
+                      className="w-full"
                       value={policyStatus}
                       onChange={(event) => setPolicyStatus(event.target.value as AutomationPolicy['status'])}
                     >
                       <option value="active">{t('automationConsole.option.active')}</option>
                       <option value="paused">{t('automationConsole.option.paused')}</option>
                       <option value="off">{t('automationConsole.option.off')}</option>
-                    </select>
+                    </Select>
                   </div>
                 </div>
                 {policyStatus === 'paused' && (

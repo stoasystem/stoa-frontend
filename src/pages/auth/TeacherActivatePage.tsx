@@ -103,7 +103,7 @@ export function TeacherActivatePage() {
 
   return (
     <AuthLayout>
-      <section className="brand-rule rounded-lg border border-border/70 bg-card/90 p-6 shadow-[var(--platform-shadow-soft)] md:p-8">
+      <section className="brand-rule rounded-lg border border-border/70 bg-card/90 p-6 shadow-[var(--shadow-float)] md:p-8">
         <p className="brand-section-kicker">{t('auth:activate.eyebrow')}</p>
         <h1 className="editorial-heading mt-5 text-4xl font-semibold leading-tight text-foreground">
           {t('auth:activate.title')}

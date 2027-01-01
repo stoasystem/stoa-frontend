@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import { TEACHER_SUBJECT_IDS, teacherSubjectLabel } from '@/lib/subjects'
+import { Checkbox } from '@/components/ui/checkbox'
 
 // What is stored on the teacher's availability and sent back: the subject ids
 // (`math`, …), which the backend compares through `normal_subject_id`. Only
@@ -21,9 +22,7 @@ export function TeacherSubjectSelector({
     <div className="grid gap-x-4 sm:grid-cols-2 md:grid-cols-3">
       {options.map((subject) => (
         <label key={subject} className="flex min-h-11 items-center gap-3 text-sm">
-          <input
-            type="checkbox"
-            className="h-5 w-5 shrink-0 rounded border"
+          <Checkbox
             checked={selectedSubjects.includes(subject)}
             onChange={(event) => {
               onChange(

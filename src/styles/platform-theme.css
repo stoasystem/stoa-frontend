@@ -1,19 +1,23 @@
 /*
  * Pre-redesign page classes. The canvas has no gradients ("Hairlines instead of
  * shadows. Air instead of boxes."), so every surface here is flat (#18).
+ *
+ * They read the canvas tokens (#991), each the colour its old name held. These
+ * classes are on light pages only: under `data-surface="sky"` the canvas names
+ * turn dark, where the old triplets stayed light.
  */
 .premium-shell {
   background: var(--ground);
 }
 
 .platform-nav-active {
-  background: hsl(var(--stoa-brand-burgundy));
-  color: hsl(var(--primary-foreground)) !important;
+  background: var(--accent);
+  color: var(--on-accent) !important;
 }
 
 .platform-nav-active:hover {
-  background: hsl(var(--stoa-brand-burgundy-strong));
-  color: hsl(var(--primary-foreground)) !important;
+  background: var(--accent-pressed);
+  color: var(--on-accent) !important;
 }
 
 .platform-nav-active svg {
@@ -32,16 +36,16 @@
 }
 
 .editorial-title-shell::before {
-  background: hsl(var(--stoa-brand-burgundy));
+  background: var(--accent);
   border-radius: 0;
 }
 
 .editorial-accent {
-  color: hsl(var(--stoa-brand-burgundy));
+  color: var(--accent);
 }
 
 .editorial-accent::after {
-  background: hsl(var(--stoa-brand-highlight));
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
   border-radius: 0;
 }
 
@@ -59,8 +63,8 @@
 }
 
 .premium-primary-button {
-  background: hsl(var(--stoa-brand-burgundy)) !important;
-  color: hsl(var(--primary-foreground)) !important;
+  background: var(--accent) !important;
+  color: var(--on-accent) !important;
 }
 
 .premium-primary-button:hover {
@@ -68,16 +72,16 @@
 }
 
 .premium-light-button {
-  color: hsl(var(--stoa-brand-ink)) !important;
+  color: var(--ink) !important;
 }
 
 .premium-light-button:hover {
-  color: hsl(var(--stoa-brand-ink)) !important;
+  color: var(--ink) !important;
 }
 
 .brand-section-kicker {
   font-family: var(--font-nav);
-  color: hsl(var(--stoa-brand-burgundy));
+  color: var(--accent);
   font-size: 0.75rem;
   font-weight: 600;
   letter-spacing: 0;
@@ -103,11 +107,11 @@
 }
 
 .chat-panel {
-  background: hsl(var(--platform-surface-card) / 0.94);
+  background: color-mix(in srgb, var(--surface) 94%, transparent);
 }
 
 .brand-rule {
-  border-top: 3px solid hsl(var(--stoa-brand-burgundy));
+  border-top: 3px solid var(--accent);
 }
 
 .brand-image-panel {
@@ -115,13 +119,13 @@
 }
 
 .brand-image-overlay {
-  background: hsl(var(--legacy-ink) / 0.72);
+  background: color-mix(in srgb, var(--ink) 72%, transparent);
 }
 
 .brand-image-overlay-vertical {
-  background: hsl(var(--legacy-ink) / 0.6);
+  background: color-mix(in srgb, var(--ink) 60%, transparent);
 }
 
 .brand-ink-card {
-  background: hsl(var(--stoa-brand-charcoal) / 0.88);
+  background: color-mix(in srgb, var(--ink) 88%, transparent);
 }
