@@ -213,7 +213,6 @@ export type SceneFigure = {
   segKind?: Uint8Array
   tethers: Uint16Array
   topicName: string
-  name: string | null
   latin: string | null
   /** 外框，地图单位。 */
   x0: number

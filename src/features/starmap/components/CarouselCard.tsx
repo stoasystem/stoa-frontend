@@ -1,6 +1,6 @@
 /*
  * 卡 138 A：学科第 1 级转盘。卡 138 补：正中星座的名字写在它上方（横向居中，在顶栏与星座的星之间），
- * 名字旁的 ▾ 与名字一起是按钮，打开全部星座的列表（ConstellationIndex）；名字下面一行是星座名、进度格与点亮数。
+ * 名字旁的 ▾ 与名字一起是按钮，打开全部星座的列表（ConstellationIndex）；名字下面一行是进度格与点亮数。
  * 转盘转到哪座，标题就写哪座：位置不动（正中星座总在舞台正中），框的高度交给画布，星座让出它。
  * 底部的信息卡只剩一个主按钮和「拉近看全部星」与位置圆点；两侧转动按钮（下面写下一座的名字，转到头写下一科）。
  * 学科与第几座只给读屏（眼睛看圆点）。
@@ -149,7 +149,7 @@ export function Carousel({ map, regionId, prevId, nextId, way = 0, wide, slotY, 
       </MotionGlide>
       {/*
         卡 138 补：标题在正中星座上方，横向居中。宽屏的框不比信息卡宽，手机两边各留 16。
-        名字与 ▾ 是打开星座列表的按钮；星座名、进度格与点亮数在名字下面，与它一起。
+        名字与 ▾ 是打开星座列表的按钮；进度格与点亮数在名字下面，与它一起。
       */}
       {/* Over the card and the arrows: the list opens down across them. */}
       <MotionGlide id={roomFor} role="room" className="absolute inset-x-0 z-10" style={{ top: titleTop }}>
@@ -185,9 +185,8 @@ export function Carousel({ map, regionId, prevId, nextId, way = 0, wide, slotY, 
             rowClassName="justify-center"
             title={<h2 className={cn('m-0 min-w-0 t-name t-clamp-2', wide ? 't-title-1' : 't-title-2')}>{name}</h2>}
             after={
-              // 第二行：星座名在左（太长就省略号），进度格吃掉中间，点亮数在右，手机上也不换行。
+              // 第二行：进度格在左，点亮数在右，手机上也不换行。
               <div data-carousel-meta className="flex w-[min(var(--starmap-carousel-meta),100%)] items-center gap-2 t-meta text-type-secondary">
-                {region && <span className="min-w-0 truncate">{t(region.constellationNameKey)}</span>}
                 <span className="sr-only">{t('summary.lit', { lit, total: members.length })}</span>
                 <div aria-hidden="true" data-carousel-progress className="flex min-w-[var(--starmap-carousel-progress-min)] flex-1 gap-[var(--space-4)]">
                   {members.map((star) => (

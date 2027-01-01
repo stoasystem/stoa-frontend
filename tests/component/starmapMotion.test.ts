@@ -145,6 +145,28 @@ describe('a map that cannot be used holds still', () => {
     expect(renderer.frames.length).toBeGreaterThan(count + 10)
   })
 
+  it('still flies to a chosen nebula while paused (covered by the constellation tree or a ground, #983), then asks for no frames', () => {
+    const { clock, renderer, engine } = starMap(false)
+    clock.advance(20)
+    engine.setPaused(true)
+    engine.setTarget({ layer: 'nebula', nebulaId: 'algebra' })
+    clock.advance(ZOOM.flightMs / 2)
+    const midway = engine.currentView.k
+    expect(midway).toBeGreaterThan(1)
+    clock.advance(ZOOM.flightMs + 300)
+    expect(engine.currentView.k).toBeGreaterThan(midway)
+    const count = renderer.frames.length
+    clock.advance(3000)
+    expect(renderer.frames.length).toBe(count)
+    // The window changes size under the cover: one frame for the new size, then still again.
+    engine.setViewport(900, 700, 1)
+    clock.advance(20)
+    expect(renderer.frames.length).toBeGreaterThan(count)
+    const resized = renderer.frames.length
+    clock.advance(3000)
+    expect(renderer.frames.length).toBe(resized)
+  })
+
   it('stops a glide in flight when paused', () => {
     const { clock, engine } = starMap(false)
     clock.advance(20)

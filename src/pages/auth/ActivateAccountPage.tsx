@@ -58,6 +58,9 @@ export function ActivateAccountPage() {
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    // Enter pressed again while the claim is out would send a second one,
+    // which the single-use token then refuses over the first (#791).
+    if (claimMutation.isPending) return
     if (!token) {
       setFormError({ message: t('admin:activation.missingToken') })
       return

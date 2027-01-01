@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { LoadError } from '@/components/common/LoadError'
 import { PageContainer } from '@/components/common/PageContainer'
 import { PageHeader } from '@/components/common/PageHeader'
 import { Badge } from '@/components/ui/badge'
@@ -171,11 +172,14 @@ export function AdminTeacherApplicationsPage() {
                 </p>
               )}
               {listQuery.isError && (
-                <p role="alert" className="text-sm text-destructive">
-                  {listQuery.error instanceof ApiError && listQuery.error.status === 403
-                    ? t('teacherApplications.forbidden')
-                    : toUserFacingError(listQuery.error, t('teacherApplications.loadFailed'))}
-                </p>
+                <LoadError
+                  message={
+                    listQuery.error instanceof ApiError && listQuery.error.status === 403
+                      ? t('teacherApplications.forbidden')
+                      : toUserFacingError(listQuery.error, t('teacherApplications.loadFailed'))
+                  }
+                  query={listQuery}
+                />
               )}
               {listQuery.isSuccess && rows.length === 0 && (
                 <p className="text-sm text-muted-foreground">{t('teacherApplications.empty')}</p>

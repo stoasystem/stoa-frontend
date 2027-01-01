@@ -109,9 +109,9 @@ describe('the star map search in the top bar (card 138 D follow-up)', () => {
     // Wide: right under the button in the bar, not centred under the map's top line.
     expect(dialog.className).toContain('right-5')
     expect(dialog.className).toContain('top-3')
-    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'gemini' } })
+    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'fractions' } })
     fireEvent.keyDown(screen.getByRole('combobox'), { key: 'Enter' })
-    // 卡 140 换了星座表：双子座落在哪个区随表走，只要是数学里的一座。
+    // 按星球的名字搜（#871），只要是数学里的一座。
     expect(onJump).toHaveBeenCalledWith({ subjectId: 'math', regionId: expect.stringMatching(/^math-/) })
 
     const button = document.querySelector<HTMLElement>('[data-top-bar] [data-starmap-search-button]')!

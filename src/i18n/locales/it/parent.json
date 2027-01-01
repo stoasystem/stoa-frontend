@@ -1,13 +1,13 @@
 {
   "dashboardTitle": "Area genitori",
-  "dashboardDescription": "Veda come procedono i suoi figli.",
+  "dashboardDescription": "Guarda come procedono i tuoi figli.",
   "loadChildrenFailed": "Impossibile caricare i figli.",
   "noChildren": "Nessun figlio è collegato a questo account genitore.",
   "noChildrenNotice": {
-    "body": "Un account studente viene collegato al suo account genitore dall’amministrazione. Appena il collegamento è attivo, qui compaiono i progressi e i report di suo figlio.",
-    "accountNumberLabel": "Il suo numero di account:",
-    "accountNumberMissing": "Per il suo account non è ancora registrato un numero. L’amministrazione la troverà tramite il suo indirizzo e-mail.",
-    "hint": "Indichi questo numero quando chiede il collegamento all’amministrazione."
+    "body": "Un account studente viene collegato al tuo account genitore dall’amministrazione. Appena il collegamento è attivo, qui compaiono i progressi e i report di tuo figlio.",
+    "accountNumberLabel": "Il tuo numero di account:",
+    "accountNumberMissing": "Per il tuo account non è ancora registrato un numero. L’amministrazione ti troverà tramite il tuo indirizzo e-mail.",
+    "hint": "Indica questo numero quando chiedi il collegamento all’amministrazione."
   },
   "child": "Figlio",
   "weeklyReport": "Report settimanale",
@@ -17,7 +17,7 @@
   "nextAction": "Prossima azione consigliata",
   "history": {
     "latest": "Ultima voce: {{date}}",
-    "description": "Qui vede brevi riassunti, non le chat stesse.",
+    "description": "Qui vedi brevi riassunti, non le chat stesse.",
     "loading": "Caricamento dello storico...",
     "loadFailed": "Impossibile caricare lo storico.",
     "title": "Storico di apprendimento",
@@ -84,15 +84,15 @@
   },
   "accountOps": {
     "title": "Account e famiglia",
-    "description": "Il suo account, gli account dei suoi figli e le impostazioni e-mail.",
+    "description": "Il tuo account, gli account dei tuoi figli e le impostazioni e-mail.",
     "supportState": "Stato dell’account",
-    "ready": "Con il suo account è tutto in ordine.",
-    "attention": "Qualcosa nel suo account merita un’occhiata.",
-    "accountNumber": "Il suo numero di account",
+    "ready": "Con il tuo account è tutto in ordine.",
+    "attention": "Qualcosa nel tuo account merita un’occhiata.",
+    "accountNumber": "Il tuo numero di account",
     "accountNumberMissing": "Non ancora assegnato",
-    "accountNumberHint": "Serve all’amministrazione di STOA per collegare un figlio al suo account.",
+    "accountNumberHint": "Serve all’amministrazione di STOA per collegare un figlio al tuo account.",
     "noChildLinkedYet": "Non è ancora collegato alcun account figlio.",
-    "childOperations": "Account dei suoi figli",
+    "childOperations": "Account dei tuoi figli",
     "usageUnavailable": "Utilizzo non disponibile",
     "usageUsed": "{{consumed}}/{{limit}} utilizzati",
     "noUsage": "Non è ancora disponibile alcun riepilogo di utilizzo.",
@@ -132,7 +132,7 @@
     },
     "evidence": {
       "title": "Verifica e recupero",
-      "ownTitle": "Il suo accesso",
+      "ownTitle": "Il tuo accesso",
       "parent": "Genitore",
       "child": "Figlio",
       "status": "Stato",
@@ -205,9 +205,9 @@
       "ledger_without_counter": "STOA sta ancora verificando questo numero; potrebbe cambiare leggermente.",
       "count_mismatch": "STOA sta ancora verificando questo numero; potrebbe cambiare leggermente."
     },
-    "yourAccount": "Il suo account",
+    "yourAccount": "Il tuo account",
     "linked": "Collegato",
-    "verifyContact": "Per risolvere, scriva a STOA: <email>{{email}}</email>",
+    "verifyContact": "Per risolvere, scrivi a STOA: <email>{{email}}</email>",
     "billing": "Fatturazione",
     "billingDetail": "Piano {{tier}}",
     "plan": "Piano"
@@ -215,7 +215,7 @@
   "topics": {
     "title": "Argomenti e stelle",
     "titleFor": "Argomenti e stelle di {{name}}",
-    "description": "Che cosa è difficile per suo figlio, le sue domande e ciò che ha risolto correttamente.",
+    "description": "Che cosa è difficile per tuo figlio, le sue domande e ciò che ha risolto correttamente.",
     "loading": "Caricamento degli argomenti…",
     "loadFailed": "Impossibile caricare gli argomenti.",
     "weakCount_one": "{{count}} argomento debole",
@@ -228,7 +228,7 @@
   "settings": {
     "title": "Impostazioni",
     "titleFor": "Impostazioni per {{name}}",
-    "description": "Che cosa decide lei per suo figlio in STOA.",
+    "description": "Che cosa decidi tu per tuo figlio in STOA.",
     "loading": "Caricamento delle impostazioni…",
     "loadFailed": "Impossibile caricare le impostazioni.",
     "voiceOn": "Domande a voce: attive",
@@ -236,12 +236,12 @@
   },
   "progress": {
     "title": "Esercizi",
-    "description": "Che cosa è stato assegnato a suo figlio e che cosa è già fatto.",
+    "description": "Che cosa è stato assegnato a tuo figlio e che cosa è già fatto.",
     "missingChild": "Figlio mancante",
     "missingChildMessage": "Apri questa pagina dal profilo di un figlio.",
     "loading": "Caricamento degli esercizi...",
     "loadFailed": "Non è stato possibile caricare gli esercizi",
-    "loadFailedMessage": "Riprovi più tardi.",
+    "loadFailedMessage": "Riprova più tardi.",
     "assignedPractice": "Assegnati",
     "completedPractice": "Completati",
     "activeAssignments": "Ancora da fare",
@@ -292,14 +292,14 @@
     },
     "period": {
       "title": "Periodi di utilizzo",
-      "own": "Il suo account",
+      "own": "Il tuo account",
       "loading": "Caricamento dei periodi di utilizzo…",
       "loadFailed": "Non è stato possibile caricare i periodi di utilizzo in questo momento.",
       "none": "Nessun periodo impostato",
       "until": "Fino al {{date}}",
       "ended": "Terminato il {{date}}",
       "paidBy": {
-        "you": "Pagato da lei",
+        "you": "Pagato da te",
         "self": "Tramite l’account dello studente",
         "other_parent": "Pagato da un altro genitore"
       },
@@ -308,7 +308,7 @@
       "daysLeft_one": "Ancora {{count}} giorno",
       "daysLeft_many": "Ancora {{count}} giorni",
       "daysLeft_other": "Ancora {{count}} giorni",
-      "renew": "Per rinnovare un periodo di utilizzo, contatti STOA: <email>{{email}}</email>"
+      "renew": "Per rinnovare un periodo di utilizzo, contatta STOA: <email>{{email}}</email>"
     }
   },
   "activityTypes": {
@@ -322,12 +322,12 @@
   },
   "usagePeriodBanner": {
     "own": {
-      "endsSoon_one": "Il suo periodo di utilizzo finisce tra {{count}} giorno (il {{date}}).",
-      "endsSoon_many": "Il suo periodo di utilizzo finisce tra {{count}} giorni (il {{date}}).",
-      "endsSoon_other": "Il suo periodo di utilizzo finisce tra {{count}} giorni (il {{date}}).",
-      "endsToday": "Oggi ({{date}}) è l’ultimo giorno del suo periodo di utilizzo.",
-      "expired": "Il suo periodo di utilizzo è terminato il {{date}}.",
-      "expiredNoDate": "Il suo periodo di utilizzo è terminato."
+      "endsSoon_one": "Il tuo periodo di utilizzo finisce tra {{count}} giorno (il {{date}}).",
+      "endsSoon_many": "Il tuo periodo di utilizzo finisce tra {{count}} giorni (il {{date}}).",
+      "endsSoon_other": "Il tuo periodo di utilizzo finisce tra {{count}} giorni (il {{date}}).",
+      "endsToday": "Oggi ({{date}}) è l’ultimo giorno del tuo periodo di utilizzo.",
+      "expired": "Il tuo periodo di utilizzo è terminato il {{date}}.",
+      "expiredNoDate": "Il tuo periodo di utilizzo è terminato."
     },
     "child": {
       "endsSoon_one": "Il periodo di utilizzo di {{name}} finisce tra {{count}} giorno (il {{date}}).",
@@ -339,8 +339,8 @@
       "paidBySelf": "Passa per l’account dello studente.",
       "paidByOtherParent": "Lo paga un altro genitore."
     },
-    "renew": "Per rinnovarlo, contatti STOA: <email>{{email}}</email>",
-    "renewNoEmail": "Per rinnovarlo, contatti STOA."
+    "renew": "Per rinnovarlo, contatta STOA: <email>{{email}}</email>",
+    "renewNoEmail": "Per rinnovarlo, contatta STOA."
   },
   "notificationSettings": {
     "title": "Notifiche via e-mail",

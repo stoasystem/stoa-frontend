@@ -73,6 +73,8 @@ export function TeacherActivatePage() {
 
   function handleClaim(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    // One claim at a time: the invitation is single use (#791).
+    if (pending) return
     if (!token) {
       setFormError({ message: t('auth:activate.missingToken') })
       return
@@ -90,6 +92,7 @@ export function TeacherActivatePage() {
   }
 
   function handleConsume() {
+    if (pending) return
     if (!token) {
       setFormError({ message: t('auth:activate.missingToken') })
       return
