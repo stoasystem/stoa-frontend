@@ -40,10 +40,13 @@ const buttonVariants = cva(
           'hover:bg-[color:var(--accent-pressed)]',
           press,
         ].join(' '),
-        /** The filled button on the sky, where the accent has to be lifted to be read. */
+        /**
+         * The filled button on the sky: gold, the same face and edge as the base
+         * `Button`'s `onSky` (#990). The cool blue `--accent-on-sky` is Ask's.
+         */
         onSky: [
-          'bg-[color:var(--accent-on-sky)] text-[color:var(--on-accent-on-sky)]',
-          'shadow-[0_var(--press-depth)_0_rgba(0,0,0,0.45)]',
+          'bg-[color:var(--on-sky-button)] text-[color:var(--on-sky-button-text)]',
+          'shadow-[0_var(--press-depth)_0_var(--on-sky-button-edge)]',
           'hover:brightness-110',
           press,
         ].join(' '),

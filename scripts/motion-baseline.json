@@ -1,30 +1,5 @@
 {
   "note": "动效守卫的基线（scripts/check-motion.mjs，docs/agents/motion.md）：2026-12-23 守卫上线时已经存在的零散动效。按规则、文件和那一行（CSS 是整条声明）的内容记，不按行号。只许减少：改掉一处后运行 node scripts/check-motion.mjs --prune。不要手工往里加；内容动画加到 CONTENT_ANIMATIONS，单个例外在那一行写 motion-ok: <理由>。",
-  "count": 4,
-  "entries": [
-    {
-      "rule": "bezier",
-      "file": "src/lib/attention.ts",
-      "text": "const EASE_JUMP = 'cubic-bezier(0.3, 0.8, 0.2, 1)'",
-      "count": 1
-    },
-    {
-      "rule": "bezier",
-      "file": "src/lib/attention.ts",
-      "text": "const EASE_OUT_FAST = 'cubic-bezier(0.2, 0.6, 0.3, 1)'",
-      "count": 1
-    },
-    {
-      "rule": "bezier",
-      "file": "src/lib/attention.ts",
-      "text": "const EASE_STANDARD = 'cubic-bezier(0.2, 0.8, 0.2, 1)'",
-      "count": 1
-    },
-    {
-      "rule": "duration",
-      "file": "src/styles/premium-theme.css",
-      "text": "transition: transform 180ms ease, box-shadow 180ms ease, background-color 180ms ease, color 180ms ease, border-color 180ms ease",
-      "count": 1
-    }
-  ]
+  "count": 0,
+  "entries": []
 }

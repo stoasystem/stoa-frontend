@@ -34,8 +34,9 @@ const WORKING = '177.65 : 19 = 9.35.\n31 · 9.35 = 289.85.\n289.85 − 177.65 = 
 
 /** The text between the formulas, as the browser is handed it. */
 function textRuns(element: Element) {
-  // MathRenderer's own span is the one child of the kept-lines one.
-  return [...element.querySelector('[data-bank-text] > span')!.childNodes]
+  // MathRenderer's own span is the one child of the kept-lines one; where the
+  // text is also said in words (the feedback card, #974), inside the drawing hidden from a screen reader.
+  return [...element.querySelector('[data-bank-text] > [aria-hidden] > span, [data-bank-text] > span:not([aria-hidden]):not(.sr-only)')!.childNodes]
     .filter((node) => node.nodeType === Node.TEXT_NODE)
     .map((node) => node.textContent)
 }

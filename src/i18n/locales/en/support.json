@@ -100,11 +100,11 @@
           },
           {
             "title": "Your galaxy",
-            "description": "Your home is your galaxy. Each planet is one of your subjects: choose one to open it."
+            "description": "Your home is your galaxy. Choose one of your subjects to open it."
           },
           {
-            "title": "Constellations and stars",
-            "description": "On a planet, each constellation is a chapter and each star is one thing to learn. Do a star’s lessons and it lights up. Light every star in a constellation to add it to your collection."
+            "title": "Planets and stars",
+            "description": "Every subject has planets, and every planet has islands. Do an island’s lessons and its star lights up. Light every star on a planet to add it to your collection."
           },
           {
             "title": "Ask when you are stuck",

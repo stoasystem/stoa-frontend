@@ -131,7 +131,7 @@ describe('手机进入天区', () => {
 /*
  * 卡 136 修复第二轮（Fable 复审 N3、N9、N8）：
  *   - 手机进入放不下的天区：最大的星座连同学习中的星完整取景并居中，宁可字形小；
- *   - 进入天区后屏内每个星座都有「主题 · 星座 · x / y」，锚在它自己下方；
+ *   - 进入天区后屏内每个星座都有「主题 · x / y」，锚在它自己下方；
  *   - 去向名让开选中星的锁定环与星名。
  */
 describe('手机进入天区', () => {
@@ -175,7 +175,7 @@ describe.each([
     }
     const own = scene.figures!.flatMap((figure, f) => (figure.nebula === n && visible(f) ? [f] : []))
     expect(own.length).toBeGreaterThan(0)
-    for (const f of own) expect(named.has(f), scene.figures![f].name ?? '').toBe(false)
+    for (const f of own) expect(named.has(f), scene.figures![f].topicName).toBe(false)
   })
 })
 

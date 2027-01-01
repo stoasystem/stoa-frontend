@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import { Group, Row } from '@/components/base'
 import { Toggle } from '@/components/base/Toggle'
-import { TeacherLoadError } from '@/components/teacher/TeacherLoadError'
+import { LoadError } from '@/components/common/LoadError'
 import {
   useNotificationPreferencesQuery,
   useUpdateDispatchEmailMutation,
@@ -30,7 +30,7 @@ export function TeacherNotificationSettingsCard() {
         {query.isLoading && <Row compact title={t('profile.notifications.loading')} />}
         {query.isError && !query.data && (
           <div className="px-4 py-3">
-            <TeacherLoadError message={t('profile.notifications.unavailable')} query={query} />
+            <LoadError message={t('profile.notifications.unavailable')} query={query} />
           </div>
         )}
         {query.data && (
