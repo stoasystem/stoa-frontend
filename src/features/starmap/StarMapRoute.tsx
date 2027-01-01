@@ -490,12 +490,8 @@ export function StarMapRoute({ relations = false, longNames = false }: { relatio
                 return { x0: box.x0 - ring, y0: box.y0 - ring, x1: box.x1 + ring, y1: box.y1 + ring }
               }}
               inline="[data-star-sheet] [data-star-tip-slot]"
-              say={() => {
-                const first = t('star.prerequisites')
-                return starRelations(map, tipStar).after.length > 0
-                  ? t('contextTips.prerequisitesNext', { first, next: t('shell137.unlocks') })
-                  : t('contextTips.prerequisites', { first })
-              }}
+              // Names only the column the card shows (#987): it has no "unlocks next" column, and the way on is not locked (ADR 0004).
+              say={() => t('contextTips.prerequisites', { first: t('star.prerequisites') })}
               watch={watch}
               onDismiss={prerequisitesTip.done}
             />
