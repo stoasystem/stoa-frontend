@@ -31,6 +31,8 @@ export function LearningProfileSignals({ profile, isLoading, isError, onRetry, o
   const { t } = useTranslation(['practice', 'parent'])
   const { t: tChat } = useTranslation('chat')
   const activity = profile?.subjectActivity ?? []
+  // Questions no subject was found for (#817): a row of their own after the subjects.
+  const general = activity.filter((item) => item.subject === null)
   // Every one the backend sends, its ten heaviest: this is where a parent looks for them.
   const weakTopics = profile?.weakTopics ?? []
 
@@ -53,12 +55,14 @@ export function LearningProfileSignals({ profile, isLoading, isError, onRetry, o
           <Group title={t('parent:summary.weakTopics')}>
             {weakTopics.map((topic) => (
               <Row
-                key={`${topic.subject}-${topic.topicId}`}
+                key={`${topic.subject ?? GENERAL_KEY}-${topic.topicId}`}
                 title={<Wrapped>{readableWeakTopic(topic, t)}</Wrapped>}
                 subtitle={
                   <Wrapped>
                     <span>
-                      {learningSubjectName(profile?.subjects.find((item) => item.id === topic.subject) ?? { id: topic.subject }, tChat)}
+                      {topic.subject === null
+                        ? t('practice:profile.generalSubject')
+                        : learningSubjectName(profile?.subjects.find((item) => item.id === topic.subject) ?? { id: topic.subject }, tChat)}
                       {topic.latestEvidenceAt ? ` · ${formatDayAndMonth(topic.latestEvidenceAt)}` : ''}
                     </span>
                     {' · '}
@@ -76,7 +80,7 @@ export function LearningProfileSignals({ profile, isLoading, isError, onRetry, o
           {profile && <Caption>{t('profile.asOf', { date: formatDayAndMonth(profile.updatedAt) })}</Caption>}
         </div>
       )}
-      {!isLoading && profile && profile.subjects.length > 0 && (
+      {!isLoading && profile && profile.subjects.length + general.length > 0 && (
         <Group title={t('parent:summary.subjects')}>
           {profile.subjects.map((subject) => (
             <Row
@@ -85,10 +89,28 @@ export function LearningProfileSignals({ profile, isLoading, isError, onRetry, o
               subtitle={<Wrapped>{subjectLine(activity.find((item) => item.subject === subject.id), t)}</Wrapped>}
             />
           ))}
+          {general.map((item, index) => (
+            <Row
+              key={`${GENERAL_KEY}-${index}`}
+              title={generalSubjectName(item, t)}
+              subtitle={<Wrapped>{subjectLine(item, t)}</Wrapped>}
+            />
+          ))}
         </Group>
       )}
     </>
   )
+}
+
+/** The key part for what has no subject; no subject id is spelled like it. */
+const GENERAL_KEY = '_general'
+
+/**
+ * The name of the row for questions without a subject: the backend's word in
+ * the reader's language, or ours when it sends none (#817).
+ */
+export function generalSubjectName(item: Pick<LearningSubjectActivity, 'label'>, t: TFunction) {
+  return item.label?.trim() || t('practice:profile.generalSubject')
 }
 
 /** "14 questions asked · Teacher helped 2 times · Answers rated 4.5/5", without the parts that are zero. */

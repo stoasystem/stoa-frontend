@@ -78,6 +78,7 @@
     "noScore": "Keine Bewertung",
     "asOf": "Stand: {{date}}",
     "noActivity": "Noch nichts gefragt",
+    "generalSubject": "Allgemein",
     "feedbackScore": "Antworten bewertet mit {{score}}",
     "questionCount_one": "{{count}} Frage gestellt",
     "questionCount_other": "{{count}} Fragen gestellt",

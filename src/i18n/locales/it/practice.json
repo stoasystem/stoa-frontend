@@ -79,6 +79,7 @@
     "noScore": "Nessun punteggio",
     "asOf": "Aggiornato al {{date}}",
     "noActivity": "Ancora nessuna domanda",
+    "generalSubject": "Generale",
     "feedbackScore": "Risposte valutate {{score}}",
     "questionCount_one": "{{count}} domanda posta",
     "questionCount_many": "{{count}} domande poste",
