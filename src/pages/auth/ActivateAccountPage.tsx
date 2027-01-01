@@ -1,12 +1,11 @@
-import { type FormEvent, useEffect, useRef, useState } from 'react'
+import { type FormEvent, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { ActivationSignIn, ActivationSignedInNotice } from '@/components/auth/ActivationSignIn'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
+import { ActivationDeadLink, ActivationDone, isDeadLink } from '@/components/auth/ActivationStates'
+import { SkyEntryButton, SkyField, SkyFieldAlert } from '@/components/auth/SkyEntryParts'
 import { useClaimInvitationMutation } from '@/hooks/admin/useAdminAccounts'
-import { AuthLayout } from '@/layouts/AuthLayout'
+import { SkyEntrySplit } from '@/layouts/SkyEntryLayout'
 import { isCompliantPassword } from '@/lib/validation'
 import { toUserFacingError } from '@/lib/userFacingText'
 import { ApiError } from '@/services/api/httpClient'
@@ -20,10 +19,6 @@ const REFUSAL_FIELDS: ReadonlyMap<string, ActivationField> = new Map([
   ['date_of_birth_invalid', 'dateOfBirth'],
 ])
 
-const ERROR_ID = 'activation-error'
-const RULES_ID = 'activation-password-rules'
-const DATE_OF_BIRTH_HINT_ID = 'activation-date-of-birth-hint'
-
 export function ActivateAccountPage() {
   const { t } = useTranslation(['admin', 'auth', 'common', 'errors'])
   const [searchParams] = useSearchParams()
@@ -35,36 +30,25 @@ export function ActivateAccountPage() {
   const [dateOfBirth, setDateOfBirth] = useState('')
   const [formError, setFormError] = useState<{ message: string; field?: ActivationField } | null>(null)
   const claimMutation = useClaimInvitationMutation()
-  const success = useRef<HTMLParagraphElement>(null)
   const dateOfBirthField = useRef<HTMLInputElement>(null)
-
-  // The form goes once the claim succeeds, and focus would go down with it to
-  // the page; it moves to the sentence saying so, with the sign-in link next
-  // after it (#409, WCAG 2.4.3).
-  useEffect(() => {
-    if (claimMutation.isSuccess) success.current?.focus()
-  }, [claimMutation.isSuccess])
 
   const claimCode = claimMutation.error instanceof ApiError ? claimMutation.error.code : undefined
   const refusalField = claimCode ? REFUSAL_FIELDS.get(claimCode) : undefined
   const invalidField = formError ? formError.field : refusalField
 
-  /** What a field reads with its label: the error, if it is about this field, then its own help. */
-  function fieldProps(field: ActivationField, ...help: string[]) {
-    const invalid = invalidField === field
-    const describedBy = [invalid ? ERROR_ID : '', ...help].filter(Boolean).join(' ')
-    return { 'aria-invalid': invalid || undefined, 'aria-describedby': describedBy || undefined }
-  }
+  const errorText = formError?.message ?? (claimMutation.error
+    ? t(`admin:activation.errors.${claimCode ?? 'unknown'}`, {
+        defaultValue: toUserFacingError(claimMutation.error, t('admin:activation.failed')),
+      })
+    : undefined)
+  /** The error, if it is about this field; it then stands under it. */
+  const errorOf = (field: ActivationField) => (invalidField === field ? errorText : undefined)
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     // Enter pressed again while the claim is out would send a second one,
     // which the single-use token then refuses over the first (#791).
     if (claimMutation.isPending) return
-    if (!token) {
-      setFormError({ message: t('admin:activation.missingToken') })
-      return
-    }
     if (!isCompliantPassword(password)) {
       setFormError({ message: t('errors:passwordRequirements'), field: 'password' })
       return
@@ -83,119 +67,92 @@ export function ActivateAccountPage() {
     claimMutation.mutate({ token, password, dateOfBirth: dateOfBirth.trim() })
   }
 
+  const heading = { eyebrow: t('admin:activation.eyebrow'), title: t('admin:activation.title') }
+
+  if (claimMutation.isSuccess) {
+    return (
+      <SkyEntrySplit {...heading}>
+        <ActivationDone>{t('admin:activation.success')}</ActivationDone>
+        <ActivationSignIn
+          activated={{
+            userId: claimMutation.data.userId,
+            email: claimMutation.data.email,
+            label: claimMutation.data.accountNumber,
+          }}
+          signInLabel={t('admin:activation.signIn')}
+        />
+      </SkyEntrySplit>
+    )
+  }
+
+  if (!token || isDeadLink(claimCode)) {
+    return (
+      <SkyEntrySplit {...heading}>
+        <ActivationDeadLink afterSubmit={Boolean(token)}>
+          {token ? errorText : t('admin:activation.missingToken')}
+        </ActivationDeadLink>
+      </SkyEntrySplit>
+    )
+  }
+
   return (
-    <AuthLayout>
-      <section className="brand-rule rounded-lg border border-border/70 bg-card/90 p-6 shadow-[var(--platform-shadow-soft)] md:p-8">
-        <p className="brand-section-kicker">{t('admin:activation.eyebrow')}</p>
-        <h1 className="editorial-heading mt-5 text-4xl font-semibold leading-tight text-foreground">
-          {t('admin:activation.title')}
-        </h1>
-        <p className="mt-3 max-w-xl text-sm leading-6 text-muted-foreground">
-          {t('admin:activation.body')}
-        </p>
-
-        {!token && (
-          <p className="mt-6 rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive" role="alert">
-            {t('admin:activation.missingToken')}
-          </p>
-        )}
-
-        {/* The claim does not touch the browser's sign-in; said before it,
-            so nobody takes the link for one about the account they are on,
-            and after it, with a way to switch (#626). */}
-        {!claimMutation.isSuccess && token ? <ActivationSignedInNotice /> : null}
-
-        {claimMutation.isSuccess ? (
-          <div className="mt-6 space-y-4">
-            <p ref={success} tabIndex={-1} className="text-sm text-muted-foreground">
-              {t('admin:activation.success')}
-            </p>
-            <ActivationSignIn
-              activated={{
-                userId: claimMutation.data.userId,
-                email: claimMutation.data.email,
-                label: claimMutation.data.accountNumber,
-              }}
-              signInLabel={t('admin:activation.signIn')}
-            />
-          </div>
-        ) : null}
-
-        {!claimMutation.isSuccess && token ? (
-          <form
-            className="mt-6 grid max-w-md gap-4"
-            // The browser's own prompts follow its language, not the one
-            // chosen here, and stopped the submit before the page's own
-            // checks ran; those answer instead (#451). `required` stays on
-            // the fields for assistive technology.
-            noValidate
-            onSubmit={submit}
-          >
-            <div className="space-y-2">
-              <Label htmlFor="activation-password">{t('auth:register.password')}</Label>
-              <Input
-                id="activation-password"
-                type="password"
-                autoComplete="new-password"
-                value={password}
-                onChange={(event) => setPassword(event.target.value)}
-                required
-                {...fieldProps('password', RULES_ID)}
-              />
-              <p id={RULES_ID} className="text-sm text-muted-foreground">
-                {t('errors:passwordRequirements')}
-              </p>
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="activation-password-confirm">{t('admin:activation.confirmPassword')}</Label>
-              <Input
-                id="activation-password-confirm"
-                type="password"
-                autoComplete="new-password"
-                value={confirmPassword}
-                onChange={(event) => setConfirmPassword(event.target.value)}
-                required
-                {...fieldProps('confirm')}
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="activation-date-of-birth">{t('admin:activation.dateOfBirth')}</Label>
-              <Input
-                ref={dateOfBirthField}
-                id="activation-date-of-birth"
-                type="date"
-                autoComplete="bday"
-                value={dateOfBirth}
-                onChange={(event) => setDateOfBirth(event.target.value)}
-                {...fieldProps('dateOfBirth', DATE_OF_BIRTH_HINT_ID)}
-              />
-              <p id={DATE_OF_BIRTH_HINT_ID} className="text-sm text-muted-foreground">
-                {t('admin:activation.dateOfBirthHint')}
-              </p>
-            </div>
-            <Button type="submit" disabled={claimMutation.isPending}>
-              {claimMutation.isPending
-                ? t('common:actions.creatingAccount')
-                : t('admin:activation.submit')}
-            </Button>
-          </form>
-        ) : null}
-
-        {formError || claimMutation.error ? (
-          <p id={ERROR_ID} className="mt-4 rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive" role="alert">
-            {formError?.message
-              || t(
-                `admin:activation.errors.${claimCode ?? 'unknown'}`,
-                {
-                  defaultValue: toUserFacingError(
-                    claimMutation.error,
-                    t('admin:activation.failed'),
-                  ),
-                },
-              )}
-          </p>
-        ) : null}
-      </section>
-    </AuthLayout>
+    <SkyEntrySplit {...heading}>
+      <p className="mt-3 mb-0 text-[17px] leading-[1.45] text-[color:var(--on-sky-text-body)]">
+        {t('admin:activation.body')}
+      </p>
+      {/* The claim does not touch the browser's sign-in; said before it,
+          so nobody takes the link for one about the account they are on,
+          and after it, with a way to switch (#626). */}
+      <ActivationSignedInNotice />
+      <form
+        className="mt-7 space-y-5"
+        // The browser's own prompts follow its language, not the one
+        // chosen here, and stopped the submit before the page's own
+        // checks ran; those answer instead (#451). `required` stays on
+        // the fields for assistive technology.
+        noValidate
+        onSubmit={submit}
+      >
+        <SkyField
+          id="activation-password"
+          label={t('auth:register.password')}
+          type="password"
+          autoComplete="new-password"
+          value={password}
+          onChange={(event) => setPassword(event.target.value)}
+          required
+          error={errorOf('password')}
+          hint={t('errors:passwordRequirements')}
+        />
+        <SkyField
+          id="activation-password-confirm"
+          label={t('admin:activation.confirmPassword')}
+          type="password"
+          autoComplete="new-password"
+          value={confirmPassword}
+          onChange={(event) => setConfirmPassword(event.target.value)}
+          required
+          error={errorOf('confirm')}
+        />
+        <SkyField
+          ref={dateOfBirthField}
+          id="activation-date-of-birth"
+          label={t('admin:activation.dateOfBirth')}
+          type="date"
+          autoComplete="bday"
+          value={dateOfBirth}
+          onChange={(event) => setDateOfBirth(event.target.value)}
+          error={errorOf('dateOfBirth')}
+          hint={t('admin:activation.dateOfBirthHint')}
+          className="[color-scheme:dark]"
+        />
+        {errorText && !invalidField && <SkyFieldAlert id="activation-error">{errorText}</SkyFieldAlert>}
+        <div className="pt-2">
+          <SkyEntryButton type="submit" disabled={claimMutation.isPending}>
+            {claimMutation.isPending ? t('common:actions.creatingAccount') : t('admin:activation.submit')}
+          </SkyEntryButton>
+        </div>
+      </form>
+    </SkyEntrySplit>
   )
 }

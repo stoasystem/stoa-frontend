@@ -57,7 +57,8 @@ type Page = {
     success: string
     passwordMismatch: string
     signIn: string
-    errors: { password_rejected: string; invitation_expired: string }
+    missingToken: string
+    errors: { password_rejected: string; invitation_expired: string; invitation_invalid: string; account_exists: string }
   }
   passwordLabel: string
 }
@@ -140,14 +141,14 @@ describe.each(PAGES)('$name', (page) => {
     await expectOnlyInvalid(page.copy.confirmPassword, page.copy.passwordMismatch)
   })
 
-  it('ties a password that breaks the rules to the password field, read before the rules', async () => {
+  it('ties a password that breaks the rules to the password field: the rules line becomes the error, said once', async () => {
     page.open()
 
     await claim(page, { password: 'weakpass' })
 
     await expectOnlyInvalid(page.passwordLabel, enErrors.passwordRequirements)
-    const [, rules] = screen.getByLabelText(page.passwordLabel).getAttribute('aria-describedby')?.split(' ') ?? []
-    expect(document.getElementById(rules ?? '')).toHaveTextContent(enErrors.passwordRequirements)
+    expect(screen.getByLabelText(page.passwordLabel)).toHaveAccessibleDescription(enErrors.passwordRequirements)
+    expect(screen.getAllByText(enErrors.passwordRequirements)).toHaveLength(1)
   })
 
   it('ties a password the backend rejected to the password field', async () => {
@@ -157,15 +158,44 @@ describe.each(PAGES)('$name', (page) => {
     await claim(page)
 
     await expectOnlyInvalid(page.passwordLabel, page.copy.errors.password_rejected)
+    // Read before the rules, which still stand under it.
+    expect(screen.getByLabelText(page.passwordLabel)).toHaveAccessibleDescription(
+      `${page.copy.errors.password_rejected} ${enErrors.passwordRequirements}`,
+    )
   })
 
-  it('marks no field for a refusal about the invitation', async () => {
-    serveClaim(page, () => refused('invitation_expired'))
+  it('marks no field for a refusal that is not about one, and keeps the form to try again', async () => {
+    serveClaim(page, () => refused('account_exists'))
     page.open()
 
     await claim(page)
 
-    await expectOnlyInvalid(null, page.copy.errors.invitation_expired)
+    await expectOnlyInvalid(null, page.copy.errors.account_exists)
+    expect(screen.getByRole('button', { name: page.copy.submit })).toBeEnabled()
+  })
+
+  it.each(['invitation_expired', 'invitation_invalid'] as const)(
+    'takes the form away once the link is refused as %s, with the focus on why and a way on (#980)',
+    async (code) => {
+      serveClaim(page, () => refused(code))
+      page.open()
+
+      await claim(page)
+
+      const alert = await screen.findByRole('alert')
+      expect(alert).toHaveTextContent(page.copy.errors[code])
+      expect(alert).toHaveFocus()
+      expect(document.querySelector('form')).toBeNull()
+      expect(screen.getByRole('link', { name: enAuth.login.howToGetAccount })).toHaveAttribute('href', '/register')
+    },
+  )
+
+  it('shows no form for a link without its token, and takes no focus (#980)', () => {
+    page.open('')
+
+    expect(screen.getByRole('alert')).toHaveTextContent(page.copy.missingToken)
+    expect(screen.getByRole('alert')).not.toHaveFocus()
+    expect(document.querySelector('form')).toBeNull()
   })
 
   it('puts focus on the sentence saying it worked, with the sign-in link next', async () => {
@@ -199,6 +229,24 @@ describe('the account activation, its date of birth', () => {
 })
 
 describe('the teacher activation, signed in already', () => {
+  it('keeps both ways on when the finish is refused: the account may be the wrong one', async () => {
+    mswServer.use(
+      http.post('https://api.test/teacher-applications/activation/consume', () => refused('invitation_invalid')),
+    )
+    useAuthStore.setState({
+      user: { id: 't-1', name: 'Ada', email: 'ada@example.com', role: 'teacher' } as CurrentUser,
+      accessToken: 'token',
+      isAuthenticated: true,
+    })
+    PAGES[1].open()
+
+    await userEvent.setup().click(screen.getByRole('button', { name: enAuth.activate.finish }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(enAuth.activate.errors.invitation_invalid)
+    expect(screen.getByRole('button', { name: enAuth.activate.finish })).toBeEnabled()
+    expect(screen.getByRole('button', { name: /Ada/ })).toBeEnabled()
+  })
+
   it('puts focus on the sentence saying it worked once the finish step goes through', async () => {
     mswServer.use(
       http.post('https://api.test/teacher-applications/activation/consume', () =>
