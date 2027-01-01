@@ -106,8 +106,7 @@ tests/         unit · component · smoke（真部署）· release
 
 改到这些区域时先确认状态，别在废弃分支上加功能：
 
-- ~~`backend/` 的 SQLite demo 后端~~ 已出库（提交 `8db304f`）。本机那个目录下还剩的
-  `.venv` / `__pycache__` / `local.db` 都在 `.gitignore` 里。**新功能一律写 `stoa-backend`。**
+- ~~`backend/` 的 SQLite demo 后端~~ 已出库（提交 `8db304f`）。**新功能一律写 `stoa-backend`。**
 - `.planning/` —— GSD 工具留下的 1051 个文件，占仓库一半以上，最后改动 2026-08-15。
 - `docs/` —— 273 个入库文件，最后改动 2026-07-07，与 `stoa-docs` 职责重叠。
 - `vercel.json` —— 部署实际走 S3 + CloudFront，这个文件是历史遗留。
