@@ -23,18 +23,17 @@ import type { Star, StarMap } from '@/features/starmap/model/starMap'
 const subjects = ['math', 'physics', 'german', 'english'] as const
 
 describe('星座数据', () => {
-  it('71 个星座区各占一个星座，四语名齐全，德语不写 ß', () => {
+  it('71 个星座区各占一个星座，数据里没有给人看的名字（#871）', () => {
     expect(REGIONS_137).toHaveLength(71)
     expect(new Set(REGIONS_137.map((r) => r.constellation)).size).toBe(71)
     expect(CONSTELLATIONS).toHaveLength(71)
     for (const c of CONSTELLATIONS) {
-      for (const lang of ['de', 'en', 'fr', 'it'] as const) expect(c.names[lang]).toBeTruthy()
-      expect(c.names.de).not.toMatch(/ß/)
+      expect(c).not.toHaveProperty('names')
       expect(c.stars.length).toBe(c.mag.length * 2)
       for (const line of c.lines) for (const i of line) expect(i).toBeLessThan(c.mag.length)
     }
     expect(constellationOf('math-patterns-logic')?.id).toBe('LMi')
-    expect(constellationOf('math-patterns-logic')?.names.de).toBe('Kleiner Löwe')
+    expect(constellationOf('math-patterns-logic')?.la).toMatch(/^Leo\sMinor$/)
     expect(constellationOf('geometrie')).toBeNull()
   })
 })

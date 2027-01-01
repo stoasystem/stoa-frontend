@@ -1,4 +1,5 @@
 import type { LucideIcon } from 'lucide-react'
+import { useLayoutEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { ICON, SOURCE_LIST, TOP_BAR, TOUCH_TARGET } from '@/components/base/sizes'
@@ -25,16 +26,29 @@ export function SourceList({
   wide: boolean
 }) {
   const { t } = useTranslation('common')
+  const strip = useRef<HTMLElement>(null)
+
+  // On a phone, the open page is brought into the strip's view, centred if it
+  // was out of it (#991): opened far along, it used to stay off to the right.
+  useLayoutEffect(() => {
+    const nav = strip.current
+    const link = nav?.children[activeIndex]
+    if (wide || !nav || !(link instanceof HTMLElement)) return
+    const { offsetLeft: left, offsetWidth: width } = link
+    if (left >= nav.scrollLeft && left + width <= nav.scrollLeft + nav.clientWidth) return
+    nav.scrollLeft = Math.max(0, left - (nav.clientWidth - width) / 2)
+  }, [activeIndex, wide])
 
   return (
     <nav
+      ref={strip}
       aria-label={t('navigation.administration')}
       data-source-list={wide ? 'column' : 'strip'}
       className={cn(
         'shrink-0 bg-sidebar',
         wide
           ? 'sticky flex flex-col gap-1 self-start overflow-y-auto border-r border-separator px-3 py-4'
-          : 'flex gap-1 overflow-x-auto border-b border-separator px-3 py-[3px]',
+          : 'relative flex gap-1 overflow-x-auto border-b border-separator px-3 py-[3px]',
       )}
       style={wide ? { width: SOURCE_LIST.width, top: BELOW_BAR, height: `calc(100dvh - ${BELOW_BAR})` } : undefined}
     >

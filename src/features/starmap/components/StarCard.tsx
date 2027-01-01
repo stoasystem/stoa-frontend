@@ -29,7 +29,7 @@ import { isQuestionType } from '@/features/starmap/model/skillPractice'
 import { useStarMapSource } from '@/features/starmap/starMapSource'
 import { pathForTarget } from '@/features/starmap/view/layers'
 import type { ReviewReturnState } from '@/features/starmap/view/reviewReturn'
-import { starLook, subjectOfNebula, type Nebula, type Star, type StarMap } from '@/features/starmap/model/starMap'
+import { shortNameOf, starLook, subjectOfNebula, type Nebula, type Star, type StarMap } from '@/features/starmap/model/starMap'
 import { cn } from '@/lib/utils'
 import { MotionSwap, useFollowingHeight, useMotionSurface } from '@/motion'
 
@@ -354,11 +354,11 @@ export function StarCardDetails({ map, demo = false, star }: { map: StarMap; dem
   )
 }
 
-/** 卡 137：别区的星写星座名；同区的不写（卡 137 补：不再写序号）。 */
+/** 卡 137：别区的星写那座星球的名字（#871）；同区的不写（卡 137 补：不再写序号）。 */
 function relationTag(map: StarMap, star: Star, other: Star): string {
   if (other.nebulaId === star.nebulaId) return ''
-  const figure = map.figures?.find((f) => f.topicId === other.nebulaId)
-  return figure?.name ?? map.nebulae.find((n) => n.topicId === other.nebulaId)?.name ?? ''
+  const nebula = map.nebulae.find((n) => n.topicId === other.nebulaId)
+  return nebula ? shortNameOf(nebula) : ''
 }
 
 /** 星卡「先学」与「学完解锁」两栏列的星：天空里有的、不含它自己（首次提示按它判断这颗星有没有前置）。 */
@@ -396,7 +396,7 @@ export function StarCardRelations({ map, star }: { map: StarMap; star: Star }) {
                 <StarGlyph state={starLook(other)} size={14} progress={other.progress} />
               </span>
               {tag && (
-                <span aria-hidden="true" className="shrink-0 t-meta text-type-dim" data-relation-tag>
+                <span aria-hidden="true" className="max-w-[45%] shrink-0 truncate t-meta text-type-dim" data-relation-tag>
                   {tag}
                 </span>
               )}

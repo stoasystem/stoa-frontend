@@ -6,12 +6,13 @@
  * ↑ ↓ 选、回车或点击跳过去，跳转只交给 onJump，镜头由页面去动。
  */
 import * as Dialog from '@radix-ui/react-dialog'
-import { Search, Star, Waypoints, X } from 'lucide-react'
+import { Search, Star, X } from 'lucide-react'
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { TOUCH_REACH } from '@/components/base/Button'
 import { Fraction } from '@/components/common/Numerals'
 import type { StarMap } from '@/features/starmap/model/starMap'
+import { RegionPlanetGlyph } from '@/features/starmap/regionPlanet/RegionPlanetGlyph'
 import { buildSearchIndex, jumpTargetOf, searchEntries, searchExamples, type JumpTarget, type SearchEntry } from '@/features/starmap/search/searchIndex'
 import { cn } from '@/lib/utils'
 import { useMotionSurface } from '@/motion'
@@ -23,6 +24,23 @@ export const FIND_BUTTON =
 
 /** 先显示几条。 */
 export const SEARCH_FIRST_SHOWN = 8
+
+/**
+ * 名字前面的小图：星球是它自己的画，知识点是一颗星（#871）。两种占一样宽，名字对齐；
+ * 星球的画比占的地方大，环和卫星伸到外面，不撑高这一行。
+ */
+function EntryMark({ entry, size }: { entry: SearchEntry; size: 'row' | 'chip' }) {
+  const row = size === 'row'
+  return (
+    <span aria-hidden="true" className={cn('flex shrink-0 items-center justify-center', row ? 'size-6' : 'size-5')}>
+      {entry.kind === 'region' ? (
+        <RegionPlanetGlyph regionId={entry.regionId} size={row ? '36px' : '34px'} className="max-w-none shrink-0" />
+      ) : (
+        <Star size={row ? 16 : 14} strokeWidth={1.8} className="text-type-dim" />
+      )}
+    </span>
+  )
+}
 
 export type ConstellationSearchProps = {
   map: StarMap
@@ -125,8 +143,8 @@ export function ConstellationSearch({ map, subjectId, wide, onJump, getContainer
     [entry.subjectName, entry.constellation].filter(Boolean).join(' · ')
 
   const groups = [
-    { kind: 'region' as const, label: t('search138.groupRegions'), Icon: Waypoints },
-    { kind: 'unit' as const, label: t('search138.groupUnits'), Icon: Star },
+    { kind: 'region' as const, label: t('search138.groupRegions') },
+    { kind: 'unit' as const, label: t('search138.groupUnits') },
   ]
   const folded = query.trim()
   // 空状态：点一个例子就把它填进框里，照常搜出来；焦点留在输入框，↑ ↓ 回车接着用。
@@ -244,7 +262,7 @@ export function ConstellationSearch({ map, subjectId, wide, onJump, getContainer
                           index === current && 'bg-[color:var(--shell136-chip)]',
                         )}
                       >
-                        <group.Icon size={16} strokeWidth={1.8} aria-hidden="true" className="shrink-0 text-type-dim" />
+                        <EntryMark entry={entry} size="row" />
                         <span className="flex min-w-0 flex-1 flex-col sm:flex-row sm:items-baseline sm:gap-3">
                           <span className="min-w-0 truncate t-label sm:flex-1" title={entry.name}>
                             {entry.name}
@@ -273,23 +291,20 @@ export function ConstellationSearch({ map, subjectId, wide, onJump, getContainer
               <div data-starmap-search-examples className="flex flex-col gap-2 px-3 pt-2 pb-3">
                 <span className="t-eyebrow">{t('emptyStates.search.examples')}</span>
                 <div className="flex flex-wrap gap-2">
-                  {examples.map((entry) => {
-                    const Icon = entry.kind === 'region' ? Waypoints : Star
-                    return (
-                      <button
-                        key={`${entry.kind}:${entry.id}`}
-                        type="button"
-                        data-search-example={entry.kind}
-                        data-search-id={entry.id}
-                        aria-label={t('emptyStates.search.try', { term: entry.name })}
-                        onClick={() => tryExample(entry)}
-                        className="inline-flex min-h-11 max-w-full cursor-pointer items-center gap-2 rounded-full border border-solid border-[color:var(--shell136-line)] bg-transparent px-3.5 text-[color:var(--on-sky-plain)] hover:bg-[color:var(--shell136-chip)] focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-ring"
-                      >
-                        <Icon size={14} strokeWidth={1.8} aria-hidden="true" className="shrink-0 text-type-dim" />
-                        <span className="min-w-0 truncate t-label">{entry.name}</span>
-                      </button>
-                    )
-                  })}
+                  {examples.map((entry) => (
+                    <button
+                      key={`${entry.kind}:${entry.id}`}
+                      type="button"
+                      data-search-example={entry.kind}
+                      data-search-id={entry.id}
+                      aria-label={t('emptyStates.search.try', { term: entry.name })}
+                      onClick={() => tryExample(entry)}
+                      className="inline-flex min-h-11 max-w-full cursor-pointer items-center gap-2 rounded-full border border-solid border-[color:var(--shell136-line)] bg-transparent px-3.5 text-[color:var(--on-sky-plain)] hover:bg-[color:var(--shell136-chip)] focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-ring"
+                    >
+                      <EntryMark entry={entry} size="chip" />
+                      <span className="min-w-0 truncate t-label">{entry.name}</span>
+                    </button>
+                  ))}
                 </div>
               </div>
             )}

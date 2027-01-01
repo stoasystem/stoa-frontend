@@ -1,7 +1,7 @@
 /*
  * 卡 138 D：当前学科的星座列表。卡 138 补起没有单独的「星座」按钮：星座名旁的 ▾ 打开它——
  * 学科第 1 级是正中星座上方的标题，星座近景是右上角「你在哪」的标题。星座名连同 ▾ 是一个按钮，
- * 再点、Esc 或点在外面收起（Esc 把焦点还给它）。按编号的次序（#859）列出每座的名字、星座名、已点亮/总数与进度条，
+ * 再点、Esc 或点在外面收起（Esc 把焦点还给它）。按编号的次序（#859）列出每座的名字、已点亮/总数与进度条，
  * 当前那座高亮；点一项交给 onJump 跳到那座。宽屏是标题下方的面板（居中或靠右），手机是全宽面板。
  */
 import { ChevronDown } from 'lucide-react'
@@ -25,7 +25,7 @@ export type ConstellationIndexProps = {
   name: string
   /** 看得见的标题（h1 / h2）：▾ 跟在它后面，两者一起是按钮。 */
   title: ReactNode
-  /** 标题下面一起的内容（第 1 级的星座名与进度），面板开在它下面。 */
+  /** 标题下面一起的内容（第 1 级的进度），面板开在它下面。 */
   after?: ReactNode
   /** 宽屏面板对齐标题的哪边：第 1 级居中，右上角靠右。手机上面板总是全宽，贴着外面那层定位的容器。 */
   align?: 'center' | 'end'
@@ -166,11 +166,8 @@ export function ConstellationIndex({ map, subjectId, subjectName, wide, currentR
                     here && 'bg-[color:var(--shell136-gold-tint)] shadow-[var(--starmap-index-here-ring)]',
                   )}
                 >
-                  <span className="flex min-w-0 flex-1 flex-col gap-1">
-                    <span className={cn('truncate t-label', here && 'text-type-gold')} title={name}>
-                      {name}
-                    </span>
-                    <span className="truncate t-meta">{t(row.region.constellationNameKey)}</span>
+                  <span className={cn('min-w-0 flex-1 truncate t-label', here && 'text-type-gold')} title={name}>
+                    {name}
                   </span>
                   <span className="flex shrink-0 flex-col items-end gap-1.5">
                     <span className="sr-only">{t('summary.lit', { lit: row.lit, total: row.total })}</span>

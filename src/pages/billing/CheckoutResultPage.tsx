@@ -176,7 +176,7 @@ function CheckoutOutcome({
       />
       <ResultCard
         icon={pollingExhausted ? Clock3 : LoaderCircle}
-        iconClassName={pollingExhausted ? undefined : 'animate-spin'}
+        iconClassName={pollingExhausted ? undefined : 'motion-safe:animate-spin'}
         title={pollingExhausted ? '确认时间比预期更长' : '正在安全确认'}
         liveCopy={
           pollingExhausted

@@ -1,7 +1,7 @@
 import { QueryClientProvider } from '@tanstack/react-query'
 import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Toaster } from 'sonner'
+import { AppToaster } from '@/app/providers/AppToaster'
 import { queryClient } from '@/app/query/queryClient'
 import { useBackgroundHeartbeat } from '@/hooks/notifications/useBackgroundHeartbeat'
 import { captureAttributionFromUrl } from '@/lib/utm'
@@ -59,7 +59,7 @@ export function AppProviders({ children }: AppProvidersProps) {
           <GuideLayer />
         </Suspense>
       )}
-      <Toaster position="top-center" richColors />
+      <AppToaster />
     </QueryClientProvider>
   )
 }

@@ -37,6 +37,7 @@ import { useAuthStore } from '@/store/authStore'
 import type {
   LessonQuizAnswer,
   LessonQuizKind,
+  GridDrawing,
   LessonQuizSession,
   PracticeAnswer,
   PracticeHintResponse,
@@ -48,6 +49,8 @@ export type StageFeedback = {
   correct: boolean
   feedback?: string
   explanation?: string
+  /** A drawing on a grid: one drawing that is right (stoa-backend#594), shown under a right answer (#788). */
+  standardDrawing?: GridDrawing | null
 }
 
 /** The quiz under way: the backend's view of it, and how long its paper was. */

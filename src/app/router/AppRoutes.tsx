@@ -14,7 +14,7 @@ import { DemoSurfaceRoute } from '@/app/router/DemoSurfaceRoute'
 import { usePreloadWhileAccountLoads } from '@/app/router/preloadWhileAccountLoads'
 import { ProtectedRoute } from '@/app/router/ProtectedRoute'
 import { RoleRoute } from '@/app/router/RoleRoute'
-import { useReportPageName } from '@/app/router/RouteArrival'
+import { pageOwnName, useReportPageName } from '@/app/router/RouteArrival'
 import { isAdmitted, unknownAccess } from '@/app/router/routeAccess'
 import {
   CHANGE_PASSWORD_PATH,
@@ -159,7 +159,7 @@ function RefusedPageSwitch({
  * reader announces this on arrival, so it is the first thing said. The same
  * name is said after a move from another page (RouteArrival, #406).
  */
-function PageTitle({ titleKey }: { titleKey: string }) {
+export function PageTitle({ titleKey, namedByPage = false }: { titleKey: string; namedByPage?: boolean }) {
   const { t, i18n } = useTranslation()
   // /me is "Ihr Konto" to an administrator (#277).
   const context = useAddressContext()
@@ -169,9 +169,11 @@ function PageTitle({ titleKey }: { titleKey: string }) {
   useEffect(() => {
     const name = t(titleKey, { context })
     const named = name && name !== titleKey ? name : null
+    // A page that names itself (a lesson, #994) has the last word once it has.
+    if (namedByPage && pageOwnName(pathname)) return
     document.title = named ? `${named} · STOA` : 'STOA'
-    reportName(pathname, named)
-  }, [t, titleKey, context, i18n.resolvedLanguage, pathname, reportName])
+    reportName(pathname, named, { wait: namedByPage })
+  }, [t, titleKey, context, i18n.resolvedLanguage, pathname, reportName, namedByPage])
 
   return null
 }
@@ -189,7 +191,7 @@ function pageElement(route: PageRoute, redirects: readonly LegacyRedirect[]): Re
   // here, and a page that fails keeps the app shell around it.
   const page = (
     <>
-      {nameKey && <PageTitle titleKey={nameKey} />}
+      {nameKey && <PageTitle titleKey={nameKey} namedByPage={route.namedByPage} />}
       <PageErrorBoundary>
         <Page {...props} />
       </PageErrorBoundary>

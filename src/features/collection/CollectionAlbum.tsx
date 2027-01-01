@@ -8,20 +8,19 @@ import { ChevronRight } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Fraction } from '@/components/common/Numerals'
 import { Button } from '@/components/ui/button'
-import { ConstellationBadge, MiniConstellation } from '@/features/collection/ConstellationBadge'
-import { badgeTarget, collectionOf, firstTargetOf, nearlyDone, starStates, type Collection, type FirstTarget, type SubjectCollection } from '@/features/collection/collection'
+import { PlanetBadge } from '@/features/collection/PlanetBadge'
+import { badgeTarget, collectionOf, firstTargetOf, nearlyDone, planetNameOf, type Collection, type FirstTarget, type SubjectCollection } from '@/features/collection/collection'
 import { useNewlyCollected } from '@/features/collection/useNewlyCollected'
 import type { RegionProgress } from '@/features/starmap/constellation/regions'
 import type { StarMap } from '@/features/starmap/model/starMap'
 import { useStarMapSource } from '@/features/starmap/starMapSource'
 import { DEFAULT_SUBJECT_ID, DEMO_STAR_COUNT, fixtureSizeFrom, useStarMap } from '@/features/starmap/useStarMap'
-import { PlanetGlyph } from '@/features/solarSystem/PlanetGlyph'
 import { CONSTELLATIONS_SECTION_ID } from '@/features/solarSystem/solarHome'
 import { useAuthStore } from '@/store/authStore'
 import { useStarMapStore } from '@/store/starMapStore'
 import '@/features/collection/collection.css'
 
-type Sky = Pick<StarMap, 'stars'>
+type Sky = Pick<StarMap, 'stars' | 'nebulae'>
 
 function Segments({ done, total }: { done: number; total: number }) {
   return (
@@ -54,30 +53,28 @@ function NearCard({ progress, sky, subjectName }: { progress: RegionProgress; sk
   const startName = startNameOf(sky, progress)
   const hint = startName ? t('collection137.startAt', { star: startName }) : t('collection137.left', { count: total - lit })
   return (
-    <li className="collection-card min-w-0 pb-[var(--space-8)]" data-collection-near={region.regionId} data-state={state}>
-      <div className="flex items-center gap-[var(--space-12)]">
-        <MiniConstellation constellation={region.constellation} states={starStates(sky, region)} className="collection-mini w-[var(--collection-mini-near)] shrink-0" />
-        <div className="flex min-w-0 flex-col gap-[var(--space-4)]">
-          <span className="t-eyebrow t-clamp-1">
-            {t(region.constellationNameKey)} · {subjectName}
-          </span>
-          <h3 className="t-title-3 t-name t-clamp-2 m-0" title={t(region.nameKey)}>
-            {t(region.nameKey)}
-          </h3>
-        </div>
-      </div>
-      <div className="flex items-center gap-[var(--space-12)]">
-        <Segments done={lit} total={total} />
-        <Fraction done={lit} total={total} />
-      </div>
-      <div className="flex items-center justify-between gap-[var(--space-12)]">
-        <span className="t-meta min-w-0" data-collection-hint>
-          {hint}
+    <li className="collection-card min-w-0 flex-row items-center gap-[var(--space-16)] pb-[var(--space-8)]" data-collection-near={region.regionId} data-state={state}>
+      <PlanetBadge progress={progress} size="near" />
+      <div className="flex min-w-0 flex-1 flex-col gap-[var(--space-4)]">
+        <span className="t-eyebrow t-clamp-1">
+          {subjectName}
         </span>
-        <Link to={badgeTarget(progress)} className="collection-link t-label" data-collection-go aria-label={`${t('collection137.light')}: ${t(region.nameKey)}`}>
-          {t('collection137.light')}
-          <ChevronRight aria-hidden="true" className="collection-chevron" />
-        </Link>
+        <h3 className="t-title-3 t-name t-clamp-2 m-0" title={t(region.nameKey)} aria-label={t(region.nameKey)}>
+          {planetNameOf(sky, progress, t)}
+        </h3>
+        <div className="flex items-center gap-[var(--space-12)]">
+          <Segments done={lit} total={total} />
+          <Fraction done={lit} total={total} />
+        </div>
+        <div className="flex flex-wrap items-center justify-between gap-x-[var(--space-12)]">
+          <span className="t-meta min-w-0" data-collection-hint>
+            {hint}
+          </span>
+          <Link to={badgeTarget(progress)} className="collection-link t-label ml-auto" data-collection-go aria-label={`${t('collection137.light')}: ${t(region.nameKey)}`}>
+            {t('collection137.light')}
+            <ChevronRight aria-hidden="true" className="collection-chevron" />
+          </Link>
+        </div>
       </div>
     </li>
   )
@@ -98,12 +95,14 @@ function FirstConstellation({ target, sky, subjectName }: { target: FirstTarget;
         className="collection-card min-w-0 pb-[var(--space-16)] no-underline hover:border-[color:var(--lit)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
       >
         <div className="flex items-center gap-[var(--space-16)]">
-          <MiniConstellation constellation={region.constellation} states={starStates(sky, region)} className="collection-mini w-[var(--collection-mini-near)] shrink-0" />
+          <PlanetBadge progress={target.progress} size="near" />
           <div className="flex min-w-0 flex-1 flex-col gap-[var(--space-4)]">
             <span className="t-eyebrow t-clamp-1">
-              {t(region.constellationNameKey)} · {subjectName}
+              {subjectName}
             </span>
-            <h3 className="t-title-3 t-name t-clamp-2 m-0">{t(region.nameKey)}</h3>
+            <h3 className="t-title-3 t-name t-clamp-2 m-0" title={t(region.nameKey)} aria-label={t(region.nameKey)}>
+              {planetNameOf(sky, target.progress, t)}
+            </h3>
             <span className="t-body" data-album-to-go={total - lit}>
               {t('emptyStates.album.toGo', { count: total - lit })}
             </span>
@@ -128,20 +127,21 @@ function FirstConstellation({ target, sky, subjectName }: { target: FirstTarget;
 function WallCell({ progress, sky, fresh }: { progress: RegionProgress; sky: Sky; fresh: boolean }) {
   const { t } = useTranslation('starmap')
   const { region, lit, total, state } = progress
-  const name = t(region.constellationNameKey)
+  const name = t(region.nameKey)
   const startName = startNameOf(sky, progress)
   const parts = [
     state === 'done' ? t('collection137.badgeDone', { name }) : t('collection137.badge', { name, lit, total }),
-    t(region.nameKey),
     startName ? t('collection137.startAt', { star: startName }) : null,
   ]
-  const tone = state === 'done' ? 'text-type-gold' : lit > 0 ? 'text-type-primary' : 'text-type-dim'
+  const tone = state === 'done' ? 'text-type-gold' : state !== 'untouched' ? 'text-type-primary' : 'text-type-dim'
   return (
     <li>
-      <Link to={badgeTarget(progress)} className="collection-cell" aria-label={parts.filter(Boolean).join('. ')} title={t(region.nameKey)} data-collection-cell={region.regionId}>
-        <ConstellationBadge progress={progress} states={starStates(sky, region)} fresh={fresh} />
+      <Link to={badgeTarget(progress)} className="collection-cell" aria-label={parts.filter(Boolean).join('. ')} title={name} data-collection-cell={region.regionId}>
+        <PlanetBadge progress={progress} fresh={fresh} />
         <span className="collection-cell-words">
-          <span className={`t-meta t-clamp-1 max-w-full font-bold ${tone}`}>{name}</span>
+          <span className="collection-name">
+            <span className={`t-meta max-w-full font-bold ${tone}`}>{planetNameOf(sky, progress, t)}</span>
+          </span>
           <Fraction done={lit} total={total} />
         </span>
       </Link>
@@ -149,14 +149,13 @@ function WallCell({ progress, sky, fresh }: { progress: RegionProgress; sky: Sky
   )
 }
 
-/** 一个学科：行星、名字、收集数，未选修的加一个小标签，下面是它全部星座的徽章。 */
+/** 一个学科：名字、收集数，未选修的加一个小标签，下面是它全部星球的徽章。学科旁边不画行星，免得和星球混（#871）。 */
 function SubjectBlock({ subject, sky, fresh }: { subject: SubjectCollection; sky: Sky; fresh: ReadonlySet<string> }) {
   const { planet, regions, done } = subject
   const { t } = useTranslation('starmap')
   return (
     <section className="flex min-w-0 flex-col gap-[var(--space-12)]" aria-labelledby={`collection-subject-${planet.subjectId}`} data-collection-subject={planet.subjectId} data-taken={planet.taken}>
       <div className="flex flex-wrap items-center gap-[var(--space-8)]">
-        <PlanetGlyph body={planet.body} size="var(--collection-subject-planet)" className="shrink-0" />
         <h3 id={`collection-subject-${planet.subjectId}`} className="t-title-3 m-0">
           {planet.name}
         </h3>
@@ -192,7 +191,7 @@ function Album({ collection, sky, fresh, first }: { collection: Collection; sky:
       ) : picks.length > 0 && (
         <div className="flex flex-col gap-[var(--space-12)]">
           <h2 className="sr-only">{started ? t('collection137.nearly') : t('collection137.startHere')}</h2>
-          <ul className="m-0 grid list-none grid-cols-1 gap-[var(--space-16)] p-0 sm:grid-cols-3">
+          <ul className="m-0 grid list-none grid-cols-1 gap-[var(--space-16)] p-0 lg:grid-cols-3">
             {picks.map((progress) => (
               <NearCard key={progress.region.regionId} progress={progress} sky={sky} subjectName={subjectName(progress.region.subjectId)} />
             ))}

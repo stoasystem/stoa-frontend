@@ -27,14 +27,14 @@ export function LanguageSwitcher({ compact = false, className, variant = 'select
     return (
       <div
         className={cn(
-          'inline-flex max-w-full flex-wrap items-center gap-2 rounded-md border border-border/80 bg-[hsl(var(--stoa-brand-paper)_/_0.75)] p-1.5 text-sm shadow-[inset_0_1px_0_hsl(42_35%_98%/0.65)]',
+          'inline-flex max-w-full flex-wrap items-center gap-2 rounded-md border border-border/80 bg-ground/75 p-1.5 text-sm shadow-[inset_0_1px_0_hsl(42_35%_98%/0.65)]',
           className,
         )}
         role="group"
         aria-label={t('language.label')}
       >
         <span className="inline-flex items-center gap-2 px-2 text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
-          <Languages className="h-4 w-4 text-[hsl(var(--stoa-brand-burgundy))]" aria-hidden="true" />
+          <Languages className="h-4 w-4 text-accent" aria-hidden="true" />
           {t('language.label')}
         </span>
         <div className="flex rounded-md border border-border/70 bg-card/70 p-0.5">
@@ -48,8 +48,8 @@ export function LanguageSwitcher({ compact = false, className, variant = 'select
                 className={cn(
                   'min-h-8 min-w-9 rounded px-2 text-xs font-semibold transition-colors',
                   isActive
-                    ? 'bg-[hsl(var(--stoa-brand-burgundy))] text-white shadow-sm'
-                    : 'text-muted-foreground hover:bg-[hsl(var(--stoa-brand-burgundy-soft))] hover:text-foreground',
+                    ? 'bg-accent text-white shadow-sm'
+                    : 'text-muted-foreground hover:bg-accent-tint hover:text-foreground',
                 )}
                 aria-pressed={isActive}
                 onClick={() => {
@@ -76,7 +76,7 @@ export function LanguageSwitcher({ compact = false, className, variant = 'select
             className={cn(
               TOUCH_REACH,
               // 32 drawn; the reach starts inside the 1 px border, so 7 makes it 44.
-              '[--touch-reach:7px] inline-flex h-8 w-14 cursor-pointer items-center justify-between rounded-md border border-[hsl(var(--stoa-brand-border))] bg-[linear-gradient(180deg,hsl(var(--stoa-brand-card)/0.96),hsl(var(--stoa-brand-paper)/0.86))] px-2 text-xs font-semibold uppercase tracking-[0.02em] text-[hsl(var(--stoa-brand-ink))] shadow-[inset_0_1px_0_hsl(42_35%_98%/0.75),0_8px_18px_hsl(var(--stoa-brand-charcoal)/0.06)] transition-colors hover:border-[hsl(var(--stoa-brand-burgundy)/0.42)] hover:bg-[hsl(var(--stoa-brand-card))]',
+              '[--touch-reach:7px] inline-flex h-8 w-14 cursor-pointer items-center justify-between rounded-md border border-separator bg-[linear-gradient(180deg,color-mix(in_srgb,var(--surface)_96%,transparent),color-mix(in_srgb,var(--ground)_86%,transparent))] px-2 text-xs font-semibold uppercase tracking-[0.02em] text-ink shadow-[inset_0_1px_0_hsl(42_35%_98%/0.75),0_8px_18px_color-mix(in_srgb,var(--ink)_6%,transparent)] transition-colors hover:border-accent/42 hover:bg-surface',
               className,
             )}
             // As on the sky menu: the name carries what the button shows, "EN",
@@ -87,13 +87,13 @@ export function LanguageSwitcher({ compact = false, className, variant = 'select
             })}
           >
             <span translate="no" className="notranslate">{currentLanguage.shortLabel}</span>
-            <ChevronDown className="h-3.5 w-3.5 text-[hsl(var(--stoa-brand-burgundy))]" aria-hidden="true" />
+            <ChevronDown className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
           </button>
         </DropdownMenuTrigger>
         <DropdownMenuContent
           align="end"
           sideOffset={8}
-          className="min-w-20 rounded-lg border-[hsl(var(--stoa-brand-border))] bg-[hsl(var(--stoa-brand-card))] p-1.5 shadow-[0_18px_44px_hsl(var(--stoa-brand-charcoal)/0.16)]"
+          className="min-w-20 rounded-lg border-separator bg-surface p-1.5 shadow-[0_18px_44px_color-mix(in_srgb,var(--ink)_16%,transparent)]"
         >
           {/* A radio group, so the chosen language is read out as checked (#345). */}
           <Menu.RadioGroup value={currentLanguage.code}>
@@ -104,8 +104,8 @@ export function LanguageSwitcher({ compact = false, className, variant = 'select
                 lang={language.code}
                 className={cn(
                   'flex h-8 cursor-pointer pointer-coarse:h-11 items-center justify-between rounded-md px-2.5 text-sm font-semibold uppercase tracking-[0.02em]',
-                  'text-muted-foreground hover:bg-[hsl(var(--stoa-brand-warm-grey)/0.65)] hover:text-foreground focus:bg-[hsl(var(--stoa-brand-warm-grey)/0.65)]',
-                  'data-[state=checked]:bg-[hsl(var(--stoa-brand-burgundy-soft))] data-[state=checked]:text-[hsl(var(--stoa-brand-ink))]',
+                  'text-muted-foreground hover:bg-fill/65 hover:text-foreground focus:bg-fill/65',
+                  'data-[state=checked]:bg-accent-tint data-[state=checked]:text-ink',
                 )}
                 onSelect={() => {
                   changeLanguage(language.code)
@@ -113,7 +113,7 @@ export function LanguageSwitcher({ compact = false, className, variant = 'select
               >
                 <span translate="no" className="notranslate">{language.shortLabel}</span>
                 <Menu.ItemIndicator>
-                  <span className="block h-1.5 w-1.5 rounded-full bg-[hsl(var(--stoa-brand-burgundy))]" aria-hidden="true" />
+                  <span className="block h-1.5 w-1.5 rounded-full bg-accent" aria-hidden="true" />
                 </Menu.ItemIndicator>
               </Menu.RadioItem>
             ))}

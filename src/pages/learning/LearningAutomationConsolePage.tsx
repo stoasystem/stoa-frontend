@@ -4,6 +4,7 @@ import { useSearchParams } from 'react-router-dom'
 import { AlertTriangle, CheckCircle2, Play, RefreshCw, Search, SlidersHorizontal } from 'lucide-react'
 import { toast } from 'sonner'
 import { ErrorState } from '@/components/common/ErrorState'
+import { RetryButton } from '@/components/common/LoadError'
 import { LoadingState } from '@/components/common/LoadingState'
 import { PageContainer } from '@/components/common/PageContainer'
 import { PageHeader } from '@/components/common/PageHeader'
@@ -286,8 +287,8 @@ export function LearningAutomationConsolePage() {
                   </div>
                 )}
                 <Button className="w-full" type="submit" disabled={previewMutation.isPending || executeMutation.isPending}>
-                  {previewMutation.isPending ? <RefreshCw className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
-                  {t('automationConsole.preview')}
+                  {previewMutation.isPending ? <RefreshCw className="h-4 w-4 motion-safe:animate-spin" /> : <Search className="h-4 w-4" />}
+                  {previewMutation.isPending ? t('automationConsole.previewing') : t('automationConsole.preview')}
                 </Button>
               </form>
             </CardContent>
@@ -297,7 +298,8 @@ export function LearningAutomationConsolePage() {
             {previewMutation.error && (
               <Card className="border-destructive/40">
                 <CardContent className="pt-6">
-                  <ErrorState title={t('automationConsole.previewFailed')} message={previewMutation.error.message} />
+                  {/* An action that failed: pressing it again is the retry. No Murmi on an administrator's page (#981). */}
+                  <ErrorState title={t('automationConsole.previewFailed')} message={previewMutation.error.message} murmi={false} reassure={false} />
                 </CardContent>
               </Card>
             )}
@@ -350,8 +352,12 @@ export function LearningAutomationConsolePage() {
                   )}
                   {preview && preview.selected.length > 0 && (
                     <Button className="mt-4" onClick={handleExecute} disabled={executeMutation.isPending || executedPreview}>
-                      {executeMutation.isPending ? <RefreshCw className="h-4 w-4 animate-spin" /> : executedPreview ? <CheckCircle2 className="h-4 w-4" /> : <Play className="h-4 w-4" />}
-                      {executedPreview ? t('automationConsole.executeDone') : t('automationConsole.execute')}
+                      {executeMutation.isPending ? <RefreshCw className="h-4 w-4 motion-safe:animate-spin" /> : executedPreview ? <CheckCircle2 className="h-4 w-4" /> : <Play className="h-4 w-4" />}
+                      {executedPreview
+                        ? t('automationConsole.executeDone')
+                        : executeMutation.isPending
+                          ? t('automationConsole.executing')
+                          : t('automationConsole.execute')}
                     </Button>
                   )}
                   {executedPreview && (
@@ -385,7 +391,7 @@ export function LearningAutomationConsolePage() {
             {executeMutation.error && (
               <Card className="border-destructive/40">
                 <CardContent className="pt-6">
-                  <ErrorState title={t('automationConsole.executeFailed')} message={executeMutation.error.message} />
+                  <ErrorState title={t('automationConsole.executeFailed')} message={executeMutation.error.message} murmi={false} reassure={false} />
                 </CardContent>
               </Card>
             )}
@@ -441,7 +447,13 @@ export function LearningAutomationConsolePage() {
                       </p>
                     )}
                     {assignmentsQuery.error && !historyNotFound && (
-                      <ErrorState title={t('automationConsole.historyFailed')} message={assignmentsQuery.error.message} />
+                      <ErrorState
+                        title={t('automationConsole.historyFailed')}
+                        message={assignmentsQuery.error.message}
+                        murmi={false}
+                        reassure={false}
+                        action={<RetryButton query={assignmentsQuery} />}
+                      />
                     )}
                     {assignmentsQuery.data?.items.length === 0 && (
                       <p className="rounded-md border border-dashed p-4 text-sm text-muted-foreground">

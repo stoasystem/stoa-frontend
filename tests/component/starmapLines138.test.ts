@@ -69,7 +69,6 @@ function scene(states: number[], progress: number[]): { scene: SceneData; frame:
     segments: Uint16Array.from(states.slice(1).flatMap((_, i) => [i, i + 1])),
     tethers: new Uint16Array(0),
     topicName: 't',
-    name: null,
     latin: null,
     x0: 0,
     y0: 0,

@@ -134,7 +134,7 @@ describe('the carousel’s primary button during a newcomer’s first landing', 
     // The constellation Murmi's line is about is the one the carousel rests on.
     expect(landing.getAttribute('data-cluster-landing')).toBe(card.dataset.carouselRegion)
     expect(card.querySelector('[data-carousel-primary="start"]')).not.toBeNull()
-    expect(landing.textContent).toContain('Each constellation is a chapter, and its stars are what you’ll learn. Start with the first one.')
+    expect(landing.textContent).toContain('Every planet has islands. Do an island’s lessons and its star lights up. Start with the first planet.')
     // One bubble: no star card.
     expect(view.container.querySelector('[data-first-landing]')).toBeNull()
   })

@@ -222,12 +222,12 @@ describe('across subjects (#868)', () => {
   it('has one hint for several of the other subject, with their number and a way out to it, that goes to its map and picks none', async () => {
     const { onAcross } = draw()
     // Scrolled to where the top edge is free; where the tree opens follows the next step.
-    document.querySelector('[data-tree-scroll]')!.scrollTop = 120
+    document.querySelector('[data-tree-scroll]')!.scrollTop = 100
     pickOne('math-trig-functions')
     expect(document.querySelectorAll('[data-tree-hint-way="across"]')).toHaveLength(1)
     const hint = document.querySelector<HTMLElement>('[data-tree-hint="leads:physics"]')!
     expect(hint).toHaveTextContent('Leads to · Physics (3)')
-    expect(hint).toHaveAccessibleName('Leads to: 3 constellations in Physics')
+    expect(hint).toHaveAccessibleName('Leads to: 3 planets in Physics')
     // Along the top edge: its first row, or the next where a name is in the way.
     expect([0, 1].map((row) => `${EDGE_HINT.inset + row * (HINT_HEIGHT + EDGE_HINT.gap)}px`)).toContain(hint.style.top)
     expect(document.querySelector('[data-tree-hint-line="leads:physics"] .starmap-tree-way-out')!.getAttribute('d')).toMatch(/^M.+L/)
