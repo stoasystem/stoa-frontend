@@ -222,12 +222,14 @@ describe('T7: the sentences', () => {
     expect(locale.detail.attachments.altTeacher).toContain('{{name}}')
   })
 
-  it('speaks to the teacher formally, and writes ss', () => {
+  // Italian is informal for everyone (#315); "Riprovi", "scelga", "Provi", "descriva" and "invii" here were formal (#988).
+  it('speaks to the teacher formally in German and French, informally in Italian, and writes ss', () => {
     const german = JSON.stringify([de.reply.attachments, de.toasts.replyImagesExpired])
     expect(german).not.toMatch(/\b(du|dir|dich|dein\w*)\b|Wähl |Versuch es/)
     expect(german).toMatch(/\bSie\b/)
     expect(german).not.toContain('ß')
     expect(JSON.stringify(fr.reply.attachments)).not.toMatch(/\b(tu|te|ton|ta|tes)\b|Choisis|Réessaie/)
-    expect(JSON.stringify(italian.reply.attachments)).not.toMatch(/\b(tu|ti)\b|Scegli |Riprova\b/)
+    const italianLines = JSON.stringify([italian.reply.attachments, italian.toasts.replyImagesExpired])
+    expect(italianLines).not.toMatch(/(?<!\p{L})(Lei|Suo|Sua|[Ss]celga|Riprovi|Aggiunga|Provi|[Dd]escriva|invii)(?!\p{L})/u)
   })
 })

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Button } from '@/components/base/Button'
+import { Button, type ButtonVariant } from '@/components/base/Button'
 import { TextField } from '@/components/base/TextField'
 import type { PasswordChangeField, PasswordChangeFlow } from '@/features/account/usePasswordChange'
 
@@ -14,12 +14,15 @@ export function PasswordChangeFields({
   flow,
   secondary,
   idPrefix = 'change-password',
+  primary = 'filled',
 }: {
   flow: PasswordChangeFlow
   /** Beside the first step's button: a way back, where one is allowed. */
   secondary?: ReactNode
   /** Keeps the field ids unique when two forms could share a document. */
   idPrefix?: string
+  /** The submit buttons' variant: the student's /me is on the sky and takes the gold `onSky` (#990). */
+  primary?: ButtonVariant
 }) {
   const { t } = useTranslation(['auth', 'common', 'errors'])
   const { fields } = flow
@@ -52,7 +55,7 @@ export function PasswordChangeFields({
         />
         {alert}
         <div className="flex flex-wrap items-center gap-4">
-          <Button type="submit" disabled={flow.isRequesting}>
+          <Button type="submit" variant={primary} disabled={flow.isRequesting}>
             {flow.isRequesting ? t('common:actions.sending') : t('auth:changePassword.sendCodeCta')}
           </Button>
           {secondary}
@@ -101,7 +104,7 @@ export function PasswordChangeFields({
         />
         {alert}
         <div className="flex flex-wrap items-center gap-4">
-          <Button type="submit" disabled={flow.isConfirming}>
+          <Button type="submit" variant={primary} disabled={flow.isConfirming}>
             {flow.isConfirming ? t('common:actions.saving') : t('auth:changePassword.submit')}
           </Button>
           {/* Not while the change is on its way: it could still go through

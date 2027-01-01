@@ -11,7 +11,7 @@ import { SectionHeader } from '@/components/common/SectionHeader'
 import { HelpRequestDetailCard } from '@/components/teacher/HelpRequestDetailCard'
 import { PracticeRequestContextCard } from '@/components/teacher/PracticeRequestContextCard'
 import { TeacherDashboardSkeleton } from '@/components/teacher/TeacherDashboardSkeleton'
-import { TeacherLoadError } from '@/components/teacher/TeacherLoadError'
+import { LoadError } from '@/components/common/LoadError'
 import { TeacherRequestTimeline } from '@/components/teacher/TeacherRequestTimeline'
 import { TEACHER_PAGE, TEACHER_SURFACE } from '@/components/teacher/surface'
 import { Button } from '@/components/ui/button'
@@ -155,7 +155,7 @@ export function TeacherHelpRequestDetailPage() {
           </section>
         )}
         {requestQuery.isError && !gone && (
-          <TeacherLoadError message={t('detail.loadFailed')} query={requestQuery} />
+          <LoadError message={t('detail.loadFailed')} query={requestQuery} />
         )}
         {request && (
           <div className="space-y-6">

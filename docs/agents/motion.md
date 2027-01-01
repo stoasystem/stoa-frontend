@@ -315,6 +315,8 @@ igniteWords('star', now - at) // 旁边那句话的不透明度
 
 之后还轻轻动着的小东西（星球地图的海波 `ripple`、云 `drift`、火箭 `hover`）用 `keepMoving('ripple', elements)`，参数在 `IDLE_ROLES`；页面隐藏时它自己停，减弱动效时不要调用。它是常驻动效，占 `ATTN_MAX_LIVE` 的一个名额。
 
+收藏册里新收集的星球用 `collect`（#871）：星球转进来，金圈画满（`src/features/collection/PlanetBadge.tsx`）。
+
 小岛里（#859）用同一套：进岛 `islandEnter`，学完一课回来 `islandStep`（石头变金、路往前铺、Murmi 走过去，起点由 `--from-x` / `--from-y` 给出），常驻的 `afoot`（当前石头和 Murmi）与 `ripple`（水纹）。调用处是 `src/features/chapter/island/useIslandMotion.ts`。
 
 例子：`src/features/starmap/surface/useLanding.ts`（计时、跳过）、`LandingScene.tsx`（分开的图）。
@@ -345,4 +347,6 @@ igniteWords('star', now - at) // 旁边那句话的不透明度
 
 ## 守卫
 
-`tests/component/motionGuard.test.ts`（随 `npm test` 进两道门禁）和 `npm run check:motion` 跑 `scripts/check-motion.mjs`，在 `src/`（除 `src/motion`、`src/dev`）里拦新增的：写死的动画时长、自定义 `cubic-bezier`、`@keyframes`、浮层自写的进退场、绕过 `@/motion` 的导入、`element.animate()`。已有的记在 `scripts/motion-baseline.json`，按文件和内容记，只减不增；改掉一处后跑 `node scripts/check-motion.mjs --prune`。内容动画（角色、提醒、星星呼吸）在脚本的 `CONTENT_ANIMATIONS` 里写名字和理由；单个误报在那一行写 `motion-ok: <理由>`。
+`tests/component/motionGuard.test.ts`（随 `npm test` 进两道门禁）和 `npm run check:motion` 跑 `scripts/check-motion.mjs`，在 `src/`（除 `src/motion`、`src/dev`）里拦新增的：写死的动画时长、自定义 `cubic-bezier`、`@keyframes`、浮层自写的进退场、绕过 `@/motion` 的导入、`element.animate()`，以及没有减弱版本的循环（#971）：Tailwind 的 `animate-spin|pulse|ping|bounce`，和值里写着 `infinite` 的 `animate-[…]`，变体链里要有 `motion-safe:`（`motion-safe:animate-spin`、`md:motion-safe:…`、`motion-safe:md:…` 都行；旁边得有文字说明状态，减弱动效时图标静止）；内联 style 里 `animation` / `animationIterationCount` 写成带 `infinite` 的字符串也算；CSS 里 `infinite` 的动画要么写在 `@media (prefers-reduced-motion: no-preference)` 里，要么在同一文件的 `@media (prefers-reduced-motion: reduce)` 里用同一个选择器停下，内容动画也一样。看不到的：运行时拼出来的内联值（变量、带 `${}` 的模板、条件表达式），以及在 style 对象之外用 JS 设的循环。已有的记在 `scripts/motion-baseline.json`，按文件和内容记，只减不增；改掉一处后跑 `node scripts/check-motion.mjs --prune`。内容动画（角色、提醒、星星呼吸）在脚本的 `CONTENT_ANIMATIONS` 里写名字和理由；单个误报在那一行写 `motion-ok: <理由>`。
+
+另外两种（#992）：内联样式的值是表达式时（`open ? 'opacity 300ms' : undefined`）逐个字符串查时长；SVG 的 `<animate…>` 写 `repeatCount="indefinite"` 时，SMIL 不听 `prefers-reduced-motion`，所在文件必须自己读减弱动效（`usePrefersReducedMotion`），减弱时不渲染它。`src/lib/attention.ts` 是 `--attn-*` 令牌的源头，和 `brand-tokens.css` 一样可以写曲线。基线已经清零，以后只能一直是空的。

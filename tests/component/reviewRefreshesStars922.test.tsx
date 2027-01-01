@@ -234,6 +234,8 @@ describe('the review on screen (#922)', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Next question' }))
     await answerCard()
     await screen.findByText('Right, c2!')
+    // Only the card shown and the next are built (#969): back on the first, its verdict is restored.
+    await userEvent.click(within(screen.getByRole('navigation')).getAllByRole('button')[0])
     expect(screen.getByText('Right, c1!')).toBeInTheDocument()
     expect(getDue).toHaveBeenCalledTimes(1)
 

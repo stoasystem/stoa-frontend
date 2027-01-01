@@ -101,6 +101,27 @@ const FLOATING_LINE = cn('pointer-events-none absolute inset-x-0 bottom-full mb-
 
 type AddAction = { key: 'capture' | 'attach' | 'phone'; icon: LucideIcon; label: string; run: () => void }
 
+/** What can be open over the composer and take an Esc of its own. */
+const OVERLAYS = '[role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"]'
+
+/**
+ * Whether an Esc is for the composer's own bubble (#968 review): pressed in
+ * the layer the composer is in (Ask's surface, a dialog, the page), and with
+ * no other dialog or menu open outside that layer -- an enlarged picture,
+ * the account menu, the notifications -- whose Esc it would be.
+ */
+function escapeIsHere(event: globalThis.KeyboardEvent, own: HTMLElement | null) {
+  if (!own) return true
+  const layer = own.closest<HTMLElement>(`${OVERLAYS}, [data-ask-surface]`)
+  const target = event.target instanceof Node ? event.target : null
+  if (layer && target && target !== document.body && !layer.contains(target)) return false
+  return Array.from(document.querySelectorAll<HTMLElement>(OVERLAYS)).every(
+    (other) =>
+      other.closest('[data-motion-copy], [data-composer-menu]') !== null ||
+      (layer ? layer.contains(other) || other.contains(layer) : other.contains(own)),
+  )
+}
+
 /** Why send would not go out yet. Pressing it says which, rather than doing nothing. */
 type SendBlocked = 'empty' | 'busy'
 
@@ -231,10 +252,13 @@ export function Composer({
 
   // The way to dictate stays until it is put away: Esc, the microphone again,
   // or a press anywhere else. Esc gives the keyboard back to the microphone.
+  // That Esc is the bubble's alone, as a recording's is (#968): the next one is Ask's.
   useEffect(() => {
     if (!dictationOpen) return
     function onKey(event: globalThis.KeyboardEvent) {
-      if (event.key !== 'Escape') return
+      if (event.key !== 'Escape' || event.isComposing || !escapeIsHere(event, mic.current ?? talk.current)) return
+      event.preventDefault()
+      event.stopPropagation()
       setDictationOpen(false)
       ;(choosing ? talk : mic).current?.focus()
     }
@@ -243,25 +267,33 @@ export function Composer({
       if (bubble.current?.contains(target) || mic.current?.contains(target) || talk.current?.contains(target)) return
       setDictationOpen(false)
     }
-    document.addEventListener('keydown', onKey)
+    document.addEventListener('keydown', onKey, true)
     document.addEventListener('pointerdown', onPress)
     return () => {
-      document.removeEventListener('keydown', onKey)
+      document.removeEventListener('keydown', onKey, true)
       document.removeEventListener('pointerdown', onPress)
     }
   }, [dictationOpen, choosing])
 
   // Esc puts a recording, its transcription or its failure away; the field keeps what it had.
+  // That Esc is the recording's alone (#968): heard first, on the way down,
+  // and kept from whatever holds the composer, so Ask around it stays open.
+  // Ask listens on the element (desktop, full screen, beside an exercise) or
+  // on the document (the phone's modal sheet); both come after this. The
+  // next Esc, with the recording gone, is Ask's again. An Esc pressed in a
+  // dialog or menu opened over Ask is that one's (`escapeIsHere`).
   const dismissVoice = recording.dismiss
   useEffect(() => {
     if (!voiceOpen) return
     function onKey(event: globalThis.KeyboardEvent) {
-      if (event.key !== 'Escape') return
+      if (event.key !== 'Escape' || event.isComposing || !escapeIsHere(event, mic.current ?? talk.current)) return
+      event.preventDefault()
+      event.stopPropagation()
       dismissVoice()
       ;(choosing ? talk : mic).current?.focus()
     }
-    document.addEventListener('keydown', onKey)
-    return () => document.removeEventListener('keydown', onKey)
+    document.addEventListener('keydown', onKey, true)
+    return () => document.removeEventListener('keydown', onKey, true)
   }, [voiceOpen, dismissVoice, choosing])
 
   // Switched off mid-recording (a quiz started, the period ended): nothing of it is kept.

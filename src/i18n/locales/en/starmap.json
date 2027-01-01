@@ -16,7 +16,7 @@
     "retry": "Try again"
   },
   "firstLanding": {
-    "carousel": "Each constellation is a chapter, and its stars are what you’ll learn. Start with the first one.",
+    "carousel": "Every planet has islands. Do an island’s lessons and its star lights up. Start with the first planet.",
     "later": "Look around first",
     "findOwn": "Find my own star"
   },
@@ -66,7 +66,7 @@
   },
   "firstReveal": {
     "title": "Your first star is lit!",
-    "body": "When a whole constellation is lit, it goes into your collection. Next: {{name}}",
+    "body": "When every star on a planet is lit, the planet goes into your collection. Next: {{name}}",
     "show": "Show me the next star",
     "later": "Got it"
   },
@@ -93,7 +93,7 @@
     "keys": "Keys: arrows go to the nearest one that way, Tab follows the course, + and − zoom.",
     "label": "What the stars mean",
     "pointer": "Drag to move, scroll or pinch to zoom. Pick a star to see its chapter; press and drag it (on touch, hold it first) to see what it connects to.",
-    "choose": "On the whole view, tap a constellation to bring it close; scroll or pinch further until you can read every star. Open any star you like – the gold path is only a suggestion.",
+    "choose": "On the whole view, tap a planet to bring it close; scroll or pinch further until you can read every star. Open any star you like – the gold path is only a suggestion.",
     "reviewDue": "Due for review",
     "waiting": "Builds on stars not lit yet"
   },
@@ -122,7 +122,7 @@
   },
   "stage": {
     "label": "Star map: {{subject}}",
-    "nebulae": "Nebulae"
+    "nebulae": "Planets"
   },
   "star": {
     "progress": "{{percent}}% of lessons done",
@@ -178,7 +178,7 @@
     "group": "Zoom",
     "in": "Zoom in",
     "out": "Zoom out",
-    "whole": "Back to the whole constellation"
+    "whole": "Back to the whole planet"
   },
   "clusterGuide": {
     "gotIt": "Got it",
@@ -214,7 +214,7 @@
     "reviewDue_other": "{{count}} cards due",
     "reveal": {
       "title": "This is your galaxy.",
-      "body": "Each planet is a subject; the sun shows how many stars you’ve lit in total."
+      "body": "Your subjects circle the sun. It shows how many stars you’ve lit in total."
     },
     "brighter": "Your galaxy got a little brighter. Next time, pick up from ‘Continue learning’.",
     "junior": {
@@ -224,13 +224,13 @@
       "underWay": "You’re working on: {{star}}",
       "start": "Let’s go",
       "goOn": "Keep going",
-      "reveal": "Each planet is a subject. Let’s start with {{subject}}.",
+      "reveal": "Here are your subjects. Let’s start with {{subject}}.",
       "brighter": "Your galaxy shines brighter!",
       "again": "Do you still know this? {{star}}",
       "repeat": "Practise again",
-      "pick": "Pick a planet.",
-      "look": "Take a look at your constellations.",
-      "album": "Constellations",
+      "pick": "Pick a subject.",
+      "look": "Take a look at your planet collection.",
+      "album": "Collection",
       "retry": "Try again",
       "failed": {
         "title": "I can’t see the stars right now.",
@@ -315,85 +315,12 @@
       "physics-magnets": "Magnets and motors",
       "physics-ac-radio": "Alternating current and radio waves",
       "physics-fields-modern": "Electric fields and modern physics"
-    },
-    "constellations": {
-      "Gem": "Gemini",
-      "Lep": "Lepus",
-      "Mon": "Monoceros",
-      "Vul": "Vulpecula",
-      "Vir": "Virgo",
-      "Tau": "Taurus",
-      "Crt": "Crater",
-      "LMi": "Leo Minor",
-      "CMa": "Canis Major",
-      "Lyn": "Lynx",
-      "CVn": "Canes Venatici",
-      "CMi": "Canis Minor",
-      "Tri": "Triangulum",
-      "Cam": "Camelopardalis",
-      "For": "Fornax",
-      "Cnc": "Cancer",
-      "Ari": "Aries",
-      "Scl": "Sculptor",
-      "Lac": "Lacerta",
-      "Cep": "Cepheus",
-      "PsA": "Piscis Austrinus",
-      "Cas": "Cassiopeia",
-      "Peg": "Pegasus",
-      "Aur": "Auriga",
-      "UMi": "Ursa Minor",
-      "Cap": "Capricornus",
-      "Equ": "Equuleus",
-      "CrB": "Corona Borealis",
-      "Sex": "Sextans",
-      "Leo": "Leo",
-      "Crv": "Corvus",
-      "Com": "Coma Berenices",
-      "Lib": "Libra",
-      "Boo": "Boötes",
-      "Ser": "Serpens",
-      "Aql": "Aquila",
-      "Sge": "Sagitta",
-      "Sct": "Scutum",
-      "Lyr": "Lyra",
-      "Cyg": "Cygnus",
-      "Del": "Delphinus",
-      "Ant": "Antlia",
-      "Aqr": "Aquarius",
-      "Cet": "Cetus",
-      "Dra": "Draco",
-      "Hya": "Hydra",
-      "Oph": "Ophiuchus",
-      "Pyx": "Pyxis",
-      "And": "Andromeda",
-      "UMa": "Ursa Major",
-      "Ori": "Orion",
-      "Per": "Perseus",
-      "Psc": "Pisces",
-      "Her": "Hercules",
-      "Oct": "Octans",
-      "Lup": "Lupus",
-      "Nor": "Norma",
-      "TrA": "Triangulum Australe",
-      "Sco": "Scorpius",
-      "Cir": "Circinus",
-      "Eri": "Eridanus",
-      "Pup": "Puppis",
-      "Gru": "Grus",
-      "Cen": "Centaurus",
-      "CrA": "Corona Australis",
-      "Tel": "Telescopium",
-      "Sgr": "Sagittarius",
-      "Mic": "Microscopium",
-      "Pic": "Pictor",
-      "Cae": "Caelum",
-      "Col": "Columba"
     }
   },
   "collection137": {
-    "title": "Constellation collection",
+    "title": "Planet collection",
     "collectedUnit": "collected",
-    "count": "{{done}} of {{total}} constellations collected",
+    "count": "{{done}} of {{total}} planets collected",
     "summaryLit_one": "{{count}} star lit in all",
     "summaryLit_other": "{{count}} stars lit in all",
     "next_one": "Next: {{name}} · {{count}} star to go",
@@ -405,11 +332,11 @@
     "left_other": "{{count}} stars to go",
     "light": "Light it up",
     "startAt": "Start at {{star}}",
-    "all": "All {{count}} constellations",
+    "all": "All {{count}} planets",
     "badge": "{{name}}, {{lit}} of {{total}} stars lit",
     "badgeDone": "{{name}}, collected",
-    "subject": "{{subject}}: {{done}} of {{total}} constellations collected",
-    "none": "Your subjects have no constellations yet."
+    "subject": "{{subject}}: {{done}} of {{total}} planets collected",
+    "none": "Your subjects have no planets yet."
   },
   "collection138": {
     "notTaken": "Not taken"
@@ -428,9 +355,9 @@
   },
   "search138": {
     "open": "Search",
-    "label": "Search constellations and knowledge points",
-    "placeholder": "Constellation or knowledge point",
-    "groupRegions": "Constellations",
+    "label": "Search planets and knowledge points",
+    "placeholder": "Planet or knowledge point",
+    "groupRegions": "Planets",
     "groupUnits": "Knowledge points",
     "empty": "No results for “{{query}}”.",
     "count_one": "{{count}} result",
@@ -440,18 +367,18 @@
     "keys": "↑ ↓ to choose · Enter to go there"
   },
   "index138": {
-    "trigger": "{{name}} – all constellations",
-    "label": "{{subject}}: constellations"
+    "trigger": "{{name}} – all planets",
+    "label": "{{subject}}: planets"
   },
   "carousel138": {
     "position": "{{subject}} · {{index}} / {{count}}",
-    "prevRegion": "Previous constellation: {{name}}",
-    "nextRegion": "Next constellation: {{name}}",
+    "prevRegion": "Previous planet: {{name}}",
+    "nextRegion": "Next planet: {{name}}",
     "zoomIn": "See all stars",
     "notEnrolled": "Not taken"
   },
   "constellationNav": {
-    "label": "Switch constellation"
+    "label": "Switch planet"
   },
   "contextTips": {
     "prerequisites": "The stars under ‘{{first}}’ prepare you for this one.",
@@ -461,8 +388,8 @@
   },
   "emptyStates": {
     "album": {
-      "closest": "Your first constellation is close",
-      "start": "Collect your first constellation",
+      "closest": "Your first planet is almost complete",
+      "start": "Collect your first planet",
       "toGo_one": "{{count}} star to go",
       "toGo_other": "{{count}} stars to go",
       "startAt": "Start with {{star}}",
@@ -477,22 +404,22 @@
     }
   },
   "tree": {
-    "label": "Constellations of {{subject}}",
+    "label": "Planets in {{subject}}",
     "number": "number {{number}} of {{count}}",
-    "showCarousel": "One constellation at a time",
+    "showCarousel": "One planet at a time",
     "foundations": "Foundations ({{count}})",
     "buildsOn": "Builds on",
     "leadsTo": "Leads to",
     "inSubject": "{{name}}, {{subject}}",
     "acrossSeveral": "{{relation}} · {{subject}} ({{count}})",
-    "acrossSeveralLabel": "{{count}} constellations in {{subject}}",
-    "foundationsOpen": "Show the foundations: {{count}} constellations below your school year",
+    "acrossSeveralLabel": "{{count}} planets in {{subject}}",
+    "foundationsOpen": "Show the foundations: {{count}} planets below your school year",
     "foundationsClose": "Fold the foundations back",
     "presumed": "{{name}}, below your school year",
     "gap": "{{name}}, gap in the foundations: {{lit}} of {{total}} stars lit",
     "fog": "Far ahead, in the fog: {{name}}",
     "lighthouse": "Lighthouse: {{name}}",
-    "horizon": "Horizon chapter: {{name}}"
+    "horizon": "Faraway planet: {{name}}"
   },
   "lighthouse": {
     "toggle": "My lighthouses",
@@ -503,7 +430,7 @@
     "remove": "Remove",
     "removeLabel": "Remove lighthouse: {{name}}",
     "log": "Chat with Murmi",
-    "opener": "Hi, I’m Murmi. What do you like doing, and what have you been curious about lately? I’ll help you find a lighthouse far out in the nebula.",
+    "opener": "Hi, I’m Murmi. What do you like doing, and what have you been curious about lately? I’ll help you find a lighthouse far out in space.",
     "openerHas": "You already have lighthouses: {{names}}. Want to swap one, add one, or talk about something else?",
     "inputLabel": "Tell Murmi what you like",
     "send": "Send",
@@ -512,7 +439,7 @@
     "setLabel": "Set as lighthouse: {{name}}",
     "isSet": "Lighthouse",
     "isSetLabel": "Already a lighthouse: {{name}}",
-    "horizon": "Horizon chapter",
+    "horizon": "Faraway planet",
     "limit": "You can have two lighthouses at most. Remove one above first.",
     "lit": "The {{name}} lighthouse is lit! Want another one, or a different one?",
     "announceSet": "Lighthouse set: {{name}}. Its route now shows on the map.",
@@ -561,18 +488,18 @@
     "steps": {
       "map": {
         "tree": {
-          "title": "Every planet is a chapter",
+          "title": "These are your planets",
           "body": "The ones closest to the ground come first."
         },
         "next": {
-          "title": "Your next chapter",
+          "title": "Your next planet",
           "body": "The little ship is flying to it. Tap the planet."
         },
         "card": {
-          "title": "One chapter, up close",
-          "body": "Open it to see what’s inside.",
-          "bodyNeeds": "“{{needs}}” is good to know first. Open it to see what’s inside.",
-          "bodyLeads": "“{{leads}}” shows where it takes you. Open it to see what’s inside.",
+          "title": "A planet, up close",
+          "body": "Open it to see its islands.",
+          "bodyNeeds": "“{{needs}}” is good to know first. Open it to see its islands.",
+          "bodyLeads": "“{{leads}}” shows where it takes you. Open it to see its islands.",
           "bodyNeedsLeads": "“{{needs}}” is good to know first, “{{leads}}” shows where it takes you. Now open it."
         },
         "light": {
@@ -585,7 +512,7 @@
         },
         "back": {
           "title": "Back to the star map",
-          "body": "“{{subject}}” takes you back to all the chapters."
+          "body": "“{{subject}}” takes you back to all the planets."
         },
         "lighthouse": {
           "title": "Pick a far-off goal",

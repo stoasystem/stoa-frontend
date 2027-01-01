@@ -5,14 +5,16 @@
  * out; what a run does with them stays with the screen.
  */
 import { Check, X } from 'lucide-react'
-import { useId, type ReactNode } from 'react'
+import { useId, type HTMLAttributes, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { MathRenderer } from '@/components/ui/MathRenderer'
+import { hasFormula, speakable } from '@/components/ui/mathSpeech'
+import { announcementText } from '@/components/ui/spokenAnnouncement'
 import { ExerciseFigure, type FigureChoices } from '@/features/chapter/ExerciseFigure'
-import { GridDrawingInput } from '@/features/chapter/GridDrawingInput'
+import { GridDrawingFigure, GridDrawingInput } from '@/features/chapter/GridDrawingInput'
 import { cn } from '@/lib/utils'
 import { asItOpens } from '@/motion'
-import type { ExerciseFigures, GridSpec, PracticeAnswer } from '@/types/practice'
+import type { ExerciseFigures, GridDrawing, GridSpec, PracticeAnswer } from '@/types/practice'
 
 /**
  * What is picked or typed. An order is a list of pieces; a set of options
@@ -131,11 +133,39 @@ export function withoutBreaksAroundDisplayMath(body: string) {
  * wider than the column scrolls inside it rather than wrapping at an operator.
  * The same in the lesson, its quizzes and the review.
  */
-export function BankText({ children }: { children: string }) {
+export function BankText({ children, spoken = false }: { children: string; spoken?: boolean | 'live' }) {
   return (
     <span data-bank-text className="block overflow-x-auto overflow-y-hidden whitespace-pre-line [&_.katex]:whitespace-nowrap">
-      <MathRenderer>{withoutBreaksAroundDisplayMath(children)}</MathRenderer>
+      {spoken ? <SpokenMath live={spoken === 'live'}>{withoutBreaksAroundDisplayMath(children)}</SpokenMath> : <MathRenderer>{withoutBreaksAroundDisplayMath(children)}</MathRenderer>}
     </span>
+  )
+}
+
+/**
+ * Text that names something -- an option, a question's heading, a queue entry
+ * -- drawn with its formulas typeset and named with them in words (#973). A
+ * name made from KaTeX's boxes is flattened: 1/2 reads "1 2", x² and x₂ both
+ * "x 2". Text with no formula is drawn as it is.
+ */
+export function SpokenMath({ children, plain = false, live = false }: { children: string; plain?: boolean; live?: boolean }) {
+  const { i18n } = useTranslation()
+  const language = i18n.resolvedLanguage ?? i18n.language
+  // A formula with a command the words do not know is left to KaTeX's own reading, as before.
+  // In a live region (#974) a formula that can be said is said in words
+  // beside its hidden drawing: until KaTeX has loaded the drawing is the
+  // source, which would be read out, and read again once it is typeset. One
+  // that cannot (a matrix) keeps its drawing and KaTeX's MathML there too.
+  const known = hasFormula(children) ? speakable(children, language) : null
+  const spoken = known !== null && live ? announcementText(children, language) : known
+  if (spoken === null) return <MathRenderer plain={plain}>{children}</MathRenderer>
+  return (
+    <>
+      <span aria-hidden="true">
+        <MathRenderer plain={plain}>{children}</MathRenderer>
+      </span>
+      {/* Not selected with the formula it says: a quote is what is seen. */}
+      <span className="sr-only select-none">{spoken}</span>
+    </>
   )
 }
 
@@ -149,6 +179,9 @@ function repeatsVerdict(text: string, verdict: string) {
  * The checked answer, told: right or not quite, the backend's feedback when it
  * says more than that, and the working once the answer is right (it states the
  * answer, so a wrong one does not get it). Formulas come as $...$ (#180).
+ * It is read out where it arrives (a live region, on the lesson stage and in
+ * the review), so its formulas are said in words and their drawing, set when
+ * KaTeX arrives, is hidden from the reading: told once (#974).
  */
 export function FeedbackCard({
   correct,
@@ -186,15 +219,36 @@ export function FeedbackCard({
       </p>
       {feedback && !repeatsVerdict(feedback, verdict) && (
         <p className={cn('m-0 text-[15px]', bodyOnSky)}>
-          <BankText>{feedback}</BankText>
+          <BankText spoken="live">{feedback}</BankText>
         </p>
       )}
       {correct && explanation && (
         <p className="m-0 text-[15px]">
-          <BankText>{explanation}</BankText>
+          <BankText spoken="live">{explanation}</BankText>
         </p>
       )}
       {children}
+    </div>
+  )
+}
+
+/**
+ * Under a right drawing on a grid, the drawing the exercise keeps as right
+ * (#744), with the note that others can be right too. The same on the lesson
+ * stage and in the review (#788); held back from a wrong answer, as the
+ * explanation is, by whoever shows it.
+ */
+export function StandardDrawing({
+  grid,
+  drawing,
+  ...rest
+}: { grid: GridSpec; drawing: GridDrawing } & HTMLAttributes<HTMLDivElement>) {
+  const { t } = useTranslation('chapter')
+  return (
+    <div {...rest} className="mt-2 flex flex-col gap-1.5">
+      <p className="m-0 text-[13px] font-semibold">{t('stage.grid.standard')}</p>
+      <GridDrawingFigure grid={grid} drawing={drawing} label={t('stage.grid.standard')} />
+      <p className={cn('m-0 text-[13px]', bodyOnSky)}>{t('stage.grid.standardNote')}</p>
     </div>
   )
 }
@@ -257,7 +311,7 @@ export function AnswerInput({
                   {letter ?? String.fromCharCode(65 + index)}
                 </span>
                 <span id={`${optionId}-${index}`} className={letter ? 'sr-only' : 'flex-1 text-[17px] font-medium text-on-sky'}>
-                  <MathRenderer>{option}</MathRenderer>
+                  <SpokenMath>{option}</SpokenMath>
                 </span>
                 {letter && <span className="flex-1" />}
                 {chosen && verdict === 'right' && <Check size={20} strokeWidth={2} aria-hidden="true" className="text-lit" />}
@@ -343,7 +397,7 @@ export function AnswerInput({
                   {letter ?? String.fromCharCode(65 + index)}
                 </span>
                 <span id={`${optionId}-${index}`} className={letter ? 'sr-only' : 'flex-1 text-[17px] font-medium text-on-sky'}>
-                  <MathRenderer>{option}</MathRenderer>
+                  <SpokenMath>{option}</SpokenMath>
                 </span>
                 {letter && !lettersOnly && <span className="flex-1" />}
                 {chosen && verdict === 'right' && <Check size={20} strokeWidth={2} aria-hidden="true" className="text-lit" />}
@@ -462,14 +516,17 @@ export function AnswerInput({
 /**
  * Scrolls the stage just enough that the verdict card is whole in it; one
  * taller than the stage starts at its top. Instant under reduced motion.
+ * `also`: what must come into view with it, below it (the action row where
+ * the page scrolls as one, #975), as far as the card's top allows.
  */
-export function revealVerdict(scroller: HTMLElement | null, card: HTMLElement | null, reducedMotion: boolean) {
+export function revealVerdict(scroller: HTMLElement | null, card: HTMLElement | null, reducedMotion: boolean, also?: HTMLElement | null) {
   if (!scroller || !card) return
   const reveal = (place: HTMLElement, share: number, behavior: ScrollBehavior) => {
     const box = scroller.getBoundingClientRect()
     const target = place.getBoundingClientRect()
     const gap = parseFloat(getComputedStyle(scroller).scrollPaddingBottom) || 0
-    const below = target.bottom + gap - box.bottom
+    const end = Math.max(target.bottom, also?.getBoundingClientRect().bottom ?? -Infinity)
+    const below = end + gap - box.bottom
     if (below <= 0) return
     const delta = Math.min(below, target.top - box.top) * share
     if (delta <= 0) return

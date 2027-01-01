@@ -71,19 +71,17 @@ describe('71 个星座区覆盖全部知识点', () => {
     }
   })
 
-  it('区、星座名四语齐全，与生成数据一致，德语不用 ß', () => {
+  it('区名四语齐全，与生成数据一致，德语不用 ß', () => {
     for (const [lang, file] of Object.entries(LOCALES)) {
       const names = file.regions137
       for (const r of REGIONS_137) {
         expect(names.regions[r.regionId as keyof typeof names.regions], `${lang} ${r.regionId}`).toBe(r.names[lang as keyof typeof r.names])
-        expect(names.constellations[r.constellation as keyof typeof names.constellations], `${lang} ${r.constellation}`).toBeTruthy()
       }
       expect(Object.keys(names.regions)).toHaveLength(71)
     }
     expect(JSON.stringify(de.regions137)).not.toContain('ß')
     const region = regionById('math-quantities')!
     expect(region.nameKey).toBe('starmap:regions137.regions.math-quantities')
-    for (const r of REGIONS_137) expect(regionById(r.regionId)!.constellationNameKey).toBe(`starmap:regions137.constellations.${r.constellation}`)
     expect(de.regions137.regions['math-quantities']).toBe('Grössen: Länge, Gewicht, Zeit und Geld')
   })
 })

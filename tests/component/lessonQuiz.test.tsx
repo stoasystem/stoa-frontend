@@ -402,11 +402,13 @@ function backend() {
 // Harness
 // ---------------------------------------------------------------------------
 
-function emulate(width: number, { reducedMotion = false } = {}) {
+function emulate(width: number, { reducedMotion = false, height = 900 } = {}) {
   window.matchMedia = ((query: string) => {
     const min = query.match(/min-width:\s*(\d+)px/)
+    // A short window (#975) is asked by its height.
+    const maxHeight = query.match(/max-height:\s*(\d+)px/)
     return {
-      matches: query.includes('prefers-reduced-motion') ? reducedMotion : !min || width >= Number(min[1]),
+      matches: query.includes('prefers-reduced-motion') ? reducedMotion : maxHeight ? height <= Number(maxHeight[1]) : !min || width >= Number(min[1]),
       media: query,
       onchange: null,
       addEventListener: () => {},
@@ -423,8 +425,8 @@ function Where() {
   return <p data-testid="where">{`${location.pathname}${location.search}`}</p>
 }
 
-function open(at: string, { width = 1280, reducedMotion = false } = {}) {
-  emulate(width, { reducedMotion })
+function open(at: string, { width = 1280, reducedMotion = false, height = 900 } = {}) {
+  emulate(width, { reducedMotion, height })
   const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })
   // What AppProviders does when the reader changes language: every cached reply
   // is in the old one, so all of it is read again.
@@ -671,6 +673,14 @@ describe('passing the quiz completes the lesson with its credential', () => {
     await answerRight()
     expect(await screen.findByRole('heading', { name: 'Lesson complete' })).toBeInTheDocument()
     expect(seen.completes).toHaveLength(1)
+  })
+
+  // #975 review: Ask is off in the quiz, so a short phone has no Ask button there, and no room is kept for one.
+  it('keeps no room for an Ask button in a short window’s quiz, where there is none', async () => {
+    open('/chapter/u-5/l-2?mode=quiz', { width: 375, height: 667 })
+    await screen.findByText(/Quiz · Question 1 of 5$/)
+    expect(document.querySelector('[data-ask-compact]')).toBeNull()
+    expect(document.querySelector('[data-stage-page]')).not.toHaveAttribute('data-ask-compact-room')
   })
 
   it('says the star is not lit by testing out alone', async () => {

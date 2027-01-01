@@ -86,8 +86,8 @@ export function WayOut({ d, far }: { d: string; far?: boolean }) {
   const [x0, y0] = points[Math.max(0, points.length - 4)]
   return (
     <g data-tree-way-out>
-      <path d={d} fill="none" strokeLinecap="round" className={cn('starmap-tree-way-out', far && 'starmap-tree-way-out-far')} />
-      <g transform={`translate(${x} ${y}) rotate(${(Math.atan2(y - y0, x - x0) * 180) / Math.PI})`}>
+      <path data-orbit-path d={d} fill="none" strokeLinecap="round" className={cn('starmap-tree-way-out', far && 'starmap-tree-way-out-far')} />
+      <g data-orbit-head transform={`translate(${x} ${y}) rotate(${(Math.atan2(y - y0, x - x0) * 180) / Math.PI})`}>
         {/* The icon's point is at 15 of its 24. */}
         <ChevronRight x={(-HEAD * 15) / 24} y={-HEAD / 2} width={HEAD} height={HEAD} className="starmap-tree-way-out-head" />
       </g>

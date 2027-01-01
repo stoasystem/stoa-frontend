@@ -108,7 +108,6 @@ for (const [subjectId, list] of Object.entries(regroup)) {
     used.set(r.con, {
       id: c.id,
       la: c.la,
-      names: namesOf('constellations', c.id),
       stars: c.stars.flatMap((_, i) => [r3(xy[i][0] / width), r3(xy[i][1] / width)]),
       mag: c.stars.map((s) => r1(s.mag)),
       lines: c.lines,
@@ -143,7 +142,7 @@ const body = `/*
  */
 import type { ConstellationData, RegionData, SectorData } from '@/features/starmap/constellation/constellationTypes'
 
-// untranslated-ok: la 是 IAU 拉丁学名，只作键与后备；界面显示 names 里的本地名。
+// untranslated-ok: la 是 IAU 拉丁学名，只用来认数据；界面不写真实星座的名字（#871）。
 export const CONSTELLATIONS: readonly ConstellationData[] = ${JSON.stringify([...used.values()].sort((a, b) => a.id.localeCompare(b.id)))}
 
 export const SECTORS_137: readonly SectorData[] = ${JSON.stringify(sectors)}
