@@ -202,7 +202,8 @@ for (const size of [
     // The planet you are on is seen, with its name, before anything is scrolled.
     const name = await page.locator('[data-junior-stop="current"] [data-junior-name]').boundingBox()
     const scroller = await page.locator('[data-junior-page]').boundingBox()
-    expect(name!.y + name!.height, 'the name of the planet you are on is in sight').toBeLessThanOrEqual(scroller!.y + scroller!.height)
+    const dock = await askBox(page)
+    expect(name!.y + name!.height, 'the name of the planet you are on is above Ask').toBeLessThanOrEqual(dock.top)
     expect(name!.y, 'below the title').toBeGreaterThanOrEqual(scroller!.y)
     // Murmi's button is a scroll away, at the end of the page, and there clear of Ask's box.
     const go = page.locator('[data-junior-says] [data-murmi-says] a')

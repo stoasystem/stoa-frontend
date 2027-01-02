@@ -51,6 +51,8 @@ const CORNER_FROM = 1100
 const UNDER = 10
 /** Room kept between the name of the planet you are on and Murmi, when the page first shows it. */
 const NAME_GAP_SHOWN = 12
+/** The least room above Murmi, under the title, for it to keep to the foot of what is seen: a phone's planet and its name. */
+const STUCK_ROOM = 160
 
 export type JuniorMapProps = {
   /** The sky as it is. */
@@ -92,8 +94,17 @@ export function JuniorMap({ map, shown, waitingRegionId, ownerId, review, onReve
   const sky = useBoxSize()
   const head = useHeight()
   const foot = useHeight()
+  // Murmi keeps to the foot of what is seen only where a planet and its name still have room above it, under the title. A
+  // phone held sideways, or a large zoom, leaves less: there Murmi stays in the flow, under the path, and the path has
+  // the room above Ask's docked box (#900). Not from the path's own plan, which is laid out in the room this decides.
+  const [askRoom, setAskRoom] = useState(0)
+  useLayoutEffect(() => {
+    const says = page.current?.querySelector<HTMLElement>('[data-junior-says]')
+    setAskRoom(says ? parseFloat(getComputedStyle(says).paddingBottom) || 0 : 0)
+  }, [foot.height])
+  const stuck = foot.height > 0 && box.height - foot.height - head.height >= STUCK_ROOM
   // What the path has without the page scrolling; not its own box's height, which grows with it.
-  const room = Math.max(0, box.height - foot.height - UNDER)
+  const room = Math.max(0, box.height - (stuck ? foot.height : askRoom) - UNDER)
   const phone = sky.width < JUNIOR_MAP_PHONE_BELOW
   const still = usePrefersReducedMotion()
   const paused = useMotionPaused(page)
@@ -121,11 +132,6 @@ export function JuniorMap({ map, shown, waitingRegionId, ownerId, review, onReve
     const [as, names, before, after, width, height, top] = JSON.parse(planKey) as [typeof roles, NameSize[], boolean, boolean, number, number, number]
     return planJuniorMap(as.map((role, i) => ({ role, name: names[i] })), { before, after }, { width, height, top })
   }, [planKey])
-  // Murmi keeps to the foot of what is seen only where the planet you are on still has room above it, under the title. A
-  // phone held sideways, or a large zoom, leaves less than Murmi is tall: there it stays in the flow, under the path (#900).
-  const shownAt = Math.max(0, roles.indexOf('current'))
-  const shownStop = plan.stops[shownAt]
-  const stuck = foot.height > 0 && box.height - foot.height >= head.height + (shownStop ? 2 * shownStop.r + NAME_GAP_SHOWN + (sizes[shownAt]?.height ?? 24) : 0)
 
   // The lighting moment: on the constellation of its star.
   const [busy, setBusy] = useState(false)
@@ -166,7 +172,8 @@ export function JuniorMap({ map, shown, waitingRegionId, ownerId, review, onReve
       const current = scroller.querySelector<HTMLElement>('[data-junior-stop="current"]')
       if (yoursNow || !says || !current) return
       const origin = scroller.getBoundingClientRect().top - scroller.scrollTop
-      const under = says.dataset.juniorStuck === undefined ? 0 : says.offsetHeight
+      // Under Murmi, or in the flow under Ask's docked box, which Murmi's bottom padding is as tall as.
+      const under = says.dataset.juniorStuck === undefined ? parseFloat(getComputedStyle(says).paddingBottom) || 0 : says.offsetHeight
       const seen = scroller.clientHeight - under
       // The planet you are on, then as many learned ones under it as fit with it: each whole, its name above Murmi, the
       // planet you are on never scrolled up under the title.
@@ -238,8 +245,8 @@ export function JuniorMap({ map, shown, waitingRegionId, ownerId, review, onReve
         <div className="relative flex min-h-full flex-col">
           {/* Kept in sight while a short phone scrolls the path, as Murmi is at the foot; of no height, so the path lays out as before. */}
           <div className="sticky top-0 z-4 h-0">
-            {/* Its empty parts let a tap through to the path under it. */}
-            <div ref={head.ref} data-junior-head className="pointer-events-none absolute inset-x-0 top-0 flex items-start [&_a]:pointer-events-auto [&_button]:pointer-events-auto justify-between gap-3 px-4 pt-1 pb-3 sm:px-6 sm:pt-4 sm:pb-4">
+            {/* Its empty parts let a tap through to the path under it; the sky behind it fades the path scrolling under it. */}
+            <div ref={head.ref} data-junior-head className="pointer-events-none absolute inset-x-0 top-0 flex items-start bg-[linear-gradient(to_bottom,var(--sky)_65%,transparent)] [&_a]:pointer-events-auto [&_button]:pointer-events-auto justify-between gap-3 px-4 pt-1 pb-3 sm:px-6 sm:pt-4 sm:pb-4">
               <Link
                 to={'/' + withWholeSky(search, false)}
                 aria-label={t('shell136.backToGalaxy')}
