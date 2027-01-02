@@ -1173,6 +1173,8 @@ export function ConstellationTree({
               const lighthouse = lighthouses.includes(n.id)
               const next = n.id === home && !done(p)
               const quiet = n.band === 'fog' || n.band === 'horizon'
+              // On the picked one's route, learned or not, it is never dimmed.
+              const onPick = onPicked?.has(n.id) ?? false
               const look = p ? treeLook(p, next) : 'later'
               const lit = p ? t('summary.lit', { lit: p.lit, total: p.total }) : ''
               const number = numberOf(n.id)
@@ -1194,6 +1196,7 @@ export function ConstellationTree({
                   data-orbit-id={n.id}
                   data-tree-band={n.band}
                   data-tree-faded={(faded(n.id) && related !== n.id) || undefined}
+                  data-tree-on-pick={onPick || undefined}
                   className="absolute z-10"
                   style={{ left: at.x - side / 2, top: at.y - side / 2, width: side }}
                 >
@@ -1214,9 +1217,9 @@ export function ConstellationTree({
                     className={cn(
                       'starmap-tree-node relative block cursor-pointer border-0 bg-transparent p-0',
                       related === n.id && 'starmap-tree-node-chosen',
-                      n.band === 'folded' && 'starmap-tree-node-presumed',
+                      n.band === 'folded' && !onPick && 'starmap-tree-node-presumed',
                     )}
-                    style={{ width: side, height: side, opacity: faded(n.id) && related !== n.id ? TREE.pickFade : quiet && related !== n.id && !lighthouse ? TREE.fogOpacity : undefined }}
+                    style={{ width: side, height: side, opacity: faded(n.id) && related !== n.id ? TREE.pickFade : quiet && !onPick && related !== n.id && !lighthouse ? TREE.fogOpacity : undefined }}
                   >
                     {next && <span aria-hidden="true" className={cn('starmap-tree-next absolute', !reducedMotion && 'starmap-tree-next-live')} style={{ inset: ringInset }} />}
                     {n.band === 'gap' && <span aria-hidden="true" data-tree-gap className="starmap-tree-gap absolute" style={{ inset: ringInset }} />}
