@@ -600,6 +600,38 @@ describe('a queue on the left, one question on the right (card 136)', () => {
     expect(mockedAnswer).toHaveBeenCalledTimes(1)
   })
 
+  // #969: shown by Next, the next card was laid out in the click, on top of the copy of the one leaving.
+  // It is laid out ahead instead, hidden all the same: not seen, not read out, not reached.
+  it('lays the card Next shows out ahead, out of sight and out of reach, and shows it as it is', async () => {
+    threeDue()
+    mockedAnswer.mockResolvedValue({ challengeId: 'q1', correct: true, feedback: 'Richtig! Gut gemacht.', attemptsRemaining: 2 })
+    const user = userEvent.setup()
+    renderSession()
+    await waitFor(() => expect(queueItems()).toHaveLength(3))
+
+    const laidOut = () => document.querySelector<HTMLElement>('[data-review-laid-out]')
+    await waitFor(() => expect(laidOut()).toHaveTextContent('Zweite Frage'))
+    expect(laidOut()!.hidden).toBe(true)
+    expect(laidOut()).toHaveAttribute('inert')
+    expect(laidOut()).toHaveClass('invisible', 'absolute', 'pointer-events-none')
+    // `hidden` is `display: none !important`; laid out, it is a flex column all the same.
+    expect(laidOut()!.style.getPropertyValue('display')).toBe('flex')
+    expect(laidOut()!.style.getPropertyPriority('display')).toBe('important')
+    expect(visibleCards()).toHaveLength(1)
+
+    await user.click(screen.getByRole('radio', { name: '3/4' }))
+    await user.click(screen.getByRole('button', { name: 'Check answer' }))
+    await user.click(await screen.findByRole('button', { name: 'Next question' }))
+    const shown = visibleCards()
+    expect(shown).toHaveLength(1)
+    expect(shown[0]).toHaveTextContent('Zweite Frage')
+    expect(shown[0]).not.toHaveAttribute('data-review-laid-out')
+    expect(shown[0]).not.toHaveAttribute('inert')
+    expect(shown[0]).not.toHaveClass('invisible')
+    expect(shown[0].style.getPropertyValue('display')).toBe('')
+    await waitFor(() => expect(laidOut()).toHaveTextContent('Dritte Frage'))
+  })
+
   // #969 review: a card left with what `kept` cannot hold stays on the page, so it is there on the way back.
   // Four, so that the first is not the one after the third, which is on the page anyway.
   function fourDue() {
