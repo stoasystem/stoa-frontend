@@ -122,7 +122,7 @@ describe('the automation console speaks the teacher’s language', () => {
   it.each([
     { language: 'de', studentLabel: 'Schüler-ID', previewLabel: 'Vorschläge ansehen', statuses: ['Geprüfte Quelle', 'Empfehlung zu prüfen', 'Entwurf', 'Empfohlen', 'Begonnen', 'Abgeschlossen', 'Archiviert'] },
     { language: 'en', studentLabel: 'Student id', previewLabel: 'Preview candidates', statuses: ['Reviewed source', 'Recommendation needs review', 'Draft', 'Recommended', 'Started', 'Completed', 'Archived'] },
-    { language: 'fr', studentLabel: "Identifiant de l'élève", previewLabel: 'Prévisualiser les propositions', statuses: ['Source vérifiée', 'Recommandation à vérifier', 'Brouillon', 'Recommandé', 'Commencé', 'Terminé', 'Archivé'] },
+    { language: 'fr', studentLabel: 'Identifiant de l’élève', previewLabel: 'Prévisualiser les propositions', statuses: ['Source vérifiée', 'Recommandation à vérifier', 'Brouillon', 'Recommandé', 'Commencé', 'Terminé', 'Archivé'] },
     { language: 'it', studentLabel: 'ID studente', previewLabel: 'Vedi le proposte', statuses: ['Fonte verificata', 'Raccomandazione da verificare', 'Bozza', 'Consigliato', 'Iniziato', 'Completato', 'Archiviato'] },
   ])('translates existing preview and history statuses in $language and preserves unknown statuses', async ({ language, studentLabel, previewLabel, statuses }) => {
     await i18n.changeLanguage(language)
@@ -159,7 +159,7 @@ describe('the automation console reads the history of a settled id', () => {
     expect(getStudentAssignments).not.toHaveBeenCalled()
     // Typed but not read yet: the card says how to read it, not to type an id.
     expect(screen.queryByText('Geben Sie oben eine Schüler-ID ein, um die bisherigen Zuweisungen zu sehen.')).not.toBeInTheDocument()
-    expect(screen.getByText('Verlassen Sie das Feld oder wählen Sie „Vorschläge ansehen“, um die Zuweisungen für diese ID zu laden.')).toBeInTheDocument()
+    expect(screen.getByText('Verlassen Sie das Feld oder wählen Sie «Vorschläge ansehen», um die Zuweisungen für diese ID zu laden.')).toBeInTheDocument()
 
     fireEvent.blur(field)
 
@@ -171,7 +171,7 @@ describe('the automation console reads the history of a settled id', () => {
   it.each([
     { language: 'de', studentLabel: 'Schüler-ID', notFound: 'Keine Schülerin und kein Schüler mit dieser ID, oder Sie haben keinen Zugriff darauf.', failed: 'Zuweisungen konnten nicht geladen werden' },
     { language: 'en', studentLabel: 'Student id', notFound: 'No student with this id, or not one you can see.', failed: 'Assignment history could not be loaded' },
-    { language: 'fr', studentLabel: "Identifiant de l'élève", notFound: "Aucun élève avec cet identifiant, ou vous n'y avez pas accès.", failed: "Impossible de charger l'historique" },
+    { language: 'fr', studentLabel: 'Identifiant de l’élève', notFound: 'Aucun élève avec cet identifiant, ou vous n’y avez pas accès.', failed: 'Impossible de charger l’historique' },
     { language: 'it', studentLabel: 'ID studente', notFound: 'Nessuno studente con questo ID, oppure non puoi vederlo.', failed: 'Impossibile caricare le assegnazioni' },
   ])('says an unknown id names no student, not that loading failed ($language)', async ({ language, studentLabel, notFound, failed }) => {
     await i18n.changeLanguage(language)
@@ -277,9 +277,9 @@ describe('the automation console keeps one student per batch', () => {
 
 describe('the history card while an id is typed but not read', () => {
   it.each([
-    { language: 'de', studentLabel: 'Schüler-ID', notLoaded: 'Verlassen Sie das Feld oder wählen Sie „Vorschläge ansehen“, um die Zuweisungen für diese ID zu laden.' },
+    { language: 'de', studentLabel: 'Schüler-ID', notLoaded: 'Verlassen Sie das Feld oder wählen Sie «Vorschläge ansehen», um die Zuweisungen für diese ID zu laden.' },
     { language: 'en', studentLabel: 'Student id', notLoaded: 'Leave the field or choose “Preview candidates” to load the assignments for this id.' },
-    { language: 'fr', studentLabel: "Identifiant de l'élève", notLoaded: 'Quittez le champ ou choisissez « Prévisualiser les propositions » pour charger les attributions de cet identifiant.' },
+    { language: 'fr', studentLabel: 'Identifiant de l’élève', notLoaded: 'Quittez le champ ou choisissez « Prévisualiser les propositions » pour charger les attributions de cet identifiant.' },
     { language: 'it', studentLabel: 'ID studente', notLoaded: 'Esci dal campo o scegli «Vedi le proposte» per caricare le assegnazioni di questo ID.' },
   ])('says how to load it, and goes once it is read ($language)', async ({ language, studentLabel, notLoaded }) => {
     await i18n.changeLanguage(language)
@@ -368,7 +368,7 @@ describe('the automation console keeps a batch to its own preview', () => {
 
     fireEvent.change(field(), { target: { value: 'student-456' } })
     expect(screen.queryByText('Practice 0')).not.toBeInTheDocument()
-    expect(screen.getByText('Verlassen Sie das Feld oder wählen Sie „Vorschläge ansehen“, um die Zuweisungen für diese ID zu laden.')).toBeInTheDocument()
+    expect(screen.getByText('Verlassen Sie das Feld oder wählen Sie «Vorschläge ansehen», um die Zuweisungen für diese ID zu laden.')).toBeInTheDocument()
 
     fireEvent.change(field(), { target: { value: '' } })
     expect(screen.queryByText('Practice 0')).not.toBeInTheDocument()
@@ -447,9 +447,9 @@ describe('the automation console after an execute', () => {
   })
 
   it.each([
-    { language: 'de', studentLabel: 'Schüler-ID', previewLabel: 'Vorschläge ansehen', executeLabel: 'Freigegebenen Stapel ausführen', doneLabel: 'Stapel ausgeführt', hint: 'Dieser Stapel ist gelaufen. Für einen neuen Stapel wählen Sie erneut „Vorschläge ansehen“.' },
+    { language: 'de', studentLabel: 'Schüler-ID', previewLabel: 'Vorschläge ansehen', executeLabel: 'Freigegebenen Stapel ausführen', doneLabel: 'Stapel ausgeführt', hint: 'Dieser Stapel ist gelaufen. Für einen neuen Stapel wählen Sie erneut «Vorschläge ansehen».' },
     { language: 'en', studentLabel: 'Student id', previewLabel: 'Preview candidates', executeLabel: 'Run approved batch', doneLabel: 'Batch run', hint: 'This batch has run. For a new batch, choose “Preview candidates” again.' },
-    { language: 'fr', studentLabel: "Identifiant de l'élève", previewLabel: 'Prévisualiser les propositions', executeLabel: 'Exécuter le lot approuvé', doneLabel: 'Lot exécuté', hint: 'Ce lot a été exécuté. Pour un nouveau lot, choisissez à nouveau « Prévisualiser les propositions ».' },
+    { language: 'fr', studentLabel: 'Identifiant de l’élève', previewLabel: 'Prévisualiser les propositions', executeLabel: 'Exécuter le lot approuvé', doneLabel: 'Lot exécuté', hint: 'Ce lot a été exécuté. Pour un nouveau lot, choisissez à nouveau « Prévisualiser les propositions ».' },
     { language: 'it', studentLabel: 'ID studente', previewLabel: 'Vedi le proposte', executeLabel: 'Esegui il lotto approvato', doneLabel: 'Lotto eseguito', hint: 'Questo lotto è stato eseguito. Per un nuovo lotto, scegli di nuovo «Vedi le proposte».' },
   ])('says the batch ran, and how to get a new one ($language)', async ({ language, studentLabel, previewLabel, executeLabel, doneLabel, hint }) => {
     await i18n.changeLanguage(language)
@@ -494,7 +494,7 @@ describe('the automation console says what is running', () => {
     vi.mocked(previewAssignmentAutomationBatch).mockReturnValue(new Promise((resolve) => { answerPreview = resolve }))
     vi.mocked(executeAssignmentAutomationBatch).mockReturnValue(new Promise(() => {}))
     renderConsole()
-    const studentLabel = { de: 'Schüler-ID', en: 'Student id', fr: "Identifiant de l'élève", it: 'ID studente' }[language]!
+    const studentLabel = { de: 'Schüler-ID', en: 'Student id', fr: 'Identifiant de l’élève', it: 'ID studente' }[language]!
     const previewLabel = { de: 'Vorschläge ansehen', en: 'Preview candidates', fr: 'Prévisualiser les propositions', it: 'Vedi le proposte' }[language]!
 
     fireEvent.change(screen.getByLabelText(studentLabel), { target: { value: 'student-123' } })

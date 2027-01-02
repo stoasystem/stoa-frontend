@@ -286,7 +286,7 @@ describe('ticking and assigning (#703)', () => {
     const seen = screen.getByRole('region', { name: 'What Lea Keller sees under Assignments' })
     await waitFor(() => expect(within(seen).getByText('New')).toBeInTheDocument())
     expect(within(seen).getByText('Brüche kürzen')).toBeInTheDocument()
-    expect(within(seen).getByText(/^Teacher-approved practice was assigned for /)).toBeInTheDocument()
+    expect(within(seen).getByText(/^STOA suggested this exercise on .+, and your teacher said yes\.$/)).toBeInTheDocument()
     // The list the student reads leaves archived work out.
     expect(getStudentAssignments).toHaveBeenLastCalledWith('stu-lea', false)
   })

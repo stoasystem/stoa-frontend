@@ -27,17 +27,26 @@ export function Lit({ body, size, share, last, still, badge, beacon, grow }: { b
         {last && (
           <g data-solar-last-ring={still ? 'still' : 'ripple'}>
             <circle className="solar-last-ring" r={LAST_RING.r} />
-            {still ? <circle className="solar-last-ring" r={LAST_RING.still} /> : <circle className="solar-last-ring attn-ripple" r={LAST_RING.r} />}
-          </g>
-        )}
-        {/* The start beacon of the motion library (卡 137): two thin rings going out; reduced motion keeps one, still. */}
-        {beacon && (
-          <g data-solar-beacon>
-            <circle className="solar-last-ring attn-beacon" data-attn-ring="1" r={LAST_RING.r} />
-            <circle className="solar-last-ring attn-beacon" data-attn-ring="2" r={LAST_RING.r} />
+            {still && <circle className="solar-last-ring" r={LAST_RING.still} />}
           </g>
         )}
       </svg>
+      {/* The ring that goes out is a picture of its own (#983): the browser moves it on the graphics card, nothing is laid out again each frame. */}
+      {last && !still && (
+        <svg aria-hidden="true" viewBox="-72 -72 144 144" width={size} height={size} className="attn-ripple" data-solar-ripple>
+          <circle className="solar-last-ring" r={LAST_RING.r} />
+        </svg>
+      )}
+      {/* The start beacon of the motion library (卡 137): two thin rings going out, each a picture of its own (#983); reduced motion keeps one, still. */}
+      {beacon && (
+        <span data-solar-beacon className="contents">
+          {(['1', '2'] as const).map((ring) => (
+            <svg key={ring} aria-hidden="true" viewBox="-72 -72 144 144" width={size} height={size} className="attn-beacon" data-attn-ring={ring}>
+              <circle className="solar-last-ring" r={LAST_RING.r} />
+            </svg>
+          ))}
+        </span>
+      )}
       {badge && (
         // On the progress ring at its top right (45°), whatever the planet's size.
         <span className="solar-due-anchor" style={{ left: size / 2 + (size * r * Math.SQRT1_2) / 144, top: size / 2 - (size * r * Math.SQRT1_2) / 144 }}>

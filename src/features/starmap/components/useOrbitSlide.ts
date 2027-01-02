@@ -11,6 +11,10 @@
  *   data-orbit-id          goes with that planet
  *   data-orbit-line        a line, as it is drawn when all stand; `data-orbit-from`, `-to`: what it joins
  *   data-orbit-head        the arrow at its end
+ *
+ * While they slide the root carries `data-orbit-sliding`: what follows a line
+ * without being part of it (the light along a route, #982) keeps out of sight
+ * until the lines are where React has them.
  */
 import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react'
 import { sagAt, type OrbitLayout, type Point } from '@/features/starmap/fold/orbitLayout'
@@ -33,6 +37,7 @@ const pointsOf = (d: string): Points => {
   const numbers = d.slice(1).split(/[L ]/).map(Number)
   return { xs: Float64Array.from(numbers.filter((_, i) => i % 2 === 0)), ys: Float64Array.from(numbers.filter((_, i) => i % 2 === 1)) }
 }
+const SLIDING = 'data-orbit-sliding'
 const keyOf = (group: Element) => `${group.getAttribute('data-orbit-from')}>${group.getAttribute('data-orbit-to')}`
 const linesOf = (root: HTMLElement) => [...root.querySelectorAll<SVGGElement>('[data-orbit-line]')].filter((group) => group.getAttribute('data-orbit-line')!.length > 4)
 
@@ -130,6 +135,7 @@ export function useOrbitSlide(root: RefObject<HTMLElement | null>, { sky, at, wi
     cancelAnimationFrame(frame.current)
     frame.current = 0
     slide.settle()
+    root.current?.removeAttribute(SLIDING)
     if (!going.current) return
     for (const { elements } of going.current.planets) for (const element of elements) drawPlanet(element, STILL)
     if (root.current) {
@@ -177,6 +183,7 @@ export function useOrbitSlide(root: RefObject<HTMLElement | null>, { sky, at, wi
         for (const { elements } of going.current?.planets ?? []) for (const one of elements) drawPlanet(one, STILL)
         slide.from({ ...set, [WAY]: 1 - slide.at[WAY] })
         going.current = lookUp(element, slide.at, was)
+        element.setAttribute(SLIDING, '')
         if (!frame.current) run(slide)
       }
     } else if (slide.running && going.current) {
@@ -187,5 +194,11 @@ export function useOrbitSlide(root: RefObject<HTMLElement | null>, { sky, at, wi
     if (slide.running) paint(slide.at)
     drawn.current = new Map(linesOf(element).map((group) => [keyOf(group), group.getAttribute('data-orbit-line')!]))
   })
-  useEffect(() => () => cancelAnimationFrame(frame.current), [])
+  useEffect(
+    () => () => {
+      cancelAnimationFrame(frame.current)
+      root.current?.removeAttribute(SLIDING)
+    },
+    [root],
+  )
 }

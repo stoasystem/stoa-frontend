@@ -201,7 +201,6 @@
     "startHere": "Start here: {{region}} · {{star}}",
     "close": "Close",
     "practiseAgain": "Practise again",
-    "unlocks": "Unlocks next",
     "starEyebrow": "Star {{n}} · {{state}}"
   },
   "solarSystem": {
@@ -382,8 +381,7 @@
   },
   "contextTips": {
     "prerequisites": "The stars under ‘{{first}}’ prepare you for this one.",
-    "prerequisitesNext": "The stars under ‘{{first}}’ prepare you for this one. ‘{{next}}’ shows where it leads.",
-    "review": "Stars you’ve learned need a short review now and then. Tap here for a few questions and they stay lit.",
+    "review": "Stars you’ve learned need a short review now and then. Tap here for a few questions so you keep what you learned.",
     "gotIt": "Got it"
   },
   "emptyStates": {

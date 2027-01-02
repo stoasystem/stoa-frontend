@@ -456,23 +456,6 @@ export type CurriculumCatalog = {
   source: string
 }
 
-export type PracticeTeacherHelpRequest = {
-  subjectId: string
-  gradeLevel?: string
-  topicId?: string
-  lessonId: string
-  challengeId: string
-  message: string
-  practiceContext?: PracticeTeacherRequestContext
-}
-
-export type PracticeTeacherHelpResponse = {
-  requestId: string
-  conversationId: string
-  status: string
-  teacherName: string | null
-}
-
 export type PracticeChatContext = {
   source: 'practice'
   subjectId: string

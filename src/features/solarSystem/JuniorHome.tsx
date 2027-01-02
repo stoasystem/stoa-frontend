@@ -108,7 +108,8 @@ export function JuniorHome({ map, run, ownerId }: { map: StarMap; run: HomeFirst
       aria-label={t('solarSystem.title')}
     >
       <div ref={page} data-solar-box className="absolute inset-0 overflow-y-auto overscroll-contain">
-        <div className="flex min-h-full flex-col" style={{ paddingBottom: `calc(var(--page-bottom-inset, 0px) + var(--space-12) + ${notice}px)` }}>
+        {/* Rings that go out past a planet at the edge are cut at the screen's side: never a page to push sideways (#983). */}
+        <div className="flex min-h-full flex-col overflow-x-clip" style={{ paddingBottom: `calc(var(--page-bottom-inset, 0px) + var(--space-12) + ${notice}px)` }}>
           {/* First to be read and reached with Tab, drawn last: what comes next, then the planets above it. */}
           <div data-junior-says className="relative z-4 order-last mx-auto w-full max-w-[640px] px-3">
             <MurmiSays {...says} titleAs="h1" />
