@@ -65,6 +65,12 @@ export function retryFailedPageLoads() {
 export function lazyPage<Name extends string>(
   pageName: Name,
   load: () => Promise<Record<Name, PageComponent>>,
+  /**
+   * Parts of the page loaded on demand inside it that it always shows (#984):
+   * asked for together with the page, so they do not wait for its module.
+   * Each reports its own failure where it is rendered.
+   */
+  { with: companions = [] }: { with?: readonly Pick<LazyPage, 'preload'>[] } = {},
 ): LazyPage {
   // The page itself, once a load has brought its module in. A page mounted
   // after that renders it at once: through React.lazy it would suspend for a
@@ -88,6 +94,7 @@ export function lazyPage<Name extends string>(
   const loadPage = () => {
     if (!loading) {
       askedAt = window.location.pathname
+      for (const companion of companions) companion.preload()
       loading = load()
         // A stylesheet that failed for another page may be this page's too,
         // and Vite will not ask for it again (chunkReload.ts).

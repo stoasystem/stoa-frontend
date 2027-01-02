@@ -2,6 +2,7 @@ import type { Page } from '@playwright/test'
 import type { MockBackend } from './support/backend'
 import { expect, test } from './support/fixtures'
 import { signInAsStudent } from './support/signIn'
+import { stylesheetHolding } from './support/site'
 import { StudentWorld } from './support/student'
 
 /*
@@ -78,9 +79,10 @@ async function onHelp(page: Page, backend: MockBackend) {
 }
 
 const MAP_HEADING = { name: 'Mathematics' }
-// The map's stylesheet (PlanetScreen-*.css) hides each nebula's link until it
-// has focus and places each star's link; without it both show as stray text.
+// The map's stylesheet hides each nebula's link until it has focus and places
+// each star's link; without it both show as stray text. Found by what it holds.
 const STYLED_NEBULA_LINK = 'inset(50%)'
+const mapStylesheet = () => stylesheetHolding('.starmap-nebula-link')
 
 test('formulas whose KaTeX chunk cannot be fetched stay as written, and the tab is never reloaded for them', async ({
   page,
@@ -316,7 +318,7 @@ test('a stylesheet that failed after the reader went back is put back when the m
   await onHelp(page, backend)
   const documents = documentLoads(page)
   const mark = await markDocument(page)
-  const stylesheet = await holdThenFail(page, '**/assets/PlanetScreen-*.css')
+  const stylesheet = await holdThenFail(page, mapStylesheet().pattern)
 
   await page.getByRole('link', { name: 'STOA home' }).click()
   await stylesheet.askedFor
@@ -345,7 +347,7 @@ test('a stylesheet that failed in the document the reload made is put back for t
   new StudentWorld(backend).install()
   const documents = documentLoads(page)
   let blocked = true
-  await page.route('**/assets/PlanetScreen-*.css', (route) =>
+  await page.route(mapStylesheet().pattern, (route) =>
     blocked ? route.abort('internetdisconnected') : route.fallback(),
   )
 
@@ -372,13 +374,13 @@ test('a stylesheet that fails again holds back no page that never failed on it',
   await onHelp(page, backend)
   const documents = documentLoads(page)
   const mark = await markDocument(page)
-  const stylesheet = await holdThenFail(page, '**/assets/PlanetScreen-*.css', { refuseLater: true })
+  const stylesheet = await holdThenFail(page, mapStylesheet().pattern, { refuseLater: true })
 
   await page.getByRole('link', { name: 'STOA home' }).click()
   await stylesheet.askedFor
   await page.goBack()
   await expect(page).toHaveURL('/support')
-  const failed = page.waitForEvent('requestfailed', (request) => /\/assets\/PlanetScreen-/.test(request.url()))
+  const failed = page.waitForEvent('requestfailed', (request) => new URL(request.url()).pathname === mapStylesheet().path)
   stylesheet.release()
   await failed
 
@@ -441,3 +443,60 @@ for (const chunk of ['readModelSource', 'layoutConstellationSky']) {
     expect(documents(), 'the sign-in page, then the one reload').toBe(2)
   })
 }
+
+// The map's engine loads on demand (#984), in the background from the home,
+// so its download can fail before a planet is opened. With nothing unsent the
+// planet then reloads the tab once, as any page; with a question typed into
+// Ask it shows the page's error in the map's place instead, and the question,
+// the bar and Ask stay as they were (#1007).
+test('a map engine that failed in the background reloads the tab once when a planet opens, with nothing unsent', async ({
+  page,
+  backend,
+}) => {
+  new StudentWorld(backend).install()
+  const documents = documentLoads(page)
+  let failures = 1
+  const refused = await refuse(page, 'StarMapRoute', () => failures-- > 0)
+  await signInAsStudent(page)
+  await expect.poll(() => refused.length, { message: 'the home asked for the engine ahead' }).toBe(1)
+
+  await page.getByRole('link', { name: /^Mathematics, / }).click()
+  await expect(page.getByRole('navigation', { name: 'Star map: Mathematics' })).toBeVisible()
+  expect(documents(), 'the sign-in page, then the one reload').toBe(2)
+})
+
+test('a map engine that failed in the background shows its error in place while Ask holds a question, and reloads nothing', async ({
+  page,
+  backend,
+}) => {
+  new StudentWorld(backend).install()
+  const documents = documentLoads(page)
+  let offline = true
+  const refused = await refuse(page, 'StarMapRoute', () => offline)
+  await signInAsStudent(page)
+  const kept = await markDocument(page)
+
+  // Typed on the dock: Ask opens with it. Closed again, the question waits on the dock.
+  const question = 'What is a fraction?'
+  await page.getByRole('textbox', { name: 'Your question' }).first().fill(question)
+  await page.getByRole('dialog', { name: 'Ask' }).getByRole('button', { name: 'Close' }).click()
+  await expect.poll(() => refused.length, { message: 'the home asked for the engine ahead' }).toBeGreaterThan(0)
+
+  await page.getByRole('link', { name: /^Mathematics, / }).click()
+  const alert = page.getByRole('alert')
+  await expect(alert.getByRole('heading', { name: 'This page could not be shown' })).toBeFocused()
+  await expect(alert.getByRole('button', { name: 'Reload page' })).toBeVisible()
+  // Long enough for a reload to have started, had one been coming.
+  await page.waitForTimeout(2_000)
+  expect(documents(), 'the sign-in page only').toBe(1)
+  expect(await kept()).toBe('kept')
+  await expect(page).toHaveURL(/\/map\/math$/)
+  await expect(page.getByRole('link', { name: 'STOA home' })).toBeVisible()
+  await expect(page.getByRole('textbox', { name: 'Your question' }).first()).toHaveValue(question)
+
+  // The reader decides: the reload brings the map.
+  offline = false
+  await alert.getByRole('button', { name: 'Reload page' }).click()
+  await expect(page.getByRole('navigation', { name: 'Star map: Mathematics' })).toBeVisible()
+  expect(documents()).toBe(2)
+})

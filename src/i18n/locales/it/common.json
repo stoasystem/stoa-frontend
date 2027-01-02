@@ -84,6 +84,7 @@
     "body_formal": "Riprova o ricarica la pagina.",
     "pageBody": "Riprova o ricarica la pagina. Dalla barra in alto puoi comunque andare altrove.",
     "pageLoadBody": "La pagina non si è caricata del tutto. Ricarica la pagina per riprovare. Dalla barra in alto puoi comunque andare altrove.",
+    "pageLoadUnsent": "Ricaricando la pagina si perde ciò che è stato scritto o aggiunto e non ancora inviato.",
     "pageTitle": "Non è stato possibile mostrare questa pagina",
     "reload": "Ricarica la pagina",
     "title": "Qualcosa è andato storto"

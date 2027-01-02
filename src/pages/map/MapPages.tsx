@@ -9,6 +9,7 @@ import { SolarHomeLoading } from '@/features/solarSystem/SolarHomeLoading'
 import { SolarSystemHome } from '@/features/solarSystem/SolarSystemHome'
 import { useSolarHome } from '@/features/solarSystem/useSolarHome'
 import { PlanetScreen } from '@/pages/map/PlanetScreen'
+import { useMapEngineAhead } from '@/pages/map/mapEngineAhead'
 
 function MapScreen() {
   return <PlanetScreen />
@@ -28,6 +29,9 @@ export function MapHomePage() {
   const home = useSolarHome(tier === 'full')
   const loading = tier === 'reading' || home === 'pending'
   useHeadingAfterLoading(loading)
+  // The map's engine is not the home's (#984): asked for once the home is painted,
+  // or sooner when the reader reaches for the map (mapEngineAhead.ts).
+  useMapEngineAhead(loading)
   // One page either way, so Ask's dock stays mounted when the choice is made.
   return (
     <PlanetScreen>

@@ -1,10 +1,13 @@
 import { ErrorBoundary } from 'react-error-boundary'
-import { useEffect, type ErrorInfo, type ReactNode } from 'react'
+import { useEffect, useRef, type ErrorInfo, type ReactNode, type Ref } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useLocation } from 'react-router-dom'
 import { isLoadFailure } from '@/app/chunkReload'
 import { retryFailedPageLoads } from '@/app/router/lazyPage'
+import { holdsUnsentWork } from '@/app/unsentWork'
+import { takeFocusIfLost } from '@/app/router/RouteArrival'
 import { Button } from '@/components/ui/button'
+import { cn } from '@/lib/utils'
 import { useAddressContext } from '@/lib/addressForm'
 import { AppLayout } from '@/layouts/AppLayout'
 import { reportFrontendError } from '@/services/monitoring'
@@ -15,12 +18,14 @@ import { reportFrontendError } from '@/services/monitoring'
  * page is offered "Reload page" alone (#447). "Reload page" is there for
  * whatever a fresh render cannot fix.
  */
-function Recovery({ onRetry }: { onRetry: () => void }) {
+function Recovery({ onRetry, onSky = false }: { onRetry: () => void; onSky?: boolean }) {
   const { t } = useTranslation('common')
   return (
     <div className="mt-4 flex flex-wrap justify-center gap-2">
-      <Button onClick={onRetry}>{t('actions.tryAgain')}</Button>
-      <Button variant="plain" onClick={() => window.location.reload()}>
+      <Button variant={onSky ? 'onSky' : 'default'} onClick={onRetry}>
+        {t('actions.tryAgain')}
+      </Button>
+      <Button variant={onSky ? 'onSkyPlain' : 'plain'} onClick={() => window.location.reload()}>
         {t('errorBoundary.reload')}
       </Button>
     </div>
@@ -79,25 +84,91 @@ export function AppErrorBoundary({ children }: { children: ReactNode }) {
  * for a stylesheet that failed, so the page came back unstyled (#447).
  */
 function PageErrorFallback({ error, resetErrorBoundary }: { error: unknown; resetErrorBoundary: () => void }) {
+  return (
+    <AppLayout>
+      <PageErrorContent error={error} resetErrorBoundary={resetErrorBoundary} />
+    </AppLayout>
+  )
+}
+
+/** What the page's error says and offers, wherever it stands: on the sky, in the sky's colours. */
+function PageErrorContent({
+  error,
+  resetErrorBoundary,
+  headingRef,
+  onSky = false,
+}: {
+  error: unknown
+  resetErrorBoundary: () => void
+  headingRef?: Ref<HTMLHeadingElement>
+  onSky?: boolean
+}) {
   const { t } = useTranslation('common')
   const loadFailure = isLoadFailure(error)
 
   return (
-    <AppLayout>
-      <div role="alert" className="mx-auto max-w-md py-16 text-center">
-        <h1 className="text-xl font-semibold">{t('errorBoundary.pageTitle')}</h1>
-        <p className="mt-2 text-sm leading-6 text-caption">
-          {t(loadFailure ? 'errorBoundary.pageLoadBody' : 'errorBoundary.pageBody')}
+    <div role="alert" className="mx-auto max-w-md px-6 py-16 text-center">
+      <h1 ref={headingRef} className={cn('text-xl font-semibold', onSky && 'text-[color:var(--on-sky-text)]')}>
+        {t('errorBoundary.pageTitle')}
+      </h1>
+      <p className={cn('mt-2 text-sm leading-6', onSky ? 'text-[color:var(--on-sky-text-body)]' : 'text-caption')}>
+        {t(loadFailure ? 'errorBoundary.pageLoadBody' : 'errorBoundary.pageBody')}
+      </p>
+      {/* What a reload would cost (#1007): the tab held back its own reload for it. */}
+      {loadFailure && holdsUnsentWork() && (
+        <p className={cn('mt-2 text-sm leading-6', onSky ? 'text-[color:var(--on-sky-text-body)]' : 'text-caption')}>
+          {t('errorBoundary.pageLoadUnsent')}
         </p>
-        {loadFailure ? (
-          <div className="mt-4 flex justify-center">
-            <Button onClick={() => window.location.reload()}>{t('errorBoundary.reload')}</Button>
-          </div>
-        ) : (
-          <Recovery onRetry={resetErrorBoundary} />
-        )}
-      </div>
-    </AppLayout>
+      )}
+      {loadFailure ? (
+        <div className="mt-4 flex justify-center">
+          <Button variant={onSky ? 'onSky' : 'default'} onClick={() => window.location.reload()}>
+            {t('errorBoundary.reload')}
+          </Button>
+        </div>
+      ) : (
+        <Recovery onRetry={resetErrorBoundary} onSky={onSky} />
+      )}
+    </div>
+  )
+}
+
+/** The page's error in place of part of a page: it takes focus if the reader's was lost with that part. */
+function PartErrorFallback({
+  error,
+  resetErrorBoundary,
+  onSky,
+}: {
+  error: unknown
+  resetErrorBoundary: () => void
+  onSky: boolean
+}) {
+  const heading = useRef<HTMLHeadingElement>(null)
+  useEffect(() => {
+    if (heading.current) takeFocusIfLost(heading.current)
+  }, [])
+  return <PageErrorContent error={error} resetErrorBoundary={resetErrorBoundary} headingRef={heading} onSky={onSky} />
+}
+
+/**
+ * The page's error for one part of a page, with the rest of the page left as
+ * it is (#1007): the star map in its planet screen, so Ask beside it keeps
+ * what the student typed and the photos they added. It says and offers what
+ * the page's error does, and starts over when the reader goes to another
+ * address, as that one does.
+ */
+export function PartErrorBoundary({ children, onSky = false }: { children: ReactNode; onSky?: boolean }) {
+  const { pathname } = useLocation()
+
+  return (
+    <ErrorBoundary
+      fallbackRender={(props) => <PartErrorFallback {...props} onSky={onSky} />}
+      onError={handleError}
+      onReset={retryFailedPageLoads}
+      resetKeys={[pathname]}
+    >
+      {children}
+    </ErrorBoundary>
   )
 }
 

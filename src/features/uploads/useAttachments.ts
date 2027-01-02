@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
+import { holdUnsent } from '@/app/unsentWork'
 import { TOUCH_QUERY, useMediaQuery } from '@/hooks/layout/useMediaQuery'
 import { uploadFile } from '@/services/files/fileApi'
 import { problemFor, type AttachmentProblem } from '@/services/files/attachmentProblems'
@@ -240,6 +241,11 @@ export function useAttachments({
       uploads.clear()
     }
   }, [])
+
+  // A file on its way or ready is work only this tab has: no page reloads the
+  // tab over it (unsentWork.ts, #1007). One the tray refused is not.
+  const unsent = drafts.some((draft) => draft.state !== 'failed')
+  useEffect(() => (unsent ? holdUnsent(() => true) : undefined), [unsent])
 
   const write = useCallback((next: AttachmentDraft[]) => {
     held.current = next

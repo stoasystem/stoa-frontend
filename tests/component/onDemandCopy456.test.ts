@@ -40,6 +40,15 @@ function scan(file: string, text?: string) {
       const typeOnly = ts.isImportDeclaration(node) ? node.importClause?.isTypeOnly : node.isTypeOnly
       if (!typeOnly) imports.push(node.moduleSpecifier.text)
     }
+    // A part of the page loaded on demand that it always shows (#984, `lazyPage` outside the
+    // manifest, whose pages are each their own): what it reads is read on the page too.
+    if (file !== MANIFEST && ts.isCallExpression(node) && ts.isIdentifier(node.expression) && node.expression.text === 'lazyPage') {
+      const load = node.arguments[1]
+      if (load && ts.isArrowFunction(load) && ts.isCallExpression(load.body) && load.body.expression.kind === ts.SyntaxKind.ImportKeyword) {
+        const [specifier] = load.body.arguments
+        if (specifier && ts.isStringLiteralLike(specifier)) imports.push(specifier.text)
+      }
+    }
     if (ts.isCallExpression(node) && ts.isIdentifier(node.expression) && node.expression.text === 'useTranslation') {
       const [first] = node.arguments
       for (const name of first && ts.isArrayLiteralExpression(first) ? first.elements : first ? [first] : []) {
@@ -133,6 +142,9 @@ describe("the routes' on-demand copy", () => {
 
   it('is found where it is read, also through an import', () => {
     expect(onDemandCopyOf('AdminAccountsPage')).toEqual(['admin'])
+    // The star map's route, loaded on demand inside the map's page and Ask's (#984).
+    const map = [...staticClosure(pageModules.get('MapPage') as string)].map((file) => path.relative(SRC, file).split(path.sep).join('/'))
+    expect(map).toContain('features/starmap/StarMapRoute.tsx')
     expect(onDemandCopyOf('TeacherDashboardPage')).toEqual([])
     // The learning profile reads it in its header too, an imported component.
     const profile = staticClosure(pageModules.get('StudentLearningProfilePage') as string)

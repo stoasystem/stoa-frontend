@@ -1,3 +1,4 @@
+import { readdirSync, readFileSync } from 'node:fs'
 import { readFile, stat } from 'node:fs/promises'
 import path from 'node:path'
 import type { Page } from '@playwright/test'
@@ -45,6 +46,19 @@ export async function serveSite(page: Page, problems: string[]) {
       body: await readFile(found ? file : path.join(siteDir, 'index.html')),
     })
   })
+}
+
+/**
+ * The published stylesheet that holds `rule`, as a route pattern and a path.
+ * Which chunk a stylesheet lands in is the build's choice (the map's moved when
+ * its route was split from the page, #984), so a spec names it by what it
+ * styles. Read when called: the published copy exists once the global setup ran.
+ */
+export function stylesheetHolding(rule: string): { pattern: string; path: string } {
+  const assets = path.join(siteDir, 'assets')
+  const found = readdirSync(assets).filter((file) => file.endsWith('.css') && readFileSync(path.join(assets, file), 'utf8').includes(rule))
+  if (found.length !== 1) throw new Error(`expected one stylesheet holding ${rule}, found ${found.length}: ${found.join(', ')}`)
+  return { pattern: `**/assets/${found[0]}`, path: `/assets/${found[0]}` }
 }
 
 /** The policy production is served with, for this suite's hosts. */

@@ -3,11 +3,11 @@
  * and LearnPage no longer have routes, so the star map a student lands on
  * ends the clock, once its first frame is drawn.
  */
-import { act, render } from '@testing-library/react'
+import { act, render, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { I18nextProvider } from 'react-i18next'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import i18n from '@/i18n'
 import { MapHomePage } from '@/pages/map/MapPages'
 import { trackEvent } from '@/services/analytics/analyticsClient'
@@ -17,6 +17,9 @@ vi.mock('@/services/analytics/analyticsClient', () => ({ trackEvent: vi.fn() }))
 vi.mock('@/components/notifications/NotificationCenter', () => ({ NotificationCenter: () => null }))
 
 const frames: FrameRequestCallback[] = []
+
+// The map's module, transformed once before the clock in any test runs.
+beforeAll(() => import('@/features/starmap/StarMapRoute'), 60_000)
 
 beforeEach(async () => {
   vi.mocked(trackEvent).mockClear()
@@ -42,7 +45,8 @@ afterEach(() => {
   sessionStorage.clear()
 })
 
-function landOnMap() {
+// The map's route loads on demand inside the page (#984): it is drawn once that is in.
+async function landOnMap() {
   render(
     <I18nextProvider i18n={i18n}>
       <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false, enabled: false } } })}>
@@ -54,15 +58,16 @@ function landOnMap() {
       </QueryClientProvider>
     </I18nextProvider>,
   )
+  await waitFor(() => expect(document.querySelector('[data-solar-loading]')).toBeNull(), { timeout: 10_000 })
   act(() => {
     for (const frame of frames.splice(0)) frame(performance.now())
   })
 }
 
 describe('the star map ends the sign-in clock', () => {
-  it('marks the first screen ready at / once the map is drawn', () => {
+  it('marks the first screen ready at / once the map is drawn', async () => {
     sessionStorage.setItem('stoa.login.submittedAt', String(Date.now() - 1200))
-    landOnMap()
+    await landOnMap()
     expect(trackEvent).toHaveBeenCalledWith(
       'login_first_screen_ready',
       expect.objectContaining({ route: '/', msSinceSubmit: expect.any(Number) }),
@@ -70,8 +75,8 @@ describe('the star map ends the sign-in clock', () => {
     expect(sessionStorage.getItem('stoa.login.submittedAt')).toBeNull()
   })
 
-  it('marks nothing when no sign-in started the clock', () => {
-    landOnMap()
+  it('marks nothing when no sign-in started the clock', async () => {
+    await landOnMap()
     expect(trackEvent).not.toHaveBeenCalledWith('login_first_screen_ready', expect.anything())
   })
 })

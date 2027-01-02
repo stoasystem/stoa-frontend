@@ -1,3 +1,5 @@
+import { holdsUnsentWork } from '@/app/unsentWork'
+
 /*
  * Reloading once when a page's module fails to load (#272).
  *
@@ -24,6 +26,10 @@
  * on the browser's offline page instead (#401). For the same reason a page
  * reloads the tab only while the reader is still at the address it was asked
  * for, and only online (#447).
+ *
+ * Nor does a page reload the tab while the reader holds something not sent yet
+ * -- a question typed into Ask, photos in a tray (unsentWork.ts): it shows its
+ * error with its reload button instead, and the reader decides (#1007).
  *
  * The time of the last reload is kept in this tab's sessionStorage. It names
  * nobody, so it is not an account's: a sign-out or an account switch clears it
@@ -197,6 +203,8 @@ function judge(current: Listening, askedAt: string | undefined): 'failed' | 'lef
   // First, so the document our reload made never reloads, offline or not.
   if (withinOurReload(target, now())) return 'failed'
   if (askedAt !== undefined && target.location.pathname !== askedAt) return 'left'
+  // A reload would throw it away: the reader decides, from the page's error.
+  if (holdsUnsentWork()) return 'failed'
   if (target.navigator?.onLine === false) return 'offline'
   return 'reload'
 }
