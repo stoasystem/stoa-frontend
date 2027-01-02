@@ -11,7 +11,7 @@ export function formatStatus(value: string | null | undefined) {
 export function supportStateTone(state: string) {
   if (state === 'blocked') return 'border-destructive/40 bg-destructive/10'
   if (state === 'attention') return 'border-amber-300 bg-amber-50/80'
-  return 'border-primary/20 bg-[hsl(var(--stoa-brand-burgundy-soft))]'
+  return 'border-primary/20 bg-accent-tint'
 }
 
 /*

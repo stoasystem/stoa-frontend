@@ -41,6 +41,7 @@ import type { AdminBillingOperationDetail } from '@/services/admin/adminApi'
 import type { AdminAccountOperations } from '@/types/adminAccountOperations'
 import type { AccountOperationsChild, AccountOperationsProfile, AccountOperationsUsage } from '@/types/parentAccountOperations'
 import type { SubscriptionBillingEvent } from '@/types/subscriptionOperations'
+import { Select } from '@/components/ui/select'
 
 export function AdminAccountOperationsPage() {
   const { t } = useTranslation('admin')
@@ -555,9 +556,9 @@ function AccountPicker({
     <div className="space-y-2">
       <label className="block space-y-2 text-sm font-medium text-foreground" htmlFor={`${idPrefix}-select`}>
         {label}
-        <select
+        <Select
           id={`${idPrefix}-select`}
-          className="h-10 w-full rounded-md border border-border/90 bg-card/75 px-2 text-sm"
+          className="w-full"
           value={held || searching ? value : ''}
           disabled={searching}
           aria-busy={searching}
@@ -569,7 +570,7 @@ function AccountPicker({
               {accountOptionLabel(row)}
             </option>
           ))}
-        </select>
+        </Select>
       </label>
       <label className="block space-y-2 text-xs font-normal text-muted-foreground" htmlFor={`${idPrefix}-filter`}>
         {filterLabel}

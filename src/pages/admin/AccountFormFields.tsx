@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Input } from '@/components/ui/input'
 import type { AccountDraft, AccountDraftIssues } from '@/pages/admin/accountFormRules'
 import { PROVISIONABLE_ROLES } from '@/pages/admin/accountFormRules'
+import { Select } from '@/components/ui/select'
 
 type FieldProps = {
   id: string
@@ -100,9 +101,8 @@ export function AccountDraftFields({
   return (
     <>
       <AccountFormField id={`${idPrefix}-role`} label={t('accounts.roleLabel')} required>
-        <select
+        <Select
           id={`${idPrefix}-role`}
-          className="h-9 rounded-md border px-2"
           required
           value={draft.role}
           onChange={(event) => onChange({ role: event.target.value })}
@@ -112,7 +112,7 @@ export function AccountDraftFields({
               {t(`accounts.role.${item}`)}
             </option>
           ))}
-        </select>
+        </Select>
       </AccountFormField>
 
       <AccountFormField
