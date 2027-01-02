@@ -367,6 +367,44 @@ export const PASSAGE_ROLES = {
 export type PassageRole = keyof typeof PASSAGE_ROLES
 
 /**
+ * From the home's planet down onto it, then up to its sky (`film.ts`). One
+ * camera path with other times, all in ms from the press; the way back is the
+ * same path from its end. The pace of the tilt is a spring's (1/s, and how far
+ * it is damped).
+ */
+export type LandingTimes = {
+  /** The planet grows until it is the ground, on this curve; it gives by `bump` px as it is stood on. */
+  fly: number
+  ease: readonly [number, number, number, number]
+  bump: number
+  /** From here on the view goes up. */
+  tilt: number
+  spring: { pace: number; damping: number }
+  /** The planets to come, still dark; then the light, on its way from one to the next for `lit`; each lights up in `pop`. */
+  dark: Window
+  light: number
+  lit: number
+  pop: number
+  /** What the page is used with. */
+  controls: number
+  /** The next page not there yet, its sky waits here; `stands`: and the view with it, on the ground. */
+  hold: number
+  stands: boolean
+  end: number
+}
+
+export const LANDING_ROLES = {
+  /** The first time a subject is opened. */
+  full: { fly: 1000, ease: [0.36, 0.06, 0.56, 1], bump: 8, tilt: 950, spring: { pace: 6, damping: 0.95 }, dark: [600, 860], light: 1080, lit: 980, pop: 190, controls: 1300, hold: 950, stands: true, end: 2400 },
+  /** From then on. */
+  short: { fly: 520, ease: [0.4, 0, 0.3, 1], bump: 0, tilt: 170, spring: { pace: 12.5, damping: 0.95 }, dark: [170, 330], light: 330, lit: 280, pop: 120, controls: 370, hold: 330, stands: false, end: 760 },
+  back: { fly: 720, ease: [0.36, 0, 0.34, 1], bump: 0, tilt: 450, spring: { pace: 11.5, damping: 0.95 }, dark: [430, 600], light: 640, lit: 230, pop: 100, controls: 690, hold: 0, stands: false, end: 1000 },
+} as const satisfies Record<string, LandingTimes>
+
+/** Interrupted: pressed or scrolled, the rest runs out in `hurry` ms; turned round, it bends into the other way for `bend` ms and goes `back` times as fast. */
+export const LANDING_TURNS = { hurry: 150, bend: 150, back: 1.7 } as const
+
+/**
  * How a mark drawn as a progress ring becomes the finished mark, in place
  * (`ignite.ts`): the ring runs full, closes into the core, the core grows into
  * the new shape, and then the line that leads to it fills. Played once and

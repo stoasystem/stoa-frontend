@@ -292,6 +292,19 @@ usePassagePage('chapter', rootRef)
 - 切到后台、窗口改变大小、去了别的页面：立即结束。减弱动效：`frame` 只会收到两端的进度，`presence` 先到 0 再回 1，总共 200 ms；途中改设置也对。
 - 页面到达时自己要播的东西（星图的点亮）等 `usePassageTo(0)` 变成 `false`（参数是这一页在哪一端）。
 
+### 由浏览器自己播的转场（film）
+
+目的页面一渲染就占住主线程几百毫秒时，逐帧画的转场会停在半路。这时场景带上 `film`（`src/motion/film.ts`）：从几个时钟算出每个部件到结尾的全部位置，一次交给浏览器，只动 `transform` 和 `opacity`，主线程忙也照播。例：首页按下学科星球降落到学科页，`src/features/solarSystem/landing/landing.ts`。
+
+- `createFilm(name)`：`play(parts, plan, onEnd)` 从此刻按计划播，再调一次就是改计划（反向、加快、等待）；`join(parts)` 给正在播的计划补上部件；`clocks` 是现在走到哪里。每个部件是一个纯函数 `at(clocks)`。
+- 场景的 `film.play(goal, arrived)` 自己等两端的页面，最后一幅画就是真页面时调 `arrived`。减弱动效下不用它，仍走 `frame`。
+- **跳转晚一两帧**：`passage.start(scene)` 之后用 `passage.thenGo(() => navigate(to))`，等第一帧画出来再换地址。在那之前按 Escape 就不走了；窗口变化或切到后台则立即过去。
+- 第一帧要小：大块的画面用 `afterPaint` 推迟到第一帧之后再加，否则第一下就不跟手。
+- 平着画、再拉高的部件会露出棱角：浏览器只在第一次画一遍。看不见的时候就让它保持原大小。
+- 页面用 `usePassageTo(1, '名字')` 只认某一个场景；内容画好了用 `passage.page('名字', element)` 说一声。
+
+降落的时间在 `roles.ts` 的 `LANDING_ROLES`（`full` 第一次打开某一科，`short` 之后，`back` 返回）和 `LANDING_TURNS`。每科地面上摆什么在 `landing/lands.ts`，图都取自各科星球地图已有的景物。测试：`tests/component/motionFilm.test.tsx`、`landingCamera.test.ts`、`subjectLanding.test.tsx`、`tests/e2e-dist/subjectLanding.spec.ts`。
+
 参数在 `roles.ts` 的 `PASSAGE_ROLES`。测试：`tests/component/motionPassage.test.tsx`（进度）、`tests/component/planetMapView859.test.tsx`（进岛的放大）。
 
 ## 进度环变成完成的标记
