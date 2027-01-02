@@ -411,8 +411,11 @@ export function stackOverCorner(stage: HTMLElement, control: HTMLElement | null,
   return Math.ceil(box.width + CORNER_STACK_GAP)
 }
 
-/** 卡 140 原型：星座树在控件带之内再让出标题与工具栏，CSS px。 */
-const TREE_BAND = { wideTop: -16, phoneTop: 8, wideBottom: 40 } as const
+/**
+ * 星座树的上下沿，CSS px。宽屏一直铺到舞台顶下 `wideTop`：标题和返回只占两个角（`corners`，旁边留 `aside`、下面留
+ * `under`），中间不空着。手机顶栏占满一行，树从它量到的下沿再下 `phoneTop` 开始。
+ */
+const TREE_BAND = { wideTop: 8, phoneTop: 8, wideBottom: 40, aside: 16, under: 8 } as const
 
 /** 卡 139：手机顶栏三行（返回与工具、学科切换、点亮数）下沿再留一点，CSS px。 */
 export const PHONE_TOP_BAND = 144
@@ -581,6 +584,8 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
     return box && box.width > 0 ? box.right : null
   }, [])
   const [topLine, setTopLine] = useState(0)
+  // How far the wide top line's two sides reach in from the stage's edges: the tree has the middle between them.
+  const [topSides, setTopSides] = useState({ left: 0, right: 0 })
   const guideRoom = guided?.room ?? null
   const guideRoomNow = useRef(guideRoom)
   useLayoutEffect(() => {
@@ -892,11 +897,17 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
     // On a constellation's ground the line scrolls away with it: where it is before that. And only its left side, with the
     // name: the tools at the right stand over the card's column and go as the card comes.
     const where = surfaceUp ? (line.querySelector<HTMLElement>('[data-starmap-top-where]') ?? line) : null
-    const measure = () => settle(line.offsetHeight > 0 ? (where ? line.offsetTop + where.offsetHeight : Math.ceil(line.getBoundingClientRect().bottom - stage.getBoundingClientRect().top)) : 0)
+    const sides = [line.querySelector<HTMLElement>('[data-starmap-top-where]'), line.querySelector<HTMLElement>('[data-starmap-top-tools]')]
+    const measure = () => {
+      settle(line.offsetHeight > 0 ? (where ? line.offsetTop + where.offsetHeight : Math.ceil(line.getBoundingClientRect().bottom - stage.getBoundingClientRect().top)) : 0)
+      const [left, right] = sides.map((side) => (side && side.offsetWidth > 0 ? line.offsetLeft + side.offsetWidth : 0))
+      setTopSides((now) => (now.left === left && now.right === right ? now : { left, right }))
+    }
     measure()
     const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure)
     observer?.observe(line)
     if (where && where !== line) observer?.observe(where)
+    for (const side of sides) if (side && side !== where) observer?.observe(side)
     return () => observer?.disconnect()
   }, [wide, surfaceUp])
 
@@ -1410,8 +1421,14 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
   }, [standOn, treeUp])
   const treeBand = useMemo(() => {
     const bands = controlBands(wide, stageSize.bottomInset, demo, topLine)
-    return { top: bands.top + (wide ? TREE_BAND.wideTop : TREE_BAND.phoneTop), bottom: stageSize.height - bands.bottom + (wide ? TREE_BAND.wideBottom : 0) }
-  }, [wide, stageSize, demo, topLine])
+    const notice = demo ? DEMO_NOTICE_HEIGHT : 0
+    const top = wide ? notice + TREE_BAND.wideTop : (topLine > 0 ? topLine : bands.top) + TREE_BAND.phoneTop
+    return {
+      top,
+      bottom: stageSize.height - bands.bottom + (wide ? TREE_BAND.wideBottom : 0),
+      corners: wide && topLine > top ? { left: topSides.left + TREE_BAND.aside, right: topSides.right + TREE_BAND.aside, depth: topLine - top + TREE_BAND.under } : null,
+    }
+  }, [wide, stageSize, demo, topLine, topSides])
   const carouselPlace = useMemo(() => {
     const bands = controlBands(wide, stageSize.bottomInset, demo, topLine)
     const viewport = { width: stageSize.width, height: stageSize.height, ...bands, sheet: wide ? undefined : sheetBand(stageSize.bottomInset) }
@@ -1825,7 +1842,8 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
           // Hidden or removed, the focus goes nowhere (no related target): still "in the stack" for the card to catch.
           if (event.relatedTarget) stackFocused.current = false
         }}
-        className="pointer-events-auto flex min-w-0 flex-col items-end gap-2"
+        // As wide as what is in it: the constellation tree is pressed and scrolled beside it.
+        className="pointer-events-auto flex min-w-0 flex-col items-end gap-2 justify-self-end"
       >
         {subjectFold}
         <MotionGlide id={besides} role="heading" data-starmap-tools-row data-canvas-keepout={inZone ? '' : undefined} className="flex max-w-full flex-wrap items-center justify-end gap-2">
@@ -2198,6 +2216,7 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
                 width={stageSize.width}
                 top={treeBand.top}
                 bottom={treeBand.bottom}
+                corners={treeBand.corners}
                 aside={toggleAside}
                 reducedMotion={reducedMotion}
                 onOpen={(id) => {

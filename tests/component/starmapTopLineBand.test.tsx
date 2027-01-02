@@ -12,8 +12,10 @@ import { act, render } from '@testing-library/react'
 import { I18nextProvider } from 'react-i18next'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { demoKnowledgeMap } from '@/dev/preview/lighting'
 import { StarMapView, TOP_LINE_GAP, controlBands } from '@/features/starmap/components/StarMapView'
 import { StarMapEngine } from '@/features/starmap/engine/starMapEngine'
+import { projectStarMap } from '@/features/starmap/readModelSource'
 import { AboutYou } from '@/features/starmap/onboarding/AboutYou'
 import i18n from '@/i18n'
 import { fakeClock, recordingRenderer, skyMap } from './starmapHarness'
@@ -125,6 +127,25 @@ it('the tools row wraps before it squeezes where you are (the review chip spille
   expect(classes(row)).toEqual(expect.arrayContaining(['flex-wrap', 'justify-end', 'max-w-full']))
   expect(row?.querySelector('[data-starmap-status]')).not.toBeNull()
   expect(classes(line.querySelector('[data-starmap-tally]'))).toContain('flex-wrap')
+})
+
+it('the constellation tree starts at the top of a wide stage, however deep the title stands in its corner', () => {
+  lineBottom = 128
+  vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockImplementation(function (this: HTMLElement) {
+    return this.matches('[data-starmap-top-where]') ? 80 : this.matches('[data-starmap-top-tools]') ? 260 : 0
+  })
+  const { container } = render(
+    <I18nextProvider i18n={i18n}>
+      <MemoryRouter>
+        <StarMapView map={projectStarMap(demoKnowledgeMap(1000), { subjectId: 'math', language: 'en' })} target={{ layer: 'map' }} onNavigate={vi.fn()} scheduler={fakeClock()} createRendererFor={() => recordingRenderer()} />
+      </MemoryRouter>
+    </I18nextProvider>,
+  )
+  const tree = container.querySelector<HTMLElement>('[data-constellation-tree]')!
+  expect(tree.style.top).toBe('8px')
+  expect(tree.style.getPropertyValue('--tree-corner-left')).toBe('96px')
+  expect(tree.style.getPropertyValue('--tree-corner-right')).toBe('276px')
+  expect(tree.style.getPropertyValue('--tree-corner-depth')).toBe('128px')
 })
 
 it('a line not laid out (no height) moves nothing', () => {

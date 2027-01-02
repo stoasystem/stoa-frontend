@@ -20,7 +20,7 @@
  * 2026-12-30（产品负责人）：选中后，路线上的星球沿各自的轨道让一让，路线图好读；放开就都回去。选中的那颗不动。
  *   排法 `fold/pickLayout.ts`，提前算好 `usePickLayout.ts`，滑过去 `useOrbitSlide.ts`。
  */
-import { useCallback, useEffect, useId, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type Ref } from 'react'
+import { useCallback, useEffect, useId, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type Ref } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ChevronRight } from 'lucide-react'
 import { readTheme } from '@/features/starmap/components/StarMapView'
@@ -36,7 +36,7 @@ import { hintLine, placeHints, type Box, type HintWant } from '@/features/starma
 import { stepKey } from '@/features/starmap/fold/flightPaths'
 import { FOUNDATIONS, foldTree } from '@/features/starmap/fold/foldTree'
 import { crossSubjectLinks, leadsTo } from '@/features/starmap/fold/leadsTo'
-import { boxOfNode, ORBIT, orbitLayout, type OrbitNode, type OrbitStage, type Point } from '@/features/starmap/fold/orbitLayout'
+import { boxOfNode, cornerOver, ORBIT, orbitLayout, type OrbitNode, type OrbitStage, type Point, type TopCorners } from '@/features/starmap/fold/orbitLayout'
 import { useMapExtras } from '@/features/starmap/fold/mapExtras'
 import { guideSeen, LighthousePanel, Sparkle, type CornerSlot, type LighthouseTarget } from '@/features/starmap/lighthouse/LighthousePanel'
 import { lighthouseRoute, lighthouseScroll } from '@/features/starmap/lighthouse/lighthouseRoute'
@@ -323,6 +323,7 @@ export function ConstellationTree({
   width,
   top,
   bottom,
+  corners = null,
   aside = 0,
   reducedMotion,
   onOpen,
@@ -344,6 +345,8 @@ export function ConstellationTree({
   /** 树占的竖向范围，舞台 CSS px。 */
   top: number
   bottom: number
+  /** The map's title and way back stand over the tree's top corners: the planets have the middle between them. */
+  corners?: TopCorners | null
   /** Kept free of planets at the right besides the zoom pair's lane: the view toggle stands there where there is no room over the pair. */
   aside?: number
   reducedMotion: boolean
@@ -488,13 +491,13 @@ export function ConstellationTree({
   const station = hasFoundations
     ? { up: TREE.station.up + TREE.station.r, r: TREE.station.r, left: TREE.station.r, right: TREE.station.r + TREE.name.padX + textWidth(foundationsName, fontFamily) }
     : null
-  const layoutKey = JSON.stringify([orbitNodes, width, height, wide, aside, station])
+  const layoutKey = JSON.stringify([orbitNodes, width, height, wide, aside, station, corners])
   // 挑航线要比对每一座的位置；只在排法真的变了时重算（指到、选中不算）。
   const sky = useMemo(
-    () => orbitLayout(orbitNodes, { width, height, left: c.left, right: c.right + aside, station }),
+    () => orbitLayout(orbitNodes, { width, height, left: c.left, right: c.right + aside, station, corners }),
     [layoutKey],
   )
-  const orbitStage: OrbitStage = { width, height: sky.height, left: c.left, right: c.right + aside, station }
+  const orbitStage: OrbitStage = { width, height: sky.height, left: c.left, right: c.right + aside, station, corners }
   /** Where it stands with nothing picked. */
   const rest = (id: string): Point => sky.at.get(id) ?? { x: 0, y: 0 }
   const stationAt: Point = { x: width / 2, y: sky.height - TREE.station.up }
@@ -672,7 +675,7 @@ export function ConstellationTree({
   const lookAtScroll = useRef<number | null>(null)
   lookAtScroll.current =
     lookAt !== null && lighthouses.includes(lookAt) && nodeOf.has(lookAt)
-      ? lighthouseScroll(rest(lookAt).y - planetR(lookAt) - TREE.orbit - TREE.ring - TREE.lighthouseTop, height, sky.height)
+      ? lighthouseScroll(rest(lookAt).y - planetR(lookAt) - TREE.orbit - TREE.ring - Math.max(TREE.lighthouseTop, cornerOver(corners, width, rest(lookAt).x - TREE.hit, rest(lookAt).x + TREE.hit)), height, sky.height)
       : null
   const stood = useRef({ sky, aside, subjectId })
   useLayoutEffect(() => {
@@ -811,13 +814,20 @@ export function ConstellationTree({
   const outOfSight = (id: string, from: number): 'up' | 'down' | null => {
     const node = orbitNodes.find((n) => n.id === id)
     if (!node || !scrolls) return null
-    const { top, height: tall } = boxOf(node)
+    const { left, width: across, top, height: tall } = boxOf(node)
+    const head = from + cornerOver(corners, width, left, left + across)
     // In sight: half of it with its name, or its name all but half a line.
-    if (Math.min(top + tall, from + view) - Math.max(top, from) >= tall / 2 || (top + tall - node.name.height + TREE.name.line / 2 + TREE.name.padY >= from && top + tall <= from + view)) return null
-    return top < from ? 'up' : 'down'
+    if (Math.min(top + tall, from + view) - Math.max(top, head) >= tall / 2 || (top + tall - node.name.height + TREE.name.line / 2 + TREE.name.padY >= head && top + tall <= from + view)) return null
+    return top < head ? 'up' : 'down'
   }
   const drawnLeads = pickedLeads.filter((id) => !hidden(id))
   const outKey = (from: number) => drawnLeads.map((id) => outOfSight(id, from) ?? '-').join()
+  const cornerBoxes: Box[] = corners
+    ? [
+        { left: 0, top: 0, width: corners.left, height: corners.depth },
+        { left: width - corners.right, top: 0, width: corners.right, height: corners.depth },
+      ]
+    : []
   /** Every hint and its place, scrolled this far; off the card where it already has its own. */
   const hintsAt = (from: number, card: { left: number; top: number } | null): TreeHint[] => {
     if (!wide || !picked || !nodeOf.has(picked)) return []
@@ -843,6 +853,7 @@ export function ConstellationTree({
       }
     })
     const keep: { box: Box; weight: number }[] = []
+    for (const box of cornerBoxes) keep.push({ box, weight: 1000 })
     if (card) keep.push({ box: { left: card.left, top: card.top - from, width: openWidth, height: openHeight }, weight: 1000 })
     for (const node of orbitNodes) {
       const box = boxOf(node)
@@ -856,7 +867,7 @@ export function ConstellationTree({
     const boxes = placeHints(wants, { width, height: view, left: c.left, right: c.right, foot: HINT_FOOT }, keep)
     return all.flatMap((hint) => (boxes.has(hint.link.id) ? [{ ...hint, box: boxes.get(hint.link.id)! }] : []))
   }
-  const hintsKey = JSON.stringify([picked, width, view, sky.height, language, fontFamily, foundationsOpen, acrossBefore, acrossAfter, pickedLeads])
+  const hintsKey = JSON.stringify([corners, picked, width, view, sky.height, language, fontFamily, foundationsOpen, acrossBefore, acrossAfter, pickedLeads])
   // The card gives way to the hints as they are when one is picked; as the tree scrolls, they give way to it.
   const firstHints = useMemo(() => hintsAt(seenFrom, null), [hintsKey, seenFrom, pose.placed])
   // The card stands in what is seen, as near its planet as it can without hiding it, its name, or what comes in to it.
@@ -886,6 +897,7 @@ export function ConstellationTree({
         ...orbitNodes.map((node) => ({ box: boxOf(node), weight: node.id === id ? CARD_COST.picked : tied.has(node.id) ? CARD_COST.tied : onPicked?.has(node.id) ? CARD_COST.onWay : CARD_COST.other })),
         ...(station ? [{ box: stationBox(station), weight: tied.has(FOUNDATIONS) ? CARD_COST.tied : onPicked?.has(FOUNDATIONS) ? CARD_COST.onWay : CARD_COST.other }] : []),
         ...firstHints.map(({ box }) => ({ box: { ...box, top: box.top + seenFrom }, weight: CARD_COST.hint })),
+        ...cornerBoxes.map((box) => ({ box: { ...box, top: box.top + seenFrom }, weight: CARD_COST.picked })),
       ],
       lines: [
         ...straightLines.map((points) => ({ points, weight: CARD_COST.line })),
@@ -1050,7 +1062,7 @@ export function ConstellationTree({
       data-starmap-overlay
       data-constellation-tree
       className="starmap-tree pointer-events-auto absolute inset-x-0 isolate"
-      style={{ top, height }}
+      style={{ top, height, ...(corners ? { '--tree-corner-left': `${corners.left}px`, '--tree-corner-right': `${corners.right}px`, '--tree-corner-depth': `${corners.depth}px` } : {}) } as CSSProperties}
       onClick={(event) => {
         if (picked && !(event.target as Element).closest('button, a, [role="dialog"], [data-tree-card]')) setPicked(null)
       }}
@@ -1067,7 +1079,7 @@ export function ConstellationTree({
         }}
         // A phone's card stands under the tree, not over it: what is further down is a scroll away, not behind the card.
         style={view < height ? { bottom: height - view - TREE.openBar.gap } : undefined}
-        className={cn('absolute inset-0 overscroll-contain', view < height && 'starmap-tree-scroll-over-card', wide && 'starmap-tree-scroll-wide', picked && 'starmap-tree-scroll-picked', scrolls && 'starmap-tree-scroll touch-pan-y overflow-x-hidden overflow-y-auto')}
+        className={cn('absolute inset-0 overscroll-contain', view < height && 'starmap-tree-scroll-over-card', wide && 'starmap-tree-scroll-wide', picked && 'starmap-tree-scroll-picked', scrolls && 'starmap-tree-scroll touch-pan-y overflow-x-hidden overflow-y-auto', corners && 'starmap-tree-corners')}
       >
         {/* Never wider than what is seen beside a scrollbar: a focus would scroll the difference sideways. */}
         <div className="relative max-w-full overflow-x-clip" style={{ width, height: sky.height + (view < height ? TREE.openBar.gap : 0) }}>
