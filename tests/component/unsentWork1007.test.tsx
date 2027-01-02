@@ -102,8 +102,19 @@ describe('a page that fails to load', () => {
     const alert = await screen.findByRole('alert')
     expect(alert).toHaveTextContent(/could not be shown/i)
     expect(screen.getByRole('button', { name: 'Reload page' })).toBeInTheDocument()
+    // It says what the reload costs.
+    expect(alert).toHaveTextContent('A reload loses what you typed or added and have not sent yet.')
     // The question is where the student left it.
     expect(useAskStore.getState().draft).toBe('What is a fraction?')
+  })
+
+  it('says nothing of unsent work when there is none, on the error a page shows after its one reload', async () => {
+    sessionStorage.setItem(CHUNK_RELOAD_KEY, String(NOW - 1_000))
+    render(asPage(failingPage()))
+    await settle()
+    const alert = await screen.findByRole('alert')
+    expect(alert).toHaveTextContent(/could not be shown/i)
+    expect(alert).not.toHaveTextContent(/not sent yet/)
   })
 
   it('reloads again once the question is sent or emptied', async () => {

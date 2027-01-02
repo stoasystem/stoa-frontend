@@ -84,6 +84,7 @@
     "body_formal": "Please try again or reload the page.",
     "pageBody": "Try again, or reload the page. You can still go elsewhere from the bar above.",
     "pageLoadBody": "The page did not finish loading. Reload the page to try again. You can still go elsewhere from the bar above.",
+    "pageLoadUnsent": "A reload loses what you typed or added and have not sent yet.",
     "pageTitle": "This page could not be shown",
     "reload": "Reload page",
     "title": "Something went wrong"

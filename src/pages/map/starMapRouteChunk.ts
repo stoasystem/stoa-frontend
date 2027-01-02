@@ -8,9 +8,9 @@
  * page's does (chunkReload.ts).
  *
  * The routes that show the map (`/map/*`, `/ask`) ask for it beside their own
- * page (routeManifest.ts); the home page asks for it once it has been drawn,
- * when the browser is idle (MapPages.tsx), so going on to the map waits for
- * nothing.
+ * page (routeManifest.ts); the home page asks for it in the frame after it is
+ * painted, or sooner when the reader reaches for the map (mapEngineAhead.ts),
+ * so going on to the map waits for little or nothing.
  */
 import { lazyPage } from '@/app/router/lazyPage'
 

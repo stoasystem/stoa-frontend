@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { useLocation } from 'react-router-dom'
 import { isLoadFailure } from '@/app/chunkReload'
 import { retryFailedPageLoads } from '@/app/router/lazyPage'
+import { holdsUnsentWork } from '@/app/unsentWork'
 import { takeFocusIfLost } from '@/app/router/RouteArrival'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
@@ -113,6 +114,12 @@ function PageErrorContent({
       <p className={cn('mt-2 text-sm leading-6', onSky ? 'text-[color:var(--on-sky-text-body)]' : 'text-caption')}>
         {t(loadFailure ? 'errorBoundary.pageLoadBody' : 'errorBoundary.pageBody')}
       </p>
+      {/* What a reload would cost (#1007): the tab held back its own reload for it. */}
+      {loadFailure && holdsUnsentWork() && (
+        <p className={cn('mt-2 text-sm leading-6', onSky ? 'text-[color:var(--on-sky-text-body)]' : 'text-caption')}>
+          {t('errorBoundary.pageLoadUnsent')}
+        </p>
+      )}
       {loadFailure ? (
         <div className="mt-4 flex justify-center">
           <Button variant={onSky ? 'onSky' : 'default'} onClick={() => window.location.reload()}>
