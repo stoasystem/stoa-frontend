@@ -1,18 +1,24 @@
 import { expect, test } from './support/fixtures'
 
 /*
- * #985: a signed-out visitor goes from the placeholder to the sign-in page on
- * the night sky throughout. While the sign-in page's code is on the wire, the
- * router's wait is on the sky too, not the light skeleton between them.
+ * #985: a signed-out visitor goes from the placeholder to a page on the night
+ * sky (sign-in, registration, activation, 404) on the sky throughout. While
+ * that page's code is on the wire, the router's wait is on the sky too, not
+ * the light skeleton between them.
  */
 const SKY = 'rgb(11, 14, 23)'
 
-for (const address of ['/login', '/']) {
-  test(`the wait for the sign-in page at ${address} is on the night sky`, async ({ page, backend }) => {
+for (const [address, chunk, drawn] of [
+  ['/login', 'EntryPage', 'input[type=password]'],
+  ['/', 'EntryPage', 'input[type=password]'],
+  ['/register', 'RegisterPage', 'h1'],
+  ['/no-such-page', 'NotFoundPage', 'h1'],
+] as const) {
+  test(`the wait for the page at ${address} is on the night sky`, async ({ page, backend }) => {
     void backend
     let release = () => {}
     const released = new Promise<void>((resolve) => (release = resolve))
-    await page.route(/\/assets\/EntryPage-[\w-]+\.js$/, async (route) => {
+    await page.route(new RegExp(`/assets/${chunk}-[\\w-]+\\.js$`), async (route) => {
       await released
       return route.fallback()
     })
@@ -25,6 +31,7 @@ for (const address of ['/login', '/']) {
     expect(ground).toBe(SKY)
 
     release()
-    await expect(page.locator('input[type=password]')).toBeVisible()
+    await expect(page.locator(drawn).first()).toBeVisible()
+    await expect(page.locator('[data-page-skeleton]')).toHaveCount(0)
   })
 }
