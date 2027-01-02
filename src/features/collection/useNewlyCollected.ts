@@ -1,12 +1,12 @@
 /*
  * 卡 137：哪些星座是上次来过之后新收集的，翻入动效只给它们播一次。
- * 按账号与位置（首页、收藏册）各记一份在本地；第一次来只记下不播，免得老账号一进来全部翻一遍。
+ * 按账号记在本地；第一次来只记下不播，免得老账号一进来全部翻一遍。
  */
 import { useEffect, useState } from 'react'
 
 const EMPTY: ReadonlySet<string> = new Set()
 
-const storageKey = (place: string, owner: string) => `stoa.collection137.${place}.${owner}`
+const storageKey = (owner: string) => `stoa.collection137.album.${owner}`
 
 function readSeen(key: string): string[] | null {
   try {
@@ -28,8 +28,8 @@ function writeSeen(key: string, ids: readonly string[]) {
 }
 
 /** done 为 null 表示数据还没到。 */
-export function useNewlyCollected(place: 'home' | 'album', owner: string, done: readonly string[] | null): ReadonlySet<string> {
-  const key = storageKey(place, owner)
+export function useNewlyCollected(owner: string, done: readonly string[] | null): ReadonlySet<string> {
+  const key = storageKey(owner)
   const joined = done ? done.join(',') : null
   const [decided, setDecided] = useState<{ id: string | null; fresh: ReadonlySet<string> }>({ id: null, fresh: EMPTY })
   const id = joined === null ? null : `${key}|${joined}`

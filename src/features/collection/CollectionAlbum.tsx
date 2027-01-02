@@ -225,7 +225,7 @@ function Album({ collection, sky, fresh, first }: { collection: Collection; sky:
   )
 }
 
-/** /me/album 的收藏册（卡 138 从 /me 拆出）。首页的太阳与收藏卡都链到这里。 */
+/** /me/album 的收藏册（卡 138 从 /me 拆出）。首页的太阳链到这里。 */
 export function CollectionAlbum() {
   const { t } = useTranslation(['starmap', 'common'])
   const [search] = useSearchParams()
@@ -237,7 +237,7 @@ export function CollectionAlbum() {
   const collection = useMemo(() => collectionOf(map, map.subjects), [map])
   const ready = status === 'success' && collection.total > 0
   const collectedIds = useMemo(() => collection.regions.filter((r) => r.state === 'done').map((r) => r.region.regionId), [collection])
-  const fresh = useNewlyCollected('album', ownerId, ready ? collectedIds : null)
+  const fresh = useNewlyCollected(ownerId, ready ? collectedIds : null)
   const lastSubject = useStarMapStore((state) => state.lastSubjects[ownerId])
   // 一个都还没收集：顶部换成空状态那一张卡。
   const first = useMemo(() => (ready && collection.done === 0 ? firstTargetOf(map, collection, lastSubject) : null), [ready, collection, map, lastSubject])

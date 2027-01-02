@@ -301,22 +301,6 @@
   margin: 0;
 }
 
-/* The continue card and the collection card side by side: one row, the same top and foot. */
-.solar-cards {
-  position: absolute;
-  left: var(--space-24);
-  right: var(--space-24);
-  z-index: 4;
-  display: flex;
-  align-items: stretch;
-  gap: var(--space-24);
-  pointer-events: none;
-}
-
-.solar-cards > * {
-  pointer-events: auto;
-}
-
 .solar-card-title {
   margin: 0;
   font: var(--t-headline);

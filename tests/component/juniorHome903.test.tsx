@@ -178,7 +178,7 @@ describe('what Murmi says', () => {
     expect(ways).toHaveLength(1)
     expect(ways[0]).toHaveAttribute('href', continueWay(next).to)
     expect(ways[0]).toHaveTextContent(words.goOn)
-    expect(document.querySelector('[data-solar-continue], [data-solar-cards], [data-home-collection-link]')).toBeNull()
+    expect(document.querySelector('[data-solar-continue]')).toBeNull()
   })
 
   it('with nothing next points at the cards due', () => {

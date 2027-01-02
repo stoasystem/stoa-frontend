@@ -14,7 +14,7 @@ import '@/features/collection/collection.css'
 /** 星球的画四边各到 72。 */
 const PICTURE = 144
 
-export function PlanetBadge({ progress, size = 'wall', fresh = false }: { progress: RegionProgress; size?: 'home' | 'compact' | 'wall' | 'near'; fresh?: boolean }) {
+export function PlanetBadge({ progress, size = 'wall', fresh = false }: { progress: RegionProgress; size?: 'wall' | 'near'; fresh?: boolean }) {
   const { state, lit, total, region } = progress
   const root = useRef<HTMLSpanElement>(null)
   const reduced = usePrefersReducedMotion()
