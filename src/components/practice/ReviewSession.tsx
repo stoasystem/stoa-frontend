@@ -28,7 +28,7 @@
  * read (`bg-primary/10`, `bg-muted/40`), it is the whole token now, so what
  * `check:contrast` rates is what the screen shows.
  */
-import { useCallback, useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { ArrowRight, RotateCcw } from 'lucide-react'
@@ -130,6 +130,30 @@ export function ReviewSession({ unitId }: { unitId?: string } = {}) {
     [queryClient],
   )
 
+  const currentIndex = Math.max(0, cards.findIndex((card) => card.challengeId === currentId))
+  const current = cards[currentIndex]
+  // The next one not answered yet, after this one and round again.
+  const nextIndex = [...cards.keys()]
+    .map((offset) => (currentIndex + 1 + offset) % cards.length)
+    .find((index) => index !== currentIndex && !verdicts[cards[index].challengeId])
+  // The one Next shows is laid out ahead, out of sight (`laidOut`), so that Next has only to show it
+  // (#969). It is put on the page once the page is still: built in the click, or while a card turns,
+  // it would be laid out there.
+  const nextId = nextIndex === undefined ? undefined : cards[nextIndex].challengeId
+  const [ready, setReady] = useState<string | undefined>(undefined)
+  const turning = useRef(false)
+  const latestNext = useRef(nextId)
+  useLayoutEffect(() => {
+    latestNext.current = nextId
+  })
+  useEffect(() => {
+    if (!turning.current) setReady(nextId)
+  }, [nextId])
+  const onTurning = useCallback((moving: boolean) => {
+    turning.current = moving
+    if (!moving) setReady(latestNext.current)
+  }, [])
+
   if (dueQuery.isLoading) {
     return <p className="text-sm text-muted-foreground">{t('review.loading')}</p>
   }
@@ -172,12 +196,6 @@ export function ReviewSession({ unitId }: { unitId?: string } = {}) {
     )
   }
 
-  const currentIndex = Math.max(0, cards.findIndex((card) => card.challengeId === currentId))
-  const current = cards[currentIndex]
-  // The next one not answered yet, after this one and round again.
-  const nextIndex = [...cards.keys()]
-    .map((offset) => (currentIndex + 1 + offset) % cards.length)
-    .find((index) => index !== currentIndex && !verdicts[cards[index].challengeId])
   const goTo = (index: number, how: 'next' | 'picked') => {
     setCurrentId(cards[index].challengeId)
     setCame(how)
@@ -217,15 +235,16 @@ export function ReviewSession({ unitId }: { unitId?: string } = {}) {
       )}
       <div className={cn('flex min-w-0 flex-col gap-4', queued && 'lg:col-span-2')}>
         {refreshFailed}
-        <CardTurn id={current.challengeId} index={currentIndex} next={came === 'next'}>
+        <CardTurn id={current.challengeId} index={currentIndex} next={came === 'next'} onTurning={onTurning}>
         {cards.map((card, index) => (
-          // On the page: the one on screen, the next (Next shows it at once), and any holding what `kept` cannot.
-          index === currentIndex || index === nextIndex || holding.has(card.challengeId) ? (
+          // On the page: the one on screen, the next once the page is still (Next shows it at once), and any holding what `kept` cannot.
+          index === currentIndex || (index === nextIndex && ready === card.challengeId) || holding.has(card.challengeId) ? (
           <ReviewQuestion
             key={card.challengeId}
             card={card}
             unitId={unitId}
             hidden={card !== current}
+            laidOut={card !== current && index === nextIndex}
             takesKeyboard={came === 'next'}
             kept={kept.current.get(card.challengeId)}
             onKeep={onKeep}
@@ -256,7 +275,7 @@ export function ReviewSession({ unitId }: { unitId?: string } = {}) {
 }
 
 /** One question for another, as on the lesson stage: the last goes off, this one follows; picked further up the queue, it comes from the other side. */
-function CardTurn({ id, index, next, children }: { id: string; index: number; next: boolean; children: ReactNode }) {
+function CardTurn({ id, index, next, onTurning, children }: { id: string; index: number; next: boolean; onTurning: (moving: boolean) => void; children: ReactNode }) {
   const [at, setAt] = useState({ index, way: 1 as 1 | -1 })
   const way = at.index === index ? at.way : next || index > at.index ? 1 : -1
   if (at.index !== index) setAt({ index, way })
@@ -264,7 +283,7 @@ function CardTurn({ id, index, next, children }: { id: string; index: number; ne
   return (
     // What is on its way out may be longer: that is not for the page to scroll to. Cut a little beside the card, short of the queue.
     <MotionPlace id={id} role="step" className="relative -mx-4 min-w-0 overflow-x-clip px-4 [contain:layout] lg:has-[>[data-motion-copy]]:[mask:var(--review-card-mask)]" style={{ '--review-card-mask': CARD_MASK } as CSSProperties}>
-      <MotionTurn id={id} role="step" order={order} shows="[data-review-card]:not([hidden])">
+      <MotionTurn id={id} role="step" order={order} shows="[data-review-card]:not([hidden])" className="relative" onMoving={onTurning}>
         {children}
       </MotionTurn>
     </MotionPlace>
@@ -383,6 +402,7 @@ function ReviewQuestion({
   card,
   unitId,
   hidden,
+  laidOut = false,
   takesKeyboard,
   kept,
   onKeep,
@@ -395,6 +415,12 @@ function ReviewQuestion({
   /** The point under review; a card does not name its own. */
   unitId?: string
   hidden: boolean
+  /**
+   * Hidden, but the one Next shows: laid out already, out of sight and out of reach, so that
+   * Next has only to show it. Kept `hidden` it was laid out in the click, on top of the copy
+   * of the card leaving (#969).
+   */
+  laidOut?: boolean
   /** Shown, it was gone on to with Next, whose button is off the page: the keyboard goes to its question. */
   takesKeyboard: boolean
   /** What it had when it was last on the page. */
@@ -437,8 +463,17 @@ function ReviewQuestion({
     }
   }, [result])
 
+  // `hidden` is `display: none !important` (Tailwind's base layer), which no class outranks; only its own style does.
+  useLayoutEffect(() => {
+    const style = cardRef.current?.style
+    if (laidOut) style?.setProperty('display', 'flex', 'important')
+    else style?.removeProperty('display')
+  }, [laidOut])
+
   const prompt = useRef<HTMLParagraphElement>(null)
-  const wasHidden = useRef(hidden)
+  // Put on the page as the one Next shows (Next pressed while the last turn was still going, before
+  // it was laid out ahead), it is shown all the same (#969 review).
+  const wasHidden = useRef(hidden || takesKeyboard)
   useEffect(() => {
     const shown = wasHidden.current && !hidden
     wasHidden.current = hidden
@@ -498,8 +533,11 @@ function ReviewQuestion({
     <article
       ref={cardRef}
       data-review-card
+      data-review-laid-out={laidOut || undefined}
       hidden={hidden}
-      className="flex flex-col gap-4 rounded-[var(--corner-card)] border px-[18px] py-5 text-on-sky shadow-[var(--shadow-hard)]"
+      inert={laidOut || undefined}
+      // Hidden all the same: not seen, not read out, not reached. Only laid out.
+      className={cn('flex flex-col gap-4', laidOut && 'pointer-events-none invisible absolute inset-x-0 top-0', 'rounded-[var(--corner-card)] border px-[18px] py-5 text-on-sky shadow-[var(--shadow-hard)]')}
       style={glass}
     >
       {card.passage && <ExercisePassage passage={card.passage} subjectId={card.subjectId} />}
