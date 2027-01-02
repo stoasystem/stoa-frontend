@@ -9,7 +9,7 @@ import { logout, type LogoutOutcome } from '@/services/auth/authApi'
 import { logoutRefused, logoutWithRefreshToken, type RefreshedLogout } from '@/services/auth/revokeSignIn'
 import { storedRefreshToken } from '@/services/auth/sessionRefresh'
 import { forgetCheckoutOperation } from '@/services/billing/billingApi'
-import { loginEmailState } from '@/lib/loginEmailState'
+import { activatedLoginState } from '@/lib/loginEmailState'
 import { logger } from '@/services/logging/logger'
 import { resetAsk } from '@/store/askStore'
 import { resetGuide } from '@/store/guideStore'
@@ -81,15 +81,15 @@ async function endOnServer(accessToken: string, refreshToken: string | null): Pr
 // tab signs out with this one (#320).
 //
 // By default it leaves for the sign-in, empty. An activation page that signs
-// out the account the browser was still on asks for the form to open on the
-// address it just activated (`loginEmail`), or to stay on the activation link
+// out the account the browser was still on asks for the page to greet the
+// account it just activated, on its address (`activated`), or to stay on the activation link
 // (`to`) so the invitation can be claimed signed out (#626).
 //
 // An account that has just deleted itself (#651) has nothing left to sign out
 // on the backend: the deletion ends its sign-ins, and a logout for it would
 // only be refused. `endedOnServer` clears this device the same way and sends
 // nothing.
-export type SignOutOptions = { loginEmail?: string; to?: string; endedOnServer?: boolean }
+export type SignOutOptions = { activated?: { email?: string }; to?: string; endedOnServer?: boolean }
 
 export function useSignOut() {
   const navigate = useNavigate()
@@ -140,7 +140,7 @@ export function useSignOut() {
       accessToken && !options.endedOnServer ? endOnServer(accessToken, refreshToken) : Promise.resolve(),
     )
     // Replacing the entry keeps Back from reopening the page just left.
-    const state = loginEmailState(options.loginEmail)
+    const state = options.activated ? activatedLoginState(options.activated.email) : undefined
     navigate(options.to ?? '/login', { replace: true, ...(state ? { state } : {}) })
 
     try {

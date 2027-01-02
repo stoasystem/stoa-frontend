@@ -82,6 +82,33 @@
     "teacherHelp": "Teacher help",
     "subjects": "Subjects"
   },
+  "learning": {
+    "stars": "Stars by subject",
+    "loading": "Loading progress...",
+    "loadFailed": "Progress could not be loaded.",
+    "noSubjects": "No subject has been started yet.",
+    "starsHint": "Each star is one topic on your child’s map. It is lit once your child has mastered it.",
+    "litOfTotal": "{{lit}} of {{total}} lit",
+    "workingOn": "Working on: {{name}}",
+    "next": "Next: {{name}}",
+    "weeks": "The last four weeks",
+    "streak_one": "Day in a row",
+    "streak_other": "Days in a row",
+    "reviewDue_one": "Exercise due for review",
+    "reviewDue_other": "Exercises due for review",
+    "weekOf": "Week of {{date}}",
+    "quietWeek": "No practice",
+    "days_one": "{{count}} day of practice",
+    "days_other": "{{count}} days of practice",
+    "starsLit_one": "{{count}} star lit",
+    "starsLit_other": "{{count}} stars lit",
+    "lessons_one": "{{count}} lesson completed",
+    "lessons_other": "{{count}} lessons completed",
+    "latestStars": "Latest stars lit",
+    "latestActivity": "Latest activity",
+    "glanceDays": "Practice days this week",
+    "glanceStars": "Stars lit this week"
+  },
   "accountOps": {
     "title": "Account and family",
     "description": "Your account, your children’s accounts and your email settings.",
@@ -219,9 +246,7 @@
     "loading": "Loading topics...",
     "loadFailed": "Failed to load the topics.",
     "weakCount_one": "{{count}} weak topic",
-    "weakCount_other": "{{count}} weak topics",
-    "starCount_one": "{{count}} star",
-    "starCount_other": "{{count}} stars"
+    "weakCount_other": "{{count}} weak topics"
   },
   "settings": {
     "title": "Settings",

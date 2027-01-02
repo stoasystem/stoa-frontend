@@ -9,7 +9,7 @@
  *   ?parentFails=<page>   that page's read fails until "Try again":
  *                         `account`, `report`, `progress`, `history`,
  *                         `summary`, `children`, `profile` (weak topics and
- *                         subjects), `voice`
+ *                         subjects), `learning` (stars, weeks), `voice`
  *   ?parentEmpty=1        a child who has not started: no grade, no figures,
  *                         empty lists, no report yet
  *   ?parentStars=few      two stars with answers instead of the 128 of a child
@@ -25,7 +25,7 @@ import { DEMO_STUDENT_ID } from '@/dev/demo/data/student'
 import { demo, demoLanguage } from '@/dev/preview/demoSource'
 import type { LearningProfile } from '@/types/learningProfile'
 import type { ParentProgressResponse } from '@/types/learningOperations'
-import type { ChildLearningHistoryResponse, ChildLearningSummary, ChildStarAnswers, ParentChild, ParentChildActivity } from '@/types/parent'
+import type { ChildLearningHistoryResponse, ChildLearningProgress, ChildLearningSummary, ChildStarAnswers, ParentChild, ParentChildActivity } from '@/types/parent'
 import type { ParentAccountOperations } from '@/types/parentAccountOperations'
 import type { ParentChildReportDetail, ParentChildReportState } from '@/types/parentReport'
 
@@ -173,6 +173,37 @@ export function demoChildLearningProfile(childId: string): LearningProfile | nul
       : [weak('math', 'fractions', TOPICS.fractions(), 3, 1), weak('physics', 'refraction', TOPICS.refraction(), 1, 4)],
     strengthTopics: [],
     updatedAt: new Date().toISOString(),
+  }
+}
+
+/** `GET /parents/me/children/:id/learning-progress`: what the child's own home shows them. */
+export function demoChildLearningProgress(childId: string): ChildLearningProgress | null {
+  if (childId !== DEMO_STUDENT_ID) return null
+  const empty = isEmpty()
+  const weeks = [
+    { starsLit: 1, lessonsCompleted: 2, studyDays: 2 },
+    { starsLit: 0, lessonsCompleted: 0, studyDays: 0 },
+    { starsLit: 3, lessonsCompleted: 6, studyDays: 5 },
+    { starsLit: 2, lessonsCompleted: 3, studyDays: 4 },
+  ]
+  const star = (unitId: string, title: string, subjectId: string, days: number) => ({ unitId, title, subjectId, litAt: daysAgo(days) })
+  return {
+    studyStreak: empty ? 0 : 4,
+    practisedToday: !empty,
+    reviewDue: empty ? 0 : 5,
+    subjects: empty
+      ? []
+      : [
+          { subjectId: 'math', lit: 23, inProgress: 1, total: 96, next: { unitId: 'demo-star-fractions', title: TOPICS.fractions(), started: true } },
+          { subjectId: 'physics', lit: 4, inProgress: 0, total: 41, next: { unitId: 'demo-star-refraction', title: TOPICS.refraction(), started: false } },
+        ],
+    weeks: weeks.map((week, index) => ({
+      weekStart: mondayWeeksBack(weeks.length - 1 - index),
+      ...(empty ? { starsLit: 0, lessonsCompleted: 0, studyDays: 0 } : week),
+    })),
+    recentlyLit: empty
+      ? []
+      : [star('demo-star-equations', TOPICS.equations(), 'math', 1), ...demo().demoSky.stars.slice(0, 3).map((item, index) => star(item.unitId, item.name, 'math', 2 + index * 3))],
   }
 }
 

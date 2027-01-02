@@ -67,11 +67,11 @@ export function ActivateAccountPage() {
     claimMutation.mutate({ token, password, dateOfBirth: dateOfBirth.trim() })
   }
 
-  const heading = { eyebrow: t('admin:activation.eyebrow'), title: t('admin:activation.title') }
+  const eyebrow = t('admin:activation.eyebrow')
 
   if (claimMutation.isSuccess) {
     return (
-      <SkyEntrySplit {...heading}>
+      <SkyEntrySplit eyebrow={eyebrow} title={t('admin:activation.successTitle')} focusTitle>
         <ActivationDone>{t('admin:activation.success')}</ActivationDone>
         <ActivationSignIn
           activated={{
@@ -87,7 +87,7 @@ export function ActivateAccountPage() {
 
   if (!token || isDeadLink(claimCode)) {
     return (
-      <SkyEntrySplit {...heading}>
+      <SkyEntrySplit eyebrow={eyebrow} title={t(token ? 'admin:activation.deadLinkTitle' : 'admin:activation.title')}>
         <ActivationDeadLink afterSubmit={Boolean(token)}>
           {token ? errorText : t('admin:activation.missingToken')}
         </ActivationDeadLink>
@@ -96,7 +96,7 @@ export function ActivateAccountPage() {
   }
 
   return (
-    <SkyEntrySplit {...heading}>
+    <SkyEntrySplit eyebrow={eyebrow} title={t('admin:activation.title')}>
       <p className="mt-3 mb-0 text-[17px] leading-[1.45] text-[color:var(--on-sky-text-body)]">
         {t('admin:activation.body')}
       </p>

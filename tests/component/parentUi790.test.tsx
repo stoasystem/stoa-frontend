@@ -27,6 +27,9 @@
  * It is the week's figures and five ways on; the weak topics, subjects and
  * stars have a page, the voice switch another, and what the child did last is
  * the learning history's.
+ *
+ * Since 2027-01-02 it also shows what the child's own home does and the three
+ * latest entries (childProgress.test.tsx): the week and five links were too little.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen, within } from '@testing-library/react'
@@ -91,6 +94,7 @@ vi.mock('@/hooks/parent/useChildReportQuery', () => ({
 }))
 vi.mock('@/hooks/parent/useChildLearningSummaryQuery', () => ({ useChildLearningSummaryQuery: () => state.reads.summary }))
 vi.mock('@/hooks/parent/useChildLearningProfileQuery', () => ({ useChildLearningProfileQuery: () => state.reads.profile }))
+vi.mock('@/hooks/parent/useChildLearningProgressQuery', () => ({ useChildLearningProgressQuery: () => read() }))
 vi.mock('@/hooks/parent/useChildLearningHistoryQuery', () => ({ useChildLearningHistoryQuery: () => state.reads.history }))
 vi.mock('@/hooks/learning/useLearningOperationsQueries', () => ({ useParentChildProgressQuery: () => state.reads.progress }))
 vi.mock('@/hooks/notifications/useNotificationPreferences', () => ({
@@ -461,14 +465,16 @@ describe('3. the child page and the pages it leads to', () => {
     starAnswers: [{ unitId: 'u1', title: 'Fractions', independent: 3, askedAi: 0 }],
   }
 
-  it('is the figures and five ways on, and nothing else', async () => {
+  // What stands between the figures and the ways on: childProgress.test.tsx.
+  it('is the figures, what the child did last and five ways on', async () => {
     const get = vi.spyOn(httpClient, 'get')
     state.reads.summary = read(FULL)
     openChild()
-    expect(screen.getAllByRole('heading').map((heading) => heading.textContent)).toEqual(['Nina Vogt', enParent.summary.thisWeek])
+    expect(screen.getAllByRole('heading').map((heading) => heading.textContent)).toEqual(['Nina Vogt', enParent.summary.thisWeek, enParent.learning.latestActivity])
     expect(links()).toEqual(['report', 'topics', 'history', 'progress', 'settings'].map((page) => `/parent/children/child-1/${page}`))
-    expect(document.querySelectorAll('[data-row]')).toHaveLength(5)
-    for (const moved of ['Fractions', 'How do I add 1/3?', enParent.summary.weakTopics, enParent.summary.subjects, enParent.voiceQuestions.label]) {
+    expect(document.querySelectorAll('[data-latest-activity] [data-row]')).toHaveLength(2)
+    expect(document.querySelectorAll('[data-row]')).toHaveLength(7)
+    for (const moved of ['Fractions', enParent.summary.weakTopics, enParent.summary.subjects, enParent.voiceQuestions.label]) {
       expect(screen.queryByText(moved), moved).not.toBeInTheDocument()
     }
     // The line under the settings names what is there and reads nothing for it.
@@ -482,7 +488,7 @@ describe('3. the child page and the pages it leads to', () => {
       const { unmount } = openChild()
       const row = (title: string) => screen.getByText(title).closest('[data-row]') as HTMLElement
       expect(row(parent.topics.title)).toHaveTextContent(
-        `${parent.topics.weakCount_other.replace('{{count}}', '2')} · ${parent.topics.starCount_one.replace('{{count}}', '1')}`,
+        parent.topics.weakCount_other.replace('{{count}}', '2'),
       )
       expect(row(parent.history.title)).toHaveTextContent(parent.history.latest.split('{{')[0].trim())
       expect(row(parent.history.title)).toHaveTextContent('20')
