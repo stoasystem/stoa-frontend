@@ -111,6 +111,13 @@ async function claimTeacher() {
   return user
 }
 
+/** A new account is not welcomed back (#980). */
+function expectGreetedAsNew() {
+  expect(screen.getByRole('heading', { level: 1, name: enAuth.activate.loginTitle })).toBeInTheDocument()
+  expect(screen.getByText(enAuth.activate.loginSubtitle)).toBeInTheDocument()
+  expect(screen.queryByText(enAuth.login.title)).not.toBeInTheDocument()
+}
+
 function fill(template: string, values: Record<string, string>) {
   return template.replace(/\{\{(\w+)\}\}/g, (_, key: string) => values[key])
 }
@@ -163,6 +170,7 @@ describe('the account activation page (#626)', () => {
     expect(useAuthStore.getState().isAuthenticated).toBe(false)
     expect(logout).toHaveBeenCalledWith('admin-token')
     expect(await screen.findByRole('form', { name: 'sign in' })).toHaveAttribute('data-email', 'kid@stoa.test')
+    expectGreetedAsNew()
     expect(screen.queryByTestId('elsewhere')).not.toBeInTheDocument()
   })
 
@@ -176,6 +184,7 @@ describe('the account activation page (#626)', () => {
     await user.click(screen.getByRole('button', { name: fill(H.switch, values) }))
 
     expect(await screen.findByRole('form', { name: 'sign in' })).toHaveAttribute('data-email', '')
+    expectGreetedAsNew()
   })
 
   it('keeps the plain link when nobody is signed in, with the address carried along', async () => {
@@ -187,6 +196,7 @@ describe('the account activation page (#626)', () => {
     await user.click(screen.getByRole('link', { name: enAdmin.activation.signIn }))
 
     expect(await screen.findByRole('form', { name: 'sign in' })).toHaveAttribute('data-email', 'kid@stoa.test')
+    expectGreetedAsNew()
     expect(logout).not.toHaveBeenCalled()
   })
 
@@ -234,6 +244,7 @@ describe('the teacher activation page (#626)', () => {
 
     expect(useAuthStore.getState().isAuthenticated).toBe(false)
     expect(await screen.findByRole('form', { name: 'sign in' })).toHaveAttribute('data-email', 'sam@stoa.test')
+    expectGreetedAsNew()
   })
 
   it('keeps the plain link when finishing activated the signed-in account itself', async () => {
@@ -255,6 +266,7 @@ describe('the teacher activation page (#626)', () => {
     await user.click(screen.getByRole('link', { name: enAuth.activate.signIn }))
 
     expect(await screen.findByRole('form', { name: 'sign in' })).toHaveAttribute('data-email', 'teach@stoa.test')
+    expectGreetedAsNew()
   })
 
   it('names "the new account" when a claim made while signed in answers without an address', async () => {

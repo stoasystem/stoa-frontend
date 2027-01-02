@@ -30,7 +30,7 @@ import { Navigate, useLocation } from 'react-router-dom'
 import { AccountLoadStatus } from '@/app/router/AccountLoadStatus'
 import { LoginPage } from '@/pages/login/LoginPage'
 import { getPostLoginTarget, getReturnTarget } from '@/lib/authRoutes'
-import { loginEmailFromState } from '@/lib/loginEmailState'
+import { justActivatedFromState, loginEmailFromState } from '@/lib/loginEmailState'
 import {
   browserSignInSnapshot,
   isSameAccount,
@@ -99,6 +99,15 @@ export function EntryPage() {
     )
   }
   // An activation page sends the account it just activated here with its
-  // address, so the form opens on it rather than empty (#626).
-  return <LoginPage mode={{ kind: 'signIn', email: loginEmailFromState(location.state) }} />
+  // address, so the form opens on it rather than empty (#626), and is greeted
+  // as new, not welcomed back (#980).
+  return (
+    <LoginPage
+      mode={{
+        kind: 'signIn',
+        email: loginEmailFromState(location.state),
+        justActivated: justActivatedFromState(location.state),
+      }}
+    />
+  )
 }
