@@ -125,7 +125,7 @@ test('the star card, wide: it takes the place of the stack, and gives it back', 
   // Another star before it is there: the same card goes on opening, and says the other.
   await goTo(page, NEXT_STAR)
   await step(page, 40)
-  await expect(page.locator(`${CARD} [data-motion-swap="in"] h1`)).toHaveText('Similarity')
+  await expect(page.locator(`${CARD} [data-motion-swap="in"] h2`)).toHaveText('Similarity')
   await step(page, 1200)
   await expect(page.locator(CARD)).toHaveCSS('clip-path', 'none')
   await expect(page.locator(`${CARD} [data-motion-swap]`)).toHaveCount(1)

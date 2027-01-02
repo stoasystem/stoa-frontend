@@ -156,7 +156,7 @@ describe('the star sheet on a phone (#139)', () => {
     const details = document.getElementById(title.getAttribute('aria-controls')!)!
     expect(details).toHaveAttribute('data-star-sheet-details')
     expect(title).toHaveAccessibleDescription("Shows or hides this star's details")
-    expect(within(card).getByRole('heading', { level: 1, name: point.name })).toContainElement(title)
+    expect(within(card).getByRole('heading', { level: 2, name: point.name })).toContainElement(title)
     // The action is in the row that shows when collapsed, not in the details.
     const go = within(card).getByRole('link', { name: 'Continue' })
     expect(go).toHaveAttribute('href', `/chapter/${POINT}`)

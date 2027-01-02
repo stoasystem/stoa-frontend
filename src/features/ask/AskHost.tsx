@@ -596,6 +596,7 @@ export function AskHost({
                 onExpand={beside ? expand : undefined}
                 place={fullScreen ? 'full' : beside ? 'beside' : 'over'}
                 fullScreen={fullScreenToggle}
+                pageHeading={entry === 'direct'}
                 column={fullScreen ? ASK_FULL_SCREEN.column : undefined}
               />
             </section>
@@ -638,6 +639,7 @@ export function AskHost({
                   headerHandle={entry === 'planet' ? motion.dragHandle : undefined}
                   place={fullScreen ? 'full' : 'over'}
                   fullScreen={fullScreenToggle}
+                  pageHeading={entry === 'direct'}
                 />
               </div>
             </section>

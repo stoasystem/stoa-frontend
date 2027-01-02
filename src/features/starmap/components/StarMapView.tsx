@@ -1576,6 +1576,8 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
           )}
         </MotionAside>
         {phoneWhole && subjects.length > 1 && <h1 className="sr-only">{map.subject.name}</h1>}
+        {/* A star off the region table lands on no ground: its heading is folded under the wide card, and a phone draws none (#994). The page keeps one. */}
+        {target.layer === 'star' && !surfaceUp && (!wide || Boolean(currentStar && currentNebula)) && <h1 className="sr-only">{shellNebula?.name ?? map.subject.name}</h1>}
         {!wide && subjects.length <= 1 && (
           <MotionAside away={!phoneWhole} role="heading" className="min-w-0">
             {phoneWhole && (
