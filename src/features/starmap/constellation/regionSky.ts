@@ -10,7 +10,8 @@
  *   - The planets of each subject come in the table's order, a planet the table does not name where its first topic is.
  *
  * The backend's table (stoa-backend `constellation_zones.json`) is the authority (ADR 0008, point 8); this copy is for
- * the first paint and offline, and `npm run check:zones` checks it against the backend's.
+ * the first paint and offline. `node scripts/check-zones.mjs --zones <file>` checks it against the backend's; it runs in
+ * the pull request gate only (redesign-gate.yml), not in the production deploy.
  */
 import { REGIONS_137 } from '@/features/starmap/constellation/constellationSky.data'
 import { planetRoute, stretchesOf, type PlanetRoute } from '@/features/starmap/constellation/regionRoute'
