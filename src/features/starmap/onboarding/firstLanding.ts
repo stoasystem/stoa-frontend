@@ -23,8 +23,8 @@ import { subjectOfNebula, type Star, type StarMap } from '@/features/starmap/mod
 import type { LayerTarget } from '@/features/starmap/view/layers'
 
 /**
- * Whether the sky is laid out in regions (`layoutClusteredSky`, and the constellation sky built on it,
- * give every star its route chapter). The first landing stays on such a sky's whole view, the carousel
+ * Whether the sky is laid out in regions (`layoutConstellationSky` gives every star its route stretch,
+ * `constellation/regionSky.ts`). The first landing stays on such a sky's whole view, the carousel
  * turned to the recommended star's constellation; a sky without them (the older demo sky) has none of it.
  */
 export function isClusterSky(map: Pick<StarMap, 'stars'>): boolean {

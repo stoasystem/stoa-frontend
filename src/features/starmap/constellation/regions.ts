@@ -65,7 +65,7 @@ export function regionsOf(subjectId: string): ConstellationRegion[] {
   return [...(bySubject.get(subjectKey(subjectId)) ?? [])]
 }
 
-/** 按 id 取星座区；旧星团 id 不认，见 route/clusters.ts 的 LEGACY_CLUSTER_REDIRECT。 */
+/** 按 id 取星座区；旧星团 id 不认，见 route/clusterFocus.ts 的 LEGACY_CLUSTER_REDIRECT。 */
 export function regionById(regionId: string): ConstellationRegion | null {
   return byId.get(regionId) ?? null
 }

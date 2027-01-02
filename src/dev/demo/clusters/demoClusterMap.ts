@@ -3,7 +3,7 @@
  * real knowledge base (`knowledgeBase.ts`) -- mathematics, physics, German and
  * English -- as `StarMap`s shaped like `GET /practice/knowledge-map`, so the
  * design preview draws the production star map: the read model's `placed()`
- * gathers each subject into the star clusters of `route/clusters.ts`. Dev only
+ * gathers each subject into its planets (`constellation/regionSky.ts`). Dev only
  * (#131).
  *
  * The learning state is made up, and the same every time: in each cluster the
