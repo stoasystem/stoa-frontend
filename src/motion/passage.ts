@@ -300,7 +300,11 @@ export function createPassage(role: PassageRole, layersOf: () => PassageLayers |
       scene?.page(name, element)
       if (phase === 'moving' && !film()) advance()
     },
-    leaving: (name: string, element: HTMLElement) => scene?.leaving(name, element),
+    leaving(name: string, element: HTMLElement) {
+      // By the browser's own button the router may be first to hear of it: this is the last a film can see of the page it copies.
+      if (phase === 'rest' && film()) onPop()
+      scene?.leaving(name, element)
+    },
     drop,
     /** The end it is on its way to, or null. */
     get heading() {
