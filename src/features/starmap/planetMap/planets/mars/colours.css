@@ -4,6 +4,7 @@
  * an island from inside, `[data-land='…']` for one land.
  */
 /* `scenery.tsx`, on the map and inside alike. */
+.subject-land[data-planet='mars'],
 .planet-map[data-planet='mars'],
 .isle[data-planet='mars'] {
   --isle-mount: #BD5138;

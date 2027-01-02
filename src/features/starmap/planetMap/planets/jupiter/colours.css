@@ -1,6 +1,7 @@
 /* Jupiter. `.planet-map[data-planet='jupiter']`: the map; `.isle[data-planet='jupiter']`: an island from inside, `[data-land='…']` for one land. */
 
 /* What stands on its islands (`scenery.tsx`), on the map and inside alike. */
+.subject-land[data-planet='jupiter'],
 .planet-map[data-planet='jupiter'],
 .isle[data-planet='jupiter'] {
   --isle-twist: #BC5640;

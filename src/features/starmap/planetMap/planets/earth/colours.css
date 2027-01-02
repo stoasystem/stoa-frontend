@@ -1,6 +1,7 @@
 /* Earth. `.planet-map[data-planet='earth']`: the map; `.isle[data-planet='earth']`: an island from inside, `[data-land='…']` for one land. */
 
 /* What stands on its islands, on the map and inside alike. */
+.subject-land[data-planet='earth'],
 .planet-map[data-planet='earth'],
 .isle[data-planet='earth'] {
   --isle-bark: #6E4E38;

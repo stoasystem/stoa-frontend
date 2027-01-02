@@ -1,4 +1,5 @@
 /* What stands on an island (stoa-frontend#859), on the map and inside alike: colours for `scenery.tsx`. */
+.subject-land,
 .planet-map,
 .isle {
   --isle-peak: #7FA9C6;
