@@ -395,13 +395,13 @@ describe('cancelling a photo on its way (#791)', () => {
     await user().click(cancelButton()!)
 
     expect(cancelButton()).toBeNull()
-    expect(screen.getByText('Stopping…')).toBeInTheDocument()
+    expect(screen.getByText('Cancelling…')).toBeInTheDocument()
 
     open()
 
     expect(
       await screen.findByText(
-        'Stopped. This code now belongs to this photo: send it again, or make a new code on your computer to send a different one.',
+        'Cancelled. This code now belongs to this photo: send it again, or make a new code on your computer to send a different one.',
       ),
     ).toBeInTheDocument()
     expect(urls()).toEqual(['/upload-codes/redeem'])
@@ -439,7 +439,7 @@ describe('cancelling a photo on its way (#791)', () => {
 
     const message = await screen.findByRole('alert')
     expect(message).toHaveTextContent(sentence)
-    expect(screen.queryByText('Stopped. You can choose another photo.')).toBeNull()
+    expect(screen.queryByText('Cancelled. You can choose another photo.')).toBeNull()
     expect(screen.queryByRole('button', { name: 'Take a photo' })).toBeNull()
   })
 
@@ -454,8 +454,8 @@ describe('cancelling a photo on its way (#791)', () => {
     open()
 
     const message = await screen.findByRole('alert')
-    expect(message).toHaveTextContent("Stopped. We can't tell whether your code was used.")
-    expect(screen.queryByText('Stopped. You can choose another photo.')).toBeNull()
+    expect(message).toHaveTextContent("Cancelled. We can't tell whether your code was used.")
+    expect(screen.queryByText('Cancelled. You can choose another photo.')).toBeNull()
     expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument()
   })
 
@@ -490,7 +490,7 @@ describe('cancelling a photo on its way (#791)', () => {
     prepared()
 
     await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Take a photo' })))
-    expect(screen.getByRole('status')).toHaveTextContent('Stopped. You can choose another photo.')
+    expect(screen.getByRole('status')).toHaveTextContent('Cancelled. You can choose another photo.')
   })
 
   it('puts focus on the message once the code is spent', async () => {
@@ -538,7 +538,7 @@ describe('cancelling a photo on its way (#791)', () => {
     expect(signals[0].aborted).toBe(true)
     expect(
       await screen.findByText(
-        'Stopped. This code now belongs to this photo: send it again, or make a new code on your computer to send a different one.',
+        'Cancelled. This code now belongs to this photo: send it again, or make a new code on your computer to send a different one.',
       ),
     ).toBeInTheDocument()
     expect(cancelButton()).toBeNull()

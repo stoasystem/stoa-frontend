@@ -1,6 +1,6 @@
 import { BrowserRouter } from 'react-router-dom'
 import { Suspense } from 'react'
-import { PageSkeleton } from '@/components/common/PageSkeleton'
+import { RouteFallback } from '@/app/router/RouteFallback'
 import { AppRoutes } from '@/app/router/AppRoutes'
 import { AuthBootstrap } from '@/app/router/AuthBootstrap'
 import { RouteArrival } from '@/app/router/RouteArrival'
@@ -32,7 +32,7 @@ export function AppRouter() {
             {/* #406: focus and a spoken name for each page the reader moves to. */}
             <RouteArrival>
               {/* Every page is loaded on demand, so one boundary covers them all. */}
-              <Suspense fallback={<PageSkeleton rows={4} />}>
+              <Suspense fallback={<RouteFallback />}>
                 <AppRoutes />
               </Suspense>
             </RouteArrival>

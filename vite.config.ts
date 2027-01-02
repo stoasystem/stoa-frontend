@@ -85,8 +85,66 @@ export function devOnlyCodeStaysOut(): Plugin {
   }
 }
 
+/**
+ * Asks for the application's start-up code while the release is still being
+ * checked (#985). src/main.tsx imports the application only once the served
+ * release is proven (bootstrap.ts), so the browser could not even begin to
+ * download it before then: on a slow line that check and the download ran one
+ * after the other. Each chunk the entry imports on demand (the stylesheet's
+ * stub, i18n, React, the App), and every chunk those import statically, is
+ * written into index.html as a `modulepreload`, and their stylesheets as a
+ * `preload`. Both only download: nothing runs, and no stylesheet applies,
+ * before main.tsx imports it, so the order of the start stays as it is.
+ * Languages other than English stay on demand (i18n imports them itself).
+ *
+ * They are asked for at low priority: the release check's two small requests
+ * come after them, and on a slow line served behind about 300 kB of code they
+ * ran past the check's time limit (bootstrap.ts). A browser serves a request
+ * of higher priority first where the server lets it.
+ */
+export function preloadApplication(): Plugin {
+  return {
+    name: 'stoa:preload-application',
+    apply: 'build',
+    transformIndexHtml: {
+      order: 'post',
+      handler(html, { bundle, chunk: entry }) {
+        if (!bundle || !entry) return html
+        // What Vite already writes for the entry: the entry and its static imports.
+        const written = new Set([entry.fileName, ...entry.imports])
+        const scripts: string[] = []
+        const stylesheets = new Set<string>()
+        const visit = (fileName: string) => {
+          const chunk = bundle[fileName]
+          if (written.has(fileName) || chunk?.type !== 'chunk') return
+          written.add(fileName)
+          scripts.push(fileName)
+          for (const css of chunk.viteMetadata?.importedCss ?? []) stylesheets.add(css)
+          chunk.imports.forEach(visit)
+        }
+        entry.dynamicImports.forEach(visit)
+        return {
+          html,
+          tags: [
+            ...scripts.map((fileName) => ({
+              tag: 'link',
+              attrs: { rel: 'modulepreload', crossorigin: true, href: `/${fileName}`, fetchpriority: 'low' },
+              injectTo: 'head' as const,
+            })),
+            ...[...stylesheets].map((fileName) => ({
+              tag: 'link',
+              attrs: { rel: 'preload', as: 'style', crossorigin: true, href: `/${fileName}`, fetchpriority: 'low' },
+              injectTo: 'head' as const,
+            })),
+          ],
+        }
+      },
+    },
+  }
+}
+
 export default defineConfig({
-  plugins: [react(), tailwindcss(), devOnlyCodeStaysOut()],
+  plugins: [react(), tailwindcss(), devOnlyCodeStaysOut(), preloadApplication()],
   // A worker is a build of its own that only runs worker.plugins: guard it too (PR #126 re-audit, N1).
   worker: { plugins: () => [devOnlyCodeStaysOut()] },
   build: {

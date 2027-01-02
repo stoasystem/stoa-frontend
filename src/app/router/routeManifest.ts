@@ -117,6 +117,14 @@ export type PageRoute = {
    */
   refusedTitleKey?: string
   nav?: readonly RouteNav[]
+  /**
+   * The page is drawn on the night sky, so the router waits for its code on
+   * the sky too, as index.html's placeholder does (#985, RouteFallback.tsx):
+   * `always` for everyone, `forStudents` for a student or a visitor with no
+   * session, the light skeleton for everyone else. A route for students only
+   * is on the sky without saying so.
+   */
+  sky?: 'always' | 'forStudents'
   meta: RouteMeta
 }
 
@@ -339,16 +347,18 @@ export const pageRoutes: readonly PageRoute[] = [
   {
     path: '/',
     access: STUDENT,
+    // The sign-in page for a visitor with no session.
+    sky: 'forStudents',
     page: MapHomePage,
     refusedPage: EntryPage,
     refusedTitleKey: 'routes.login.title',
     titleKey: 'studentRoutes.home.title',
     meta: { module: 'Star map', status: 'demo', purpose: 'Student: the default subject star map. Everyone else: sign-in, or the way to their own home.' },
   },
-  { path: LOGIN_PATH, access: PUBLIC, page: EntryPage, titleKey: 'routes.login.title', meta: { module: 'Auth', status: 'core', purpose: 'User sign-in.' } },
-  { path: '/register', access: PUBLIC, page: RegisterPage, titleKey: 'routes.register.title', meta: { module: 'Auth', status: 'core', purpose: 'Accounts are issued by an administrator; this page explains how to ask for one.' } },
-  { path: '/teacher-activate', access: PUBLIC, page: TeacherActivatePage, titleKey: 'routes.teacherActivate.title', meta: { module: 'Auth', status: 'core', purpose: 'Teacher invitation claim and account activation.' } },
-  { path: '/activate', access: PUBLIC, page: ActivateAccountPage, titleKey: 'routes.activate.title', meta: { module: 'Auth', status: 'core', purpose: 'Role-neutral invitation claim and account activation.' } },
+  { path: LOGIN_PATH, access: PUBLIC, sky: 'always', page: EntryPage, titleKey: 'routes.login.title', meta: { module: 'Auth', status: 'core', purpose: 'User sign-in.' } },
+  { path: '/register', access: PUBLIC, sky: 'always', page: RegisterPage, titleKey: 'routes.register.title', meta: { module: 'Auth', status: 'core', purpose: 'Accounts are issued by an administrator; this page explains how to ask for one.' } },
+  { path: '/teacher-activate', access: PUBLIC, sky: 'always', page: TeacherActivatePage, titleKey: 'routes.teacherActivate.title', meta: { module: 'Auth', status: 'core', purpose: 'Teacher invitation claim and account activation.' } },
+  { path: '/activate', access: PUBLIC, sky: 'always', page: ActivateAccountPage, titleKey: 'routes.activate.title', meta: { module: 'Auth', status: 'core', purpose: 'Role-neutral invitation claim and account activation.' } },
   { path: '/privacy', access: PUBLIC, page: PrivacyPage, titleKey: 'routes.privacy.title', meta: { module: 'Legal', status: 'core', purpose: 'Privacy notice.' } },
   { path: '/terms', access: PUBLIC, page: TermsPage, titleKey: 'routes.terms.title', meta: { module: 'Legal', status: 'core', purpose: 'Terms of use.' } },
   { path: '/onboarding', access: PUBLIC, page: OnboardingPage, titleKey: 'routes.onboarding.title', meta: { module: 'Onboarding', status: 'demo', purpose: 'Role onboarding guide.' } },
@@ -358,10 +368,10 @@ export const pageRoutes: readonly PageRoute[] = [
   { path: PHONE_UPLOAD_PATH, access: PUBLIC, page: PhoneUploadPage, titleKey: 'routes.phoneUpload.title', meta: { module: 'Uploads', status: 'core', purpose: 'A phone sends one photo into Ask on the computer, by the QR shown there.' } },
   // The link at the foot of a notification email (#621): the token in its query is the credential.
   { path: '/unsubscribe', access: PUBLIC, page: UnsubscribePage, titleKey: 'routes.unsubscribe.title', meta: { module: 'Notifications', status: 'core', purpose: 'Stops one kind of notification email from its link, with an undo; no sign-in.' } },
-  { path: UNAUTHORIZED_PATH, access: PUBLIC, page: UnauthorizedPage, titleKey: 'routes.unauthorized.title', meta: { module: 'Errors', status: 'core', purpose: 'Sign-in required.' } },
-  { path: FORBIDDEN_PATH, access: PUBLIC, page: ForbiddenPage, titleKey: 'routes.forbidden.title', meta: { module: 'Errors', status: 'core', purpose: 'Where a guard sends a role the route is not for.' } },
+  { path: UNAUTHORIZED_PATH, access: PUBLIC, sky: 'always', page: UnauthorizedPage, titleKey: 'routes.unauthorized.title', meta: { module: 'Errors', status: 'core', purpose: 'Sign-in required.' } },
+  { path: FORBIDDEN_PATH, access: PUBLIC, sky: 'forStudents', page: ForbiddenPage, titleKey: 'routes.forbidden.title', meta: { module: 'Errors', status: 'core', purpose: 'Where a guard sends a role the route is not for.' } },
   // The catch-all is a page a visitor really lands on, so it is named like one.
-  { path: '*', access: PUBLIC, page: NotFoundPage, titleKey: 'routes.notFound.title', meta: { module: 'Errors', status: 'core', purpose: 'Anything no entry matches.' } },
+  { path: '*', access: PUBLIC, sky: 'forStudents', page: NotFoundPage, titleKey: 'routes.notFound.title', meta: { module: 'Errors', status: 'core', purpose: 'Anything no entry matches.' } },
 
   // ---- any signed-in account ---------------------------------------------
   {

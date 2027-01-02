@@ -2,23 +2,23 @@
   "assignments": {
     "eyebrow": "Practice",
     "title": "My assignments",
-    "description": "Understand what practice was assigned, what it targets, and what to do next.",
+    "description": "The exercises picked for you, why you got them, and what to do next.",
     "loading": "Loading your assignments...",
     "failed": "Assignments failed",
-    "empty": "No reviewed assignments are waiting right now.",
+    "empty": "You have no assignments right now.",
     "source": "Source",
     "target": "Target",
     "due": "Due",
     "noDueDate": "No due date",
     "subjectPending": "Subject pending",
     "topicPending": "topic pending",
-    "whyThisAppeared": "Why this appeared",
-    "defaultRationale": "This practice was selected from reviewed learning signals so your next work stays focused.",
+    "whyThisAppeared": "Why you got this",
+    "defaultRationale": "Picked from your questions and answers, so you practise what helps you most next.",
     "sources": {
-      "automation": "Automation-created practice",
-      "ai_draft": "Teacher-reviewed AI practice",
-      "curriculum_exercise": "Curriculum practice",
-      "reviewed": "Reviewed practice"
+      "automation": "Suggested by STOA",
+      "ai_draft": "Made by STOA, checked by a teacher",
+      "curriculum_exercise": "From the curriculum",
+      "reviewed": "Checked by a teacher"
     },
     "nextAction": {
       "completed": "Review feedback",
@@ -30,7 +30,6 @@
     "openTopic": "Show on the star map",
     "untitled": "Assignment",
     "failedBody": "Please try again in a moment.",
-    "currentTarget": "your current learning goal",
     "status": {
       "draft": "Draft",
       "recommended": "Recommended",
@@ -42,8 +41,10 @@
       "unknown": "Status unavailable"
     },
     "automationExplanation": {
-      "teacherApproved": "Teacher-approved practice was assigned for {{topic}} based on recent learning signals.",
-      "reviewed": "Reviewed practice was prepared for {{topic}} based on recent learning signals."
+      "teacherApproved": "STOA suggested this exercise on {{topic}}, and your teacher said yes.",
+      "reviewed": "An exercise on {{topic}} is ready for you, to go with what you have been learning lately.",
+      "teacherApprovedNoTopic": "STOA suggested this exercise, and your teacher said yes.",
+      "reviewedNoTopic": "An exercise is ready for you, to go with what you have been learning lately."
     },
     "linkLoading": "Finding where this is…",
     "linkFailed": "The way to this practice could not be loaded.",

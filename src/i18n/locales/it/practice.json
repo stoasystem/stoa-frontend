@@ -1,36 +1,35 @@
 {
   "assignments": {
-    "eyebrow": "Esercitazione",
+    "eyebrow": "Esercizi",
     "title": "I miei compiti",
-    "description": "Capisci quale esercitazione è stata assegnata, a cosa mira e cosa fare poi.",
+    "description": "Gli esercizi scelti per te: perché li hai e cosa fare adesso.",
     "loading": "Caricamento dei tuoi compiti...",
     "failed": "Caricamento dei compiti non riuscito",
-    "empty": "Al momento non ci sono compiti verificati in attesa.",
+    "empty": "Per ora non hai compiti.",
     "source": "Origine",
     "target": "Obiettivo",
     "due": "Scadenza",
     "noDueDate": "Nessuna scadenza",
     "subjectPending": "Materia da definire",
     "topicPending": "argomento da definire",
-    "whyThisAppeared": "Perché compare questo",
-    "defaultRationale": "Questa esercitazione è stata scelta da segnali di apprendimento verificati, così il tuo prossimo lavoro resta mirato.",
+    "whyThisAppeared": "Perché ti è stato dato",
+    "defaultRationale": "Scelto in base alle tue domande e risposte, così ti eserciti su ciò che ti aiuta di più adesso.",
     "sources": {
-      "automation": "Esercitazione creata automaticamente",
-      "ai_draft": "Esercitazione IA verificata da un insegnante",
-      "curriculum_exercise": "Esercitazione del programma",
-      "reviewed": "Esercitazione verificata"
+      "automation": "Proposto da STOA",
+      "ai_draft": "Creato da STOA, controllato da un insegnante",
+      "curriculum_exercise": "Dal programma",
+      "reviewed": "Controllato da un insegnante"
     },
     "nextAction": {
       "completed": "Vedi il riscontro",
-      "started": "Riprendi l’esercitazione",
+      "started": "Riprendi l’esercizio",
       "skipped": "Chiedi al tuo insegnante cosa provare adesso",
-      "default": "Inizia l’esercitazione"
+      "default": "Inizia l’esercizio"
     },
     "openChapter": "Apri il capitolo",
     "openTopic": "Mostra sulla mappa stellare",
     "untitled": "Compito",
     "failedBody": "Riprova tra poco.",
-    "currentTarget": "il tuo obiettivo di studio attuale",
     "status": {
       "draft": "Bozza",
       "recommended": "Consigliato",
@@ -42,8 +41,10 @@
       "unknown": "Stato non disponibile"
     },
     "automationExplanation": {
-      "teacherApproved": "Il tuo insegnante ha approvato un esercizio su {{topic}}, in base ai tuoi segnali di studio recenti.",
-      "reviewed": "È stato preparato un esercizio verificato su {{topic}}, in base ai tuoi segnali di studio recenti."
+      "teacherApproved": "STOA ha proposto questo esercizio su {{topic}} e il tuo insegnante ha detto sì.",
+      "reviewed": "Ti aspetta un esercizio su {{topic}}, in base a quello che hai studiato di recente.",
+      "teacherApprovedNoTopic": "STOA ha proposto questo esercizio e il tuo insegnante ha detto sì.",
+      "reviewedNoTopic": "Ti aspetta un esercizio, in base a quello che hai studiato di recente."
     },
     "linkLoading": "Ricerca in corso…",
     "linkFailed": "Non è stato possibile caricare il percorso verso questo esercizio.",
@@ -155,7 +156,7 @@
     "finishSet": "Concludi la serie",
     "navigation": "Navigazione degli esercizi",
     "openQuestion": "Apri l’esercizio {{number}}",
-    "finishPractice": "Concludi l’esercitazione",
+    "finishPractice": "Concludi gli esercizi",
     "withoutFeedback_one": "Ti resta {{count}} esercizio senza riscontro.",
     "withoutFeedback_many": "Ti restano {{count}} esercizi senza riscontro.",
     "withoutFeedback_other": "Ti restano {{count}} esercizi senza riscontro.",
@@ -195,7 +196,7 @@
     "lastAttempt": "Il tuo ultimo tentativo",
     "noAttempt": "Nessun tentativo registrato. Inizia con una serie breve e mirata.",
     "start": "Inizia a esercitarti",
-    "resume": "Riprendi l’esercitazione",
+    "resume": "Riprendi gli esercizi",
     "again": "Esercitati di nuovo",
     "reviewMistakes": "Rivedi gli errori",
     "needHelpTitle": "Ti serve aiuto mentre ti eserciti?",

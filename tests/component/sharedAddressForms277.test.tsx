@@ -133,7 +133,7 @@ const LINES = {
   },
   notYourFault: {
     de: { informal: 'Das liegt nicht an dir.', formal: 'Das liegt nicht an Ihnen.' },
-    fr: { informal: "Ce n'est pas de ta faute.", formal: 'Ce n’est pas de votre faute.' },
+    fr: { informal: 'Ce n’est pas de ta faute.', formal: 'Ce n’est pas de votre faute.' },
   },
   reauthSubtitle: {
     de: { informal: 'Bitte melde dich erneut an, um weiterzumachen.', formal: 'Bitte melden Sie sich erneut an, um fortzufahren.' },

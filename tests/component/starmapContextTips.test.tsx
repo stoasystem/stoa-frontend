@@ -8,7 +8,7 @@
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, renderHook, screen, waitFor, within } from '@testing-library/react'
 import { I18nextProvider } from 'react-i18next'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -142,12 +142,15 @@ describe('their words, in four languages', () => {
     ['it', it_],
   ] as const)('%s has every line, the card’s column names filled in', (_, locale) => {
     const words = locale.contextTips
-    for (const key of ['prerequisites', 'prerequisitesNext', 'review', 'gotIt'] as const) expect(words[key]).toBeTruthy()
+    for (const key of ['prerequisites', 'review', 'gotIt'] as const) expect(words[key]).toBeTruthy()
     // 学习顺序条已删，讲它的那句也删了。
     expect(words).not.toHaveProperty('order')
     expect(words.prerequisites).toContain('{{first}}')
-    expect(words.prerequisitesNext).toContain('{{first}}')
-    expect(words.prerequisitesNext).toContain('{{next}}')
+    // The card has no "unlocks next" column, and nothing is locked (ADR 0004, #987).
+    expect(words).not.toHaveProperty('prerequisitesNext')
+    expect(locale.shell137).not.toHaveProperty('unlocks')
+    // A star once lit stays lit (CONTEXT.md): a review keeps what was learned, it does not keep a star alight (#987).
+    expect(words.review).not.toMatch(/lit|leucht|allum|acces|erlisch|éteint|spegn/i)
     // Vocabulary: the map is planets, constellations and stars.
     for (const line of Object.values(words)) expect(line).not.toMatch(/cluster|Sternhaufen|amas|ammasso|route/i)
   })
@@ -272,15 +275,11 @@ describe('2. a star with stars to learn first', () => {
     await waitFor(() => expect(shown('prerequisitesTip')).not.toBeNull())
     // A phone: in the opened sheet, right above the columns, not over the map (and the chosen star).
     expect(document.querySelector('[data-star-sheet] [data-star-relations] [data-context-tip-bubble="inline"]')).not.toBeNull()
-    const { map } = places()
-    const next = starRelations(map, withFirst).after.length > 0
-    expect(tip('prerequisitesTip')).toHaveTextContent(
-      next ? 'The stars under ‘Best learned first’ prepare you for this one. ‘Unlocks next’ shows where it leads.' : 'The stars under ‘Best learned first’ prepare you for this one.',
-    )
-    // The columns it names are the card's.
-    expect(document.querySelector('[data-star-relations]')).toHaveTextContent('Best learned first')
-    if (next) expect(document.querySelector('[data-star-relations]')).toHaveTextContent('Unlocks next')
-    else expect(tip('prerequisitesTip')).not.toHaveTextContent('Unlocks next')
+    // One sentence (then the bubble's own button), whether or not the star leads anywhere: the card has no column for where it leads (#987).
+    expect(tip('prerequisitesTip')).toHaveTextContent(/^The stars under ‘Best learned first’ prepare you for this one\.Got it$/)
+    // The heading it names is on the card, as a heading.
+    expect(within(document.querySelector<HTMLElement>('[data-star-relations]')!).getByRole('heading', { name: 'Best learned first' })).toBeInTheDocument()
+    expect(tip('prerequisitesTip')).not.toHaveTextContent('Unlocks next')
     fireEvent.click(gotIt('prerequisitesTip'))
     await waitFor(() => expect(tip('prerequisitesTip')).toBeNull(), { timeout: BUBBLE_HOME_MS + 1000 })
     expect(localStorage.getItem(onceKey('prerequisitesTip', OWNER))).toBe('1')
@@ -327,7 +326,7 @@ describe('3. the first review due', () => {
     summaryFn.mockResolvedValue(due(3))
     const view = mountRoute('/map/math')
     await waitFor(() => expect(shown('reviewTip')).not.toBeNull())
-    expect(tip('reviewTip')).toHaveTextContent('Stars you’ve learned need a short review now and then. Tap here for a few questions and they stay lit.')
+    expect(tip('reviewTip')).toHaveTextContent('Stars you’ve learned need a short review now and then. Tap here for a few questions so you keep what you learned.')
     // The chip is still there to tap, and still says what is due.
     expect(screen.getByRole('button', { name: '3 cards due for review' })).toBeInTheDocument()
     // Ringed once, so "here" is plain.

@@ -1,9 +1,9 @@
-import { useRef, useState, type ReactNode } from 'react'
+import { useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { CircleAlert } from 'lucide-react'
 import { EmailVerificationPanel } from '@/components/auth/EmailVerificationPanel'
-import { skyErrorClass, skyInputClass, skyInvalidInputClass, skyLabelClass } from '@/components/auth/skyFields'
+import { SkyFieldAlert } from '@/components/auth/SkyEntryParts'
+import { skyInputClass, skyInvalidInputClass, skyLabelClass, skyLinkClass } from '@/components/auth/skyFields'
 import { Button } from '@/components/base/Button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -69,7 +69,7 @@ export function LoginForm({
           aria-describedby={errors.email ? 'login-email-error' : undefined}
           className={cn(skyInputClass, errors.email && skyInvalidInputClass)}
         />
-        {errors.email && <FieldAlert id="login-email-error">{errors.email}</FieldAlert>}
+        {errors.email && <SkyFieldAlert id="login-email-error">{errors.email}</SkyFieldAlert>}
       </div>
       <div className="space-y-2">
         <Label htmlFor="password" className={skyLabelClass}>{t('auth:register.password')}</Label>
@@ -85,7 +85,7 @@ export function LoginForm({
           aria-describedby={errors.password ? 'login-password-error' : undefined}
           className={cn(skyInputClass, errors.password && skyInvalidInputClass)}
         />
-        {errors.password && <FieldAlert id="login-password-error">{errors.password}</FieldAlert>}
+        {errors.password && <SkyFieldAlert id="login-password-error">{errors.password}</SkyFieldAlert>}
         {/* There is no self-service recovery any more: a forgotten password is
             reset by an administrator. Signed in, a password is changed under
             /settings/password. */}
@@ -107,13 +107,13 @@ export function LoginForm({
         />
       )}
       {loginMutation.isError && !verificationBlocked && (
-        <FieldAlert>
+        <SkyFieldAlert>
           {/* The server's sentence for a wrong password is English; the code
               beside it has its own line in the reader's language (#249). */}
           {isInvalidCredentials(loginMutation.error)
             ? t('auth:login.invalidCredentials', { context })
             : toUserFacingError(loginMutation.error, t('auth:login.failed'))}
-        </FieldAlert>
+        </SkyFieldAlert>
       )}
       <Button
         type="submit"
@@ -135,7 +135,7 @@ export function LoginForm({
         {/* A link inside a sentence is white and underlined, so it never
             rests on colour alone (WCAG 1.4.1). */}
         <Link
-          className="font-semibold text-on-sky underline decoration-[color:var(--on-sky-field-rule)] decoration-1 underline-offset-4 hover:decoration-on-sky"
+          className={skyLinkClass}
           to="/register"
         >
           {t('auth:login.howToGetAccount', { context })}
@@ -147,14 +147,4 @@ export function LoginForm({
 
 function isInvalidCredentials(error: unknown) {
   return error instanceof ApiError && error.code === 'invalid_credentials'
-}
-
-/** An error on the sky: white, with a glyph, never red (skyFields.ts). */
-function FieldAlert({ id, children }: { id?: string; children: ReactNode }) {
-  return (
-    <p id={id} className={skyErrorClass} role="alert">
-      <CircleAlert aria-hidden="true" size={16} strokeWidth={1.6} className="mt-px shrink-0" />
-      <span>{children}</span>
-    </p>
-  )
 }
