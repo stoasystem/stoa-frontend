@@ -86,14 +86,6 @@ export function closestToCollect(regions: readonly RegionProgress[]): RegionProg
   return best
 }
 
-/** 首页的几枚徽章：已收集的在前，再接快收集到了的，不够时用未开始的补齐。 */
-export function badgesOf(regions: readonly RegionProgress[], count = 5): RegionProgress[] {
-  const done = regions.filter((r) => r.state === 'done')
-  const near = nearlyDone(regions, regions.length)
-  const rest = regions.filter((r) => r.state === 'untouched')
-  return [...done.slice(-count), ...near, ...rest].slice(0, count)
-}
-
 /** 徽章与卡片上写的星球名：图上的短名，没有就写全名（#871）。 */
 export function planetNameOf(sky: Pick<StarMap, 'nebulae'>, { region }: RegionProgress, t: (key: string) => string): string {
   const nebula = sky.nebulae.find((n) => n.topicId === region.regionId)

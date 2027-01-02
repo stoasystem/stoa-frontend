@@ -111,7 +111,7 @@ export function placeWide(orbits: readonly number[], width: number, height: numb
 
 /**
  * 卡 139：rows 是量到的每颗行星名字块的高度。等分的一格放不下某一行时，各行按实际高度往下排，
- * height 随之变长，首页在手机上滚动，继续卡与收藏卡跟着下移。
+ * height 随之变长，首页在手机上滚动，继续卡跟着下移。
  */
 export function placePhone(orbits: readonly number[], width: number, height: number, lift = 0, rows: readonly number[] = []) {
   const band = (sunSize: number, gap: number) => {

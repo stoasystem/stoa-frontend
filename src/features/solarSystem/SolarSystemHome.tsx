@@ -44,9 +44,6 @@ import { BrighterLine, GalaxyRevealBubble, HomeCards } from '@/features/solarSys
 import { useHomeFirstRun, type HomeFirstRun } from '@/features/solarSystem/useHomeFirstRun'
 import { isNewcomer } from '@/features/starmap/onboarding/firstLanding'
 import { swayPeriod, useMotionPaused, useOnceInSession } from '@/lib/attention'
-import { collectionOf } from '@/features/collection/collection'
-import { HomeCollectionCard } from '@/features/collection/HomeCollectionCard'
-import { useNewlyCollected } from '@/features/collection/useNewlyCollected'
 import { markLoginFirstScreenReady } from '@/lib/loginTiming'
 import type { InterfaceTier } from '@/features/interfaceTier/interfaceTier'
 import { useAuthStore } from '@/store/authStore'
@@ -57,8 +54,6 @@ import '@/features/solarSystem/solarSystem.css'
 const CARD_BESIDE_FROM = 1360
 const CARD_WIDTH = 336
 const CARD_WIDE_ABOVE = 440
-/** 卡 137：收藏卡在右下，宽的时候与继续卡对称；放不下这么宽就不放，比这宽才写徽章下的星球名。 */
-const ALBUM = { wide: 440, min: 300, named: 400 }
 /** 「继续」按钮：与星图上的按钮同一 M3 常用按钮，40 高、14/500、两侧 24；触屏点击区伸到 44。 */
 const PRIMARY_SIZE: CSSProperties = {
   height: M3_COMMON_BUTTON.height,
@@ -111,9 +106,6 @@ function FullHome({ map, run, ownerId }: { map: StarMap; run: HomeFirstRun; owne
   const review = useMemo(() => reviewTarget(map, taken), [map, taken])
   const due = useMemo(() => reviewDueBySubject(map), [map])
   const starts = useMemo(() => new Map(planets.map((planet) => [planet.subjectId, homeStartOf(map, planet.subjectId)])), [map, planets])
-  const collection = useMemo(() => collectionOf(map, map.subjects), [map])
-  const collectedIds = useMemo(() => collection.regions.filter((r) => r.state === 'done').map((r) => r.region.regionId), [collection])
-  const fresh = useNewlyCollected('home', ownerId, collection.total > 0 ? collectedIds : null)
   const blink = useOnceInSession(REVIEW_BLINK_KEY, due.size > 0)
   const lit = taken.reduce((sum, planet) => sum + planet.lit, 0)
   const total = taken.reduce((sum, planet) => sum + planet.total, 0)
@@ -132,20 +124,8 @@ function FullHome({ map, run, ownerId }: { map: StarMap; run: HomeFirstRun; owne
   const card = Boolean(next || review)
   // A card taller than the one the room was set for (the review row, a caption on two lines): the planets keep clear of it.
   const cardBox = useHeight()
-  const albumBox = useHeight()
-  const gutter = SOLAR_GUTTER
-  // 收藏卡：宽屏在右下，与继续卡对称；右边放不下时（平板竖屏一档）叠在继续卡下面。手机上不放（卡 139 补）：
-  // 行星一列需要那块地方；收藏册仍从标题「我的星空」和「我」页进得去。
-  const sideRoom = box.width - CARD_WIDE_ABOVE - 3 * gutter
-  const stacked = !phone && !beside && sideRoom < ALBUM.min
-  const albumWidth = beside ? CARD_WIDTH : stacked ? Math.min(CARD_WIDE_ABOVE, box.width - 2 * gutter) : Math.min(ALBUM.wide, sideRoom)
-  const album = !phone && collection.total > 0 && box.width > 0 && albumWidth >= ALBUM.min
-  const albumRoom = stacked && album && albumBox.height > 0 ? albumBox.height + gutter / 2 : 0
-  // Side by side on a wide screen: the continue card and the collection share one row.
-  const paired = !phone && !stacked && (card || album)
-  const tallest = Math.max(card ? cardBox.height : 0, album && !phone && !stacked ? albumBox.height : 0)
-  const grown = card || (album && !phone && !stacked) ? Math.min(SOLAR.card.growMax, Math.max(0, tallest - (beside ? SOLAR.card.beside : SOLAR.card.above))) : 0
-  const reserve = ((card || album) && !beside ? SOLAR.reserve.above : SOLAR.reserve.beside) + lift + grown + (stacked && card ? albumRoom : 0)
+  const grown = card ? Math.min(SOLAR.card.growMax, Math.max(0, cardBox.height - (beside ? SOLAR.card.beside : SOLAR.card.above))) : 0
+  const reserve = (card && !beside ? SOLAR.reserve.above : SOLAR.reserve.beside) + lift + grown
   // 卡 139：手机上量每颗行星名字块的高度，一列放不下就往下排、页面滚动。
   const [rows, setRows] = useState<number[]>([])
   const onRow = useCallback((index: number, height: number) => {
@@ -199,46 +179,21 @@ function FullHome({ map, run, ownerId }: { map: StarMap; run: HomeFirstRun; owne
           ))}
           <div aria-hidden="true" className="solar-orbs" />
           <HomeSearch map={map} subjectId={next?.subjectId ?? taken[0]?.subjectId ?? map.subject.subjectId} width={box.width} getContainer={() => sectionRef.current} />
-          {(() => {
-            const continueCard = card && (
-              <ContinueCard
-                next={next}
-                review={review}
-                planet={next ? planets.find((planet) => planet.subjectId === next.subjectId) : undefined}
-                sky={map}
-                boxRef={cardBox.ref}
-                blink={blink}
-                phone={phone}
-                beside={beside}
-                lift={lift + (stacked ? albumRoom : 0)}
-                inRow={paired}
-                onChoose={finishReveal}
-                brighter={run.brighter ? run.dismissBrighter : undefined}
-              />
-            )
-            const albumCard = album && (
-              <HomeCollectionCard
-                collection={collection}
-                sky={map}
-                fresh={fresh}
-                compact={albumWidth < ALBUM.named}
-                boxRef={albumBox.ref}
-                style={paired ? { width: albumWidth, marginLeft: 'auto' } : { position: 'absolute', zIndex: 4, ...albumPlace(beside, lift, albumWidth, stacked) }}
-              />
-            )
-            // Side by side, the two cards are one row: the same top and foot, as tall as the taller.
-            return paired ? (
-              <div data-solar-cards className="solar-cards" style={{ bottom: beside ? 'var(--space-20)' : `calc(var(--page-bottom-inset, 0px) + var(--space-16) + ${lift}px)` }}>
-                {continueCard}
-                {albumCard}
-              </div>
-            ) : (
-              <>
-                {continueCard}
-                {albumCard}
-              </>
-            )
-          })()}
+          {card && (
+            <ContinueCard
+              next={next}
+              review={review}
+              planet={next ? planets.find((planet) => planet.subjectId === next.subjectId) : undefined}
+              sky={map}
+              boxRef={cardBox.ref}
+              blink={blink}
+              phone={phone}
+              beside={beside}
+              lift={lift}
+              onChoose={finishReveal}
+              brighter={run.brighter ? run.dismissBrighter : undefined}
+            />
+          )}
         </div>
       </div>
       <HomeCards run={run} galaxies={map.subjects} />
@@ -247,14 +202,8 @@ function FullHome({ map, run, ownerId }: { map: StarMap; run: HomeFirstRun; owne
   )
 }
 
-/** 卡 137：卡片离屏幕边的距离，即 --space-24。 */
+/** 卡片离屏幕边的距离，即 --space-24。 */
 const SOLAR_GUTTER = 24
-
-function albumPlace(beside: boolean, lift: number, width: number, stacked: boolean) {
-  if (stacked) return { left: 'var(--space-24)', bottom: `calc(var(--page-bottom-inset, 0px) + var(--space-16) + ${lift}px)`, width }
-  if (beside) return { right: 'var(--space-24)', bottom: 'var(--space-20)', width }
-  return { right: 'var(--space-24)', bottom: `calc(var(--page-bottom-inset, 0px) + var(--space-16) + ${lift}px)`, width }
-}
 
 /** 卡 137：「上次学到」那颗行星所在轨道描金的一段，行星两侧各这么多度。 */
 const LAST_ARC_DEG = { wide: 22, phone: 12 }
@@ -487,7 +436,6 @@ function ContinueCard({
   phone,
   beside,
   lift,
-  inRow,
   onChoose,
   brighter,
 }: {
@@ -500,17 +448,13 @@ function ContinueCard({
   phone: boolean
   beside: boolean
   lift: number
-  /** In the wide row beside the collection card: the row places it. */
-  inRow: boolean
   /** Chosen while the galaxy is shown to a new student: that step is over. */
   onChoose?: () => void
   /** Back after the first star lit: the line over the card, and how it goes. */
   brighter?: () => void
 }) {
   const { t } = useTranslation('starmap')
-  const place: CSSProperties = inRow
-    ? { position: 'relative', width: beside ? CARD_WIDTH : CARD_WIDE_ABOVE }
-    : phone
+  const place: CSSProperties = phone
     ? { left: 'var(--space-12)', right: 'var(--space-12)', bottom: `calc(var(--page-bottom-inset, 0px) + var(--space-12) + ${lift}px)` }
     : beside
       ? { left: 'var(--space-24)', bottom: 'var(--space-20)', width: CARD_WIDTH }
@@ -537,7 +481,6 @@ function ContinueCard({
   return (
     <aside ref={boxRef} data-solar-continue aria-labelledby="solar-continue-title" className="solar-card" style={{ ...place, zIndex: 4 }} onClickCapture={brighter}>
       {line}
-      {/* The eyebrow on the card's first line, as the collection card's beside it. */}
       <span className="t-eyebrow solar-card-kicker">{t('solarSystem.continueKicker')}</span>
       <div className="solar-card-row">
         {planet && <PlanetGlyph body={planet.body} size="var(--control-h-roomy)" className={beside ? 'shrink-0 self-start' : 'shrink-0'} />}

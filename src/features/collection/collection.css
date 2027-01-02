@@ -1,4 +1,4 @@
-/* 卡 137 星球收藏册：首页成就卡与 /me 收藏册共用。值都来自 brand-tokens.css。 */
+/* 卡 137 星球收藏册：/me 的收藏册用。值都来自 brand-tokens.css。 */
 /* 放在 components 层，Tailwind 工具类可以覆盖。 */
 @layer components {
   .collection-scope,
@@ -48,7 +48,7 @@
     stroke: var(--collection-gold);
   }
 
-  /* 进度条：分段与连续两种 */
+  /* 分段进度条 */
   .collection-bar {
     display: flex;
     gap: var(--collection-bar-gap);
@@ -62,19 +62,6 @@
   }
 
   .collection-bar > span[data-lit] {
-    background: var(--collection-gold);
-  }
-
-  .collection-meter {
-    display: block;
-    width: 100%;
-    height: var(--collection-bar-h);
-    background: var(--collection-track);
-  }
-
-  .collection-meter > span {
-    display: block;
-    height: 100%;
     background: var(--collection-gold);
   }
 
