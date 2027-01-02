@@ -98,7 +98,7 @@ export function SkyEntryLayout({ children }: { children: ReactNode }) {
 }
 
 /**
- * The page inside that frame for activation and /register (#980): the text and
+ * The page inside that frame for activation, /register (#980) and /unsubscribe: the text and
  * form on the left, the nebula on the right. The nebula holds still here, and
  * on a phone it is a small one above the heading, so the form starts high.
  *
@@ -111,7 +111,8 @@ export function SkyEntrySplit({
   focusTitle = false,
   children,
 }: {
-  eyebrow: string
+  /** The small line above the title, where the page has one. */
+  eyebrow?: string
   title: string
   focusTitle?: boolean
   children: ReactNode
@@ -125,14 +126,16 @@ export function SkyEntrySplit({
     <SkyEntryLayout>
       <main className="mx-auto grid w-full max-w-[1120px] flex-1 content-start gap-10 px-4 pt-4 pb-10 md:grid-cols-[minmax(0,360px)_minmax(0,1fr)] md:content-center md:items-center md:gap-[clamp(48px,8vw,120px)] md:px-12 md:py-9">
         <section aria-labelledby="entry-title" className="w-full max-w-[420px] md:max-w-none">
-          <p className="m-0 text-[13px] leading-[1.3] font-medium tracking-[0.4px] text-[color:var(--on-sky-text-caption)] uppercase">
-            {eyebrow}
-          </p>
+          {eyebrow && (
+            <p className="m-0 mb-3 text-[13px] leading-[1.3] font-medium tracking-[0.4px] text-[color:var(--on-sky-text-caption)] uppercase">
+              {eyebrow}
+            </p>
+          )}
           <h1
             ref={heading}
             tabIndex={focusTitle ? -1 : undefined}
             id="entry-title"
-            className="mt-3 mb-0 hyphens-auto break-words text-[color:var(--on-sky-text)]"
+            className="m-0 hyphens-auto break-words text-[color:var(--on-sky-text)]"
             style={{ font: 'var(--t-large)', letterSpacing: 'var(--t-large-tracking)' }}
           >
             {title}
