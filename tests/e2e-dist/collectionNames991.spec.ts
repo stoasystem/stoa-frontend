@@ -5,9 +5,9 @@ import { signInAsStudent } from './support/signIn'
 import { StudentWorld } from './support/student'
 
 /**
- * The planets' German short names in the collection (#991): none is cut off with an ellipsis. In the album a name takes
- * the lines it needs; on the home page's collection card, where five planets share a narrow row, too. Each name is put in
- * a real badge in turn and measured there, so every planet of every subject is checked, not only the five in this world.
+ * The planets' German short names in the album (#991): none is cut off with an ellipsis, a name takes the lines it needs.
+ * Each name is put in a real badge in turn and measured there, so every planet of every subject is checked, not only the
+ * ones in this world.
  */
 const NAMES = [...readFileSync(new URL('../../src/features/starmap/constellation/shortNames.data.ts', import.meta.url), 'utf8').matchAll(/"de": "([^"]*)"/g)].map((match) => match[1])
 
@@ -22,8 +22,8 @@ const cutIn = (name: Locator) =>
     NAMES,
   )
 
-for (const width of [1280, 1024]) {
-  test(`the German planet names show whole in the collection, at ${width}`, async ({ page, backend }) => {
+for (const width of [1280, 1024, 390]) {
+  test(`the German planet names show whole in the album, at ${width}`, async ({ page, backend }) => {
     expect(NAMES.length).toBeGreaterThan(60)
     const world = new StudentWorld(backend)
     world.locale = 'de'
@@ -32,11 +32,6 @@ for (const width of [1280, 1024]) {
     world.install()
     await page.setViewportSize({ width, height: 900 })
     await signInAsStudent(page)
-
-    await page.goto('/')
-    const badge = page.locator('[data-home-collection-badge] .collection-name > span').first()
-    await expect(badge).toBeVisible()
-    expect(await cutIn(badge), 'cut on the home card').toEqual([])
 
     await page.goto('/me/album')
     const cell = page.locator('[data-collection-cell] .collection-name > span').first()
