@@ -41,6 +41,8 @@ function app(status: StarMapReadStatus) {
                   <main>
                     <h1>Home</h1>
                     <Link to="/map/math/t-1/u-1">Open the point</Link>
+                    <Link to="/map/math/cluster/t-1?star=u-1">Open it from search</Link>
+                    <Link to="/map/math/cluster/t-1">Open the planet</Link>
                   </main>
                 }
               />
@@ -49,6 +51,18 @@ function app(status: StarMapReadStatus) {
                 element={
                   <>
                     <PageTitle titleKey="studentRoutes.unit.title" namedByPage />
+                    <KnowledgePointName />
+                    <main>
+                      <h1>Maths</h1>
+                    </main>
+                  </>
+                }
+              />
+              <Route
+                path="/map/:subjectId/cluster/:clusterId"
+                element={
+                  <>
+                    <PageTitle titleKey="studentRoutes.cluster.title" namedByPage />
                     <KnowledgePointName />
                     <main>
                       <h1>Maths</h1>
@@ -96,5 +110,33 @@ describe('a knowledge point', () => {
 
     expect(announced()).toBe('Adding fractions')
     expect(document.title).toBe('Adding fractions · STOA')
+  })
+})
+
+// The home button, the search and the carousel open a star on its planet's
+// address, `/map/:subject/cluster/:id?star=<unit>`: named by the star too, and
+// "Planet" when no star is open.
+describe('a star opened on its planet', () => {
+  it('is named by the page', () => {
+    const route = pageRoutes.find((entry) => entry.path === '/map/:subjectId/cluster/:clusterId')
+    expect(route?.namedByPage).toBe(true)
+  })
+
+  it('says the star’s name on arrival and puts it in the tab', async () => {
+    render(app('success'))
+    fireEvent.click(screen.getByRole('link', { name: 'Open it from search' }))
+    await act(async () => {})
+
+    expect(announced()).toBe('Adding fractions')
+    expect(document.title).toBe('Adding fractions · STOA')
+  })
+
+  it('keeps the planet’s name when no star is open', async () => {
+    render(app('success'))
+    fireEvent.click(screen.getByRole('link', { name: 'Open the planet' }))
+    await act(async () => {})
+
+    expect(announced()).toBe('Planet')
+    expect(document.title).toBe('Planet · STOA')
   })
 })

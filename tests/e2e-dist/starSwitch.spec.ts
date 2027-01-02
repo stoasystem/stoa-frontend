@@ -47,7 +47,9 @@ for (const [name, size, card] of [
     await page.setViewportSize(size)
     await signInAsStudent(page)
     await page.goto(A)
-    // The card's title is an h2 under the map's h1 (#994).
+    // The page has its one h1, and the card's title is an h2 under it (#994): this star's
+    // constellation is off the region table, where the map's own heading is folded away or not drawn.
+    await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1)
     await expect(page.locator(card).getByRole('heading', { level: 2, name: NAME_A })).toBeVisible()
     await page.waitForTimeout(800)
     await page.locator(card).evaluate((element) => element.setAttribute('data-the-same', ''))
@@ -88,6 +90,7 @@ for (const [name, size, card] of [
       expect(await page.locator(`${card} [data-motion-swap]`).count()).toBeLessThanOrEqual(3)
     }
     await expect(page.locator(`${card} #starmap-star-title`).filter({ visible: true })).toHaveText(NAME_A)
+    await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1)
     await step(page, 1200)
     await expect(page.locator(`${card} [data-motion-swap]`)).toHaveCount(1)
     await keep(page, 'again')

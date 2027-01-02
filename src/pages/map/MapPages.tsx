@@ -51,11 +51,11 @@ export function MapHomePage() {
  * a page per route made React swap the whole map on every choice.
  */
 export function MapPage() {
-  const { unitId } = useParams()
+  const { unitId, clusterId } = useParams()
   return (
     <>
-      {/* A star's page is named by the star (#994); the route names the other two. */}
-      {unitId !== undefined && <KnowledgePointName />}
+      {/* A star's page, and a planet's with `?star=`, is named by the star (#994); the route names the rest. */}
+      {(unitId !== undefined || clusterId !== undefined) && <KnowledgePointName />}
       <MapScreen />
     </>
   )
