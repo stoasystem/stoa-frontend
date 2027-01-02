@@ -1,8 +1,8 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import path from 'node:path'
 import { act, render } from '@testing-library/react'
-import { describe, expect, it, vi } from 'vitest'
-import { Murmi, MURMI_MOODS, type MurmiMood } from '@/components/brand/Murmi'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { forgetDownloadedLoops, Murmi, MURMI_MOODS, type MurmiMood } from '@/components/brand/Murmi'
 
 // Murmi is decorative: everything it is used to say is in text beside it, so a
 // reader who never sees the figure misses nothing. These tests hold that, and
@@ -177,6 +177,7 @@ describe('Murmi', () => {
   })
 
   describe('with data saver on, or on a slow connection (#900)', () => {
+    beforeEach(forgetDownloadedLoops)
     const connected = (connection: { saveData?: boolean; effectiveType?: string }) => {
       const listeners: (() => void)[] = []
       const value = { ...connection, addEventListener: (_: string, listener: () => void) => listeners.push(listener), removeEventListener: () => {} }
@@ -224,6 +225,22 @@ describe('Murmi', () => {
         value.saveData = false
         change()
         expect(fetched.map(({ src }) => src).join()).toContain('waving.loop')
+      } finally {
+        delete (navigator as { connection?: unknown }).connection
+        vi.unstubAllGlobals()
+      }
+    })
+
+    it('keeps playing a loop already downloaded when the connection gets slower: it decides only what is fetched', () => {
+      const fetched = stubImages() as { src: string; onload: (() => void) | null }[]
+      const { value, change } = connected({ effectiveType: '4g' })
+      try {
+        const svg = render(<Murmi mood="pointing" size={160} animated />).container.querySelector('svg')!
+        act(() => fetched.find(({ src }) => src.includes('pointing.loop'))!.onload!())
+        expect(svg.querySelector('image')!.getAttribute('href')).toContain('pointing.loop')
+        value.effectiveType = '2g'
+        change()
+        expect(svg.querySelector('image')!.getAttribute('href')).toContain('pointing.loop')
       } finally {
         delete (navigator as { connection?: unknown }).connection
         vi.unstubAllGlobals()

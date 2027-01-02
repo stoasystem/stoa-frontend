@@ -18,7 +18,8 @@
  * `waving` and `pointing` (264 px, 32 frames kept where it moves most, about
  * 220 kB each; #900). Only the pictures a page shows are loaded; with data
  * saver on, or on a slow connection, a loop is not loaded at all and the still
- * picture stays (#900).
+ * picture stays, with the CSS breathing below, which costs nothing to load; a
+ * loop already downloaded plays on when the connection gets slower (#900).
  *
  * `animated` plays the pose's loop where it has one and is 40px or more;
  * otherwise a quiet idle loop in CSS (murmi.css): breathing, a blink, and a
@@ -144,6 +145,14 @@ function onConnectionChange(changed: () => void) {
   return () => now?.removeEventListener('change', changed)
 }
 
+/** The performances this page has downloaded: the connection decides only whether one is fetched, not whether one here plays. */
+const downloaded = new Set<string>()
+
+/** Forgets them, so each test starts on a page that has downloaded nothing. */
+export function forgetDownloadedLoops() {
+  downloaded.clear()
+}
+
 /**
  * Whether a performance has been downloaded. It is the heaviest picture, so the
  * still pose stands in until then, and stays if it never comes. Fetched off the
@@ -154,7 +163,10 @@ function useArrived(url: string | undefined): boolean {
   useEffect(() => {
     if (!url) return
     const image = new Image()
-    image.onload = () => setArrived(url)
+    image.onload = () => {
+      downloaded.add(url)
+      setArrived(url)
+    }
     image.src = url
     return () => {
       image.onload = null
@@ -195,9 +207,10 @@ export function Murmi({
   // The close-up is too small for a blink to be seen.
   const moves = animated && kind !== 'bust'
   // The pose's own performance, rendered from the rig; it carries its own breath and blink.
-  // With data saver on or a slow connection, the still picture only: no loop, no blink to download.
+  // With data saver on or a slow connection, no loop and no blink to download; a loop already here plays on.
   const light = useSyncExternalStore(onConnectionChange, lightOnData, () => false)
-  const loop = moves && !still && !light ? picture(mood, 'loop') : undefined
+  const own = picture(mood, 'loop')
+  const loop = moves && !still && own && (!light || downloaded.has(own)) ? own : undefined
   const performing = useArrived(loop)
   const blink = moves && !light && !loop ? picture(mood, 'blink') : undefined
 

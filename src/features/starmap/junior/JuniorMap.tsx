@@ -121,6 +121,11 @@ export function JuniorMap({ map, shown, waitingRegionId, ownerId, review, onReve
     const [as, names, before, after, width, height, top] = JSON.parse(planKey) as [typeof roles, NameSize[], boolean, boolean, number, number, number]
     return planJuniorMap(as.map((role, i) => ({ role, name: names[i] })), { before, after }, { width, height, top })
   }, [planKey])
+  // Murmi keeps to the foot of what is seen only where the planet you are on still has room above it, under the title. A
+  // phone held sideways, or a large zoom, leaves less than Murmi is tall: there it stays in the flow, under the path (#900).
+  const shownAt = Math.max(0, roles.indexOf('current'))
+  const shownStop = plan.stops[shownAt]
+  const stuck = foot.height > 0 && box.height - foot.height >= head.height + (shownStop ? 2 * shownStop.r + NAME_GAP_SHOWN + (sizes[shownAt]?.height ?? 24) : 0)
 
   // The lighting moment: on the constellation of its star.
   const [busy, setBusy] = useState(false)
@@ -131,7 +136,7 @@ export function JuniorMap({ map, shown, waitingRegionId, ownerId, review, onReve
       const at = plan.stops[order.split(' ').indexOf(regionOf.get(unitId) ?? '')]
       const scroller = page.current
       // On a small screen the page scrolls: out of sight, or behind Murmi at the foot of what is seen, it waits.
-      const footTop = scroller ? Math.min(sky.height, scroller.scrollTop + scroller.clientHeight - foot.height) : 0
+      const footTop = scroller && stuck ? Math.min(sky.height, scroller.scrollTop + scroller.clientHeight - foot.height) : sky.height
       if (!at || !scroller || at.y < scroller.scrollTop || at.y > footTop) return null
       // Its label keeps clear of everything written: the names, where you are, Murmi. A planet it may cover.
       const keepClear = [
@@ -141,7 +146,7 @@ export function JuniorMap({ map, shown, waitingRegionId, ownerId, review, onReve
       ]
       return { x: at.x, y: at.y, size: at.r * 1.2, keepClear }
     },
-    [plan, order, regionOf, sizes, sky.width, sky.height, head.height, foot.height],
+    [plan, order, regionOf, sizes, sky.width, sky.height, head.height, foot.height, stuck],
   )
   const glow = useRef<HTMLDivElement>(null)
   const ignite = usePlanetGlow(glow, locate)
@@ -158,10 +163,18 @@ export function JuniorMap({ map, shown, waitingRegionId, ownerId, review, onReve
     }
     const place = () => {
       const says = scroller.querySelector<HTMLElement>('[data-junior-says]')
-      const name = scroller.querySelector<HTMLElement>('[data-junior-stop="current"] [data-junior-name]')
-      if (yoursNow || !says || !name) return
-      const bottom = name.getBoundingClientRect().bottom - scroller.getBoundingClientRect().top + scroller.scrollTop + NAME_GAP_SHOWN
-      scroller.scrollTop = Math.max(0, bottom - (scroller.clientHeight - says.offsetHeight))
+      const current = scroller.querySelector<HTMLElement>('[data-junior-stop="current"]')
+      if (yoursNow || !says || !current) return
+      const origin = scroller.getBoundingClientRect().top - scroller.scrollTop
+      const under = says.dataset.juniorStuck === undefined ? 0 : says.offsetHeight
+      const seen = scroller.clientHeight - under
+      // The planet you are on, then as many learned ones under it as fit with it: each whole, its name above Murmi, the
+      // planet you are on never scrolled up under the title.
+      const title = scroller.querySelector<HTMLElement>('[data-junior-head]')?.offsetHeight ?? 0
+      const bottomOf = (stop: HTMLElement) => stop.getBoundingClientRect().bottom - origin + NAME_GAP_SHOWN
+      const most = current.getBoundingClientRect().top - origin - title + seen
+      const learned = [...scroller.querySelectorAll<HTMLElement>('[data-junior-stop="learned"]')].map(bottomOf).filter((bottom) => bottom <= most)
+      scroller.scrollTop = Math.max(0, Math.max(bottomOf(current), ...learned) - seen)
     }
     const events = ['wheel', 'touchstart', 'keydown', 'pointerdown'] as const
     for (const event of events) scroller.addEventListener(event, yours, { passive: true })
@@ -173,7 +186,7 @@ export function JuniorMap({ map, shown, waitingRegionId, ownerId, review, onReve
       observer?.disconnect()
       for (const event of events) scroller.removeEventListener(event, yours)
     }
-  }, [subjectId, order])
+  }, [subjectId, order, stuck])
   useJuniorLight(canvas, plan, { width: sky.width, height: sky.height, current: at, still, held: paused || busy || waitingRegionId !== null })
 
   const wholeSky = { to: pathForTarget(subjectId, { layer: 'map' }) + withWholeSky(search, true), state: { fromJuniorPath: true } satisfies FromJuniorPath }
@@ -215,11 +228,18 @@ export function JuniorMap({ map, shown, waitingRegionId, ownerId, review, onReve
       <div ref={box.ref} className="pointer-events-none absolute inset-0">
         {box.width > 0 && <Ground body={ownBody} width={box.width} height={box.height} />}
       </div>
-      <div ref={page} data-junior-page className="absolute inset-0 overflow-x-hidden overflow-y-auto overscroll-contain">
+      <div
+        ref={page}
+        data-junior-page
+        className="absolute inset-0 overflow-x-hidden overflow-y-auto overscroll-contain"
+        // A planet reached by the keyboard scrolls out from under the title and Murmi.
+        style={{ scrollPaddingTop: head.height, scrollPaddingBottom: stuck ? foot.height : 'var(--page-bottom-inset, 0px)' }}
+      >
         <div className="relative flex min-h-full flex-col">
           {/* Kept in sight while a short phone scrolls the path, as Murmi is at the foot; of no height, so the path lays out as before. */}
           <div className="sticky top-0 z-4 h-0">
-            <div ref={head.ref} className="absolute inset-x-0 top-0 flex items-start justify-between gap-3 px-4 pt-1 pb-3 sm:px-6 sm:pt-4 sm:pb-4">
+            {/* Its empty parts let a tap through to the path under it. */}
+            <div ref={head.ref} data-junior-head className="pointer-events-none absolute inset-x-0 top-0 flex items-start [&_a]:pointer-events-auto [&_button]:pointer-events-auto justify-between gap-3 px-4 pt-1 pb-3 sm:px-6 sm:pt-4 sm:pb-4">
               <Link
                 to={'/' + withWholeSky(search, false)}
                 aria-label={t('shell136.backToGalaxy')}
@@ -257,7 +277,9 @@ export function JuniorMap({ map, shown, waitingRegionId, ownerId, review, onReve
           <div
             ref={foot.ref}
             data-junior-says
-            className="sticky bottom-0 z-4 order-last mx-auto w-full max-w-[640px] px-3"
+            data-junior-stuck={stuck || undefined}
+            // Its padding over Ask's dock is empty: a tap there reaches the path.
+            className={`${stuck ? 'sticky bottom-0' : 'relative'} pointer-events-none z-4 order-last mx-auto w-full max-w-[640px] px-3 [&>*]:pointer-events-auto`}
             style={{ paddingBottom: `calc(var(--page-bottom-inset, 0px) + var(--space-12) + ${notice}px)` }}
           >
             <MurmiSays mood="pointing" {...says} />

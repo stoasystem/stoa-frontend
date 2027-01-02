@@ -33,7 +33,8 @@ export function useHeight() {
     measure()
     if (typeof ResizeObserver === 'undefined') return
     const observer = new ResizeObserver(measure)
-    observer.observe(element)
+    // The border box, as measured: a padding that changes (Ask's dock growing under the simple map's Murmi, #900) changes it too.
+    observer.observe(element, { box: 'border-box' })
     return () => observer.disconnect()
   }, [element])
   return { ref: setElement, height }
