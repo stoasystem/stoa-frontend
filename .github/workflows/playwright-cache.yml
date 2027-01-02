@@ -1,0 +1,42 @@
+name: Playwright Cache
+
+# Keeps the PR gate's browser cache filled on main. A pull request can only
+# read caches made on its own branch or on main, so without this the first run
+# of every pull request would download everything again. It checks nothing and
+# gates nothing; when the cache is already there it is done in seconds.
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: playwright-cache
+  cancel-in-progress: true
+
+jobs:
+  fill:
+    name: Fill the Playwright cache
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Check out frontend
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: 22
+          package-manager-cache: false
+
+      - name: Install locked dependencies
+        run: npm ci --ignore-scripts --no-audit --no-fund --include=dev --package-lock=true
+
+      - name: Install Playwright Chromium
+        uses: ./.github/actions/playwright-chromium

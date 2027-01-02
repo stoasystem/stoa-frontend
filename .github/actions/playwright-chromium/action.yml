@@ -1,0 +1,55 @@
+name: Playwright Chromium
+description: Installs the headless Chromium of the locked Playwright and its system packages, from the cache when it can.
+
+# Run after `npm ci`. What makes this step slow is rarely the browser: on a bad
+# day Ubuntu's mirror took 9 of its 9.5 minutes for 38 MB of package lists,
+# fonts and libraries. So the .deb files are cached along with the browser.
+#
+# The key names the runner image, so cached packages only go onto the very
+# image they were chosen for, and Playwright's version, which fixes the
+# browser. A pull request can read the caches of main and its own;
+# playwright-cache.yml keeps main's filled.
+
+runs:
+  using: composite
+  steps:
+    - name: Name the cache
+      id: key
+      shell: bash
+      run: |
+        version="$(node -p "require('./package-lock.json').packages['node_modules/playwright-core'].version")"
+        echo "key=playwright-chromium-${ImageOS:?}-${ImageVersion:?}-$version" >> "$GITHUB_OUTPUT"
+
+    - name: Cache the browser and its system packages
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+      with:
+        key: ${{ steps.key.outputs.key }}
+        path: |
+          ~/.cache/ms-playwright
+          ~/.cache/playwright-debs
+
+    # The same packages either way. apt installs the cached files, not dpkg:
+    # some replace packages that depend on each other, which dpkg gets half way
+    # through. apt works that out first, so if it cannot, nothing has changed and
+    # the download below still works. It is given no package sources, or it would
+    # fetch again every package it also finds there.
+    # The tests run headless, which only uses the headless shell.
+    - name: Install the browser and its system packages
+      shell: bash
+      run: |
+        debs="$HOME/.cache/playwright-debs"
+        offline=(-o Dir::Etc::SourceList=/dev/null -o Dir::Etc::SourceParts=/dev/null)
+        if compgen -G "$debs/*.deb" > /dev/null &&
+          sudo apt-get "${offline[@]}" install -y --no-install-recommends "$debs"/*.deb; then
+          echo 'System packages installed from the cache.'
+        else
+          sudo apt-get clean
+          npx playwright install-deps chromium
+          rm -rf "$debs"
+          mkdir -p "$debs"
+          if compgen -G '/var/cache/apt/archives/*.deb' > /dev/null; then
+            cp /var/cache/apt/archives/*.deb "$debs"/
+          fi
+          echo "System packages installed with apt; $(ls "$debs" | wc -l) kept for the cache."
+        fi
+        npx playwright install --only-shell chromium

@@ -32,14 +32,17 @@ gh pr create --base main
 | job | 跑什么 |
 | --- | --- |
 | `checks` | 依赖审计 → lint → typecheck → check:api-contract → check:untranslated → check:eszett → check:contrast → test:release → verify-release 单跑 → publisher 测试 |
-| `unit` | `npm test`，切 2 片 |
-| `e2e` | build → 装 Chromium → dist e2e，切 2 片，每片自己 build |
+| `unit` | `npm test`，切 5 片；整个文件算一份，单个文件跑几分钟就拆开，否则加片也没用 |
+| `e2e` | build → 装 Chromium → dist e2e，切 6 片，每片自己 build |
 | `gate` | 汇总：上面每个 job 都是 success 才绿，失败、取消、跳过都算红 |
 
 - 汇总 job 的名字必须是 `Redesign gate`，一字不差：`main` 的分支保护按这个名字要求检查通过，改了名，PR 就一直等一个
   不会来的检查。它写着 `if: always()`，因为 GitHub 把被跳过的必需检查当作通过。
-- 加新 job 时，把它加进 `gate` 的 `needs`，否则它红了也拦不住合并。改片数时，`matrix.shard` 和命令里的 `/2` 一起改。
+- 加新 job 时，把它加进 `gate` 的 `needs`，否则它红了也拦不住合并。改片数时，`matrix.shard` 和命令里的 `/N`（还有 job 名字里的）一起改。
   这几条都由 `tests/release/verify-release.test.mjs` 钉着。
+- Chromium 和它要的系统包由 `.github/actions/playwright-chromium` 装，两样都进缓存：偶尔拖到 9 分钟的是 Ubuntu 的
+  软件源，不是浏览器。键是 runner 镜像版本加 Playwright 版本。PR 只读得到自己和 `main` 的缓存，`main` 那份由
+  `playwright-cache.yml` 在每次 push 后补上。
 
 与 `deploy-production.yml` 的门同源（同样的 action 版本、Node 22、`npm ci` 参数，API 契约同样实时拉
 `stoa-backend` main 的路由清单）。dist e2e（[#29](https://github.com/stoasystem/stoa-frontend/issues/29)）打刚 build 出来的 dist，后端是 mock，
