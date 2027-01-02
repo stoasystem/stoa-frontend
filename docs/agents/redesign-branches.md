@@ -32,7 +32,7 @@ gh pr create --base main
 | job | 跑什么 |
 | --- | --- |
 | `checks` | 依赖审计 → lint → typecheck → check:api-contract → check:untranslated → check:eszett → check:contrast → test:release → verify-release 单跑 → publisher 测试 |
-| `unit` | `npm test`，切 2 片 |
+| `unit` | `npm test`，切 5 片；整个文件算一份，单个文件跑几分钟就拆开，否则加片也没用 |
 | `e2e` | build → 装 Chromium → dist e2e，切 6 片，每片自己 build |
 | `gate` | 汇总：上面每个 job 都是 success 才绿，失败、取消、跳过都算红 |
 
