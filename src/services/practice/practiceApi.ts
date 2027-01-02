@@ -1,8 +1,6 @@
 
 import { apiPath } from '@/services/api/apiPath'
 import { httpClient } from '@/services/api/httpClient'
-import { createConversation } from '@/services/chat/chatApi'
-import { createTeacherHelpRequest } from '@/services/teacherHelp/teacherHelpApi'
 
 import type {
   LessonQuizAnswer,
@@ -21,8 +19,6 @@ import type {
   PracticeLessonResult,
   PracticeMistake,
   PracticeRoadmap,
-  PracticeTeacherHelpRequest,
-  PracticeTeacherHelpResponse,
   CurriculumCatalog,
   KnowledgeMapNeighbourhood,
   KnowledgeMapResponse,
@@ -156,38 +152,6 @@ export async function getPracticeMistakes() {
 export async function getPracticeHint(payload: PracticeHintRequest) {
   const response = await httpClient.post<PracticeHintResponse>('/practice/hints', payload)
   return response.data
-}
-
-export async function requestPracticeTeacherHelp(
-  payload: PracticeTeacherHelpRequest,
-): Promise<PracticeTeacherHelpResponse> {
-  // Practice help joins the same escalation lane as chat so the student and the
-  // teacher continue in one thread instead of a separate practice-only channel.
-  // The conversation is opened without an initial message: the student asked for
-  // a person, so there is no reason to spend an AI turn first.
-  const conversation = await createConversation({
-    subject: payload.subjectId,
-    grade: payload.gradeLevel ?? '',
-  })
-  const request = await createTeacherHelpRequest({
-    conversationId: conversation.id,
-    message: describePracticeContext(payload),
-  })
-  return {
-    requestId: request.requestId,
-    conversationId: conversation.id,
-    status: request.status,
-    teacherName: request.teacherName ?? null,
-  }
-}
-
-function describePracticeContext(payload: PracticeTeacherHelpRequest) {
-  const context = payload.practiceContext
-  const lines = [payload.message]
-  if (context?.challengePrompt) lines.push(`Aufgabe: ${context.challengePrompt}`)
-  if (context?.studentAnswer) lines.push(`Meine Antwort: ${context.studentAnswer}`)
-  if (context?.attempts) lines.push(`Versuche: ${context.attempts}`)
-  return lines.join('\n')
 }
 
 export async function getCurriculumCatalog({

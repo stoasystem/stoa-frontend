@@ -17,7 +17,7 @@ import { inRegion, regionById } from '@/features/starmap/constellation/regions'
 import { FOG_YEARS_AHEAD, prerequisiteFarAhead } from '@/features/starmap/fold/constellationFold'
 import { ORBIT } from '@/features/starmap/fold/orbitLayout'
 import { MapExtrasValue, type MapExtras } from '@/features/starmap/fold/mapExtras'
-import { GUIDE_SEEN_KEY } from '@/features/starmap/lighthouse/LighthousePanel'
+import { GUIDE_SEEN_KEY, TUCK_READ_MS } from '@/features/starmap/lighthouse/LighthousePanel'
 import { LighthouseServerProvider } from '@/features/starmap/lighthouse/lighthouseServer'
 import type { StarMap } from '@/features/starmap/model/starMap'
 import { projectStarMap } from '@/features/starmap/readModelSource'
@@ -289,13 +289,14 @@ describe('lighthouses on the tree', () => {
     await waitFor(() => expect(guide).toHaveAttribute('data-peek'))
     // What was picked before lets go: the tree goes to the lighthouse.
     expect(document.querySelector('[data-tree-card]')).toBeNull()
-    // Less motion: on a phone it is Murmi alone at once; a tap opens the chat again.
+    // Less motion: on a phone it is Murmi alone once the line was there to be read (#992); a tap opens the chat again.
     if (size.wide) {
       expect(guide).not.toHaveAttribute('data-tucked')
       return
     }
-    const murmi = await within(guide).findByRole('button', { name: 'Keep chatting' })
-    await waitFor(() => expect(murmi).toHaveAttribute('data-lighthouse-tucked'))
+    await waitFor(() => expect(guide).toHaveAttribute('data-tucked'), { timeout: TUCK_READ_MS + 1500 })
+    const murmi = within(guide).getByRole('button', { name: 'Keep chatting' })
+    expect(murmi).toHaveAttribute('data-lighthouse-tucked')
     await waitFor(() => expect(murmi).toHaveFocus())
     // It makes room for the card of one that is picked.
     const other = document.querySelector('[data-tree-node="math-exponentials"]')!

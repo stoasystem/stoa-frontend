@@ -3,13 +3,13 @@
  * DOM 类在减少动态效果时全部静止，一次性提醒同会话只播一次。
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, render, renderHook } from '@testing-library/react'
+import { act, render, renderHook, waitFor } from '@testing-library/react'
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { NotificationCenter } from '@/components/notifications/NotificationCenter'
-import { ATTN, SPARK_SHARE, attnCssVars, markSeenInSession, prefersReducedMotion, seenInSession, swayPeriod, useOnceInSession } from '@/lib/attention'
+import { ATTN, SPARK_SHARE, attnCssVars, markSeenInSession, prefersReducedMotion, seenInSession, swayPeriod, useMotionPaused, useOnceInSession } from '@/lib/attention'
 
 const bell = vi.hoisted(() => ({ unread: 0 }))
 vi.mock('react-i18next', () => ({
@@ -182,5 +182,21 @@ describe('铃铛红点', () => {
     const again = document.querySelector('[data-bell-dot]')!
     expect(again).not.toBe(first)
     expect(again.classList.contains('attn-pop')).toBe(true)
+  })
+})
+
+describe('被盖住时停下', () => {
+  it('祖先带 inert（问答页盖在上面）就算暂停，拿掉又恢复 (#983)', async () => {
+    const page = document.createElement('main')
+    const section = document.createElement('section')
+    page.append(section)
+    document.body.append(page)
+    const { result } = renderHook(() => useMotionPaused({ current: section }))
+    expect(result.current).toBe(false)
+    act(() => page.setAttribute('inert', ''))
+    await waitFor(() => expect(result.current).toBe(true))
+    act(() => page.removeAttribute('inert'))
+    await waitFor(() => expect(result.current).toBe(false))
+    page.remove()
   })
 })

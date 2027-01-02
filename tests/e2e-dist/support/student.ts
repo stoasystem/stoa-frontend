@@ -82,6 +82,8 @@ export class StudentWorld {
   locale: 'en' | 'de' | 'fr' | 'it' = 'en'
   /** The answer style preset (stoa-backend#314): a code from `choices.answerStyle`, "standard" when never chosen. */
   answerStyle = 'standard'
+  /** `choices.answerStyle`: the backend names them in the reader's language; English unless a test says otherwise. */
+  answerStyleChoices: { code: string; label: string }[] = ANSWER_STYLES
   /** What `PATCH /students/me/profile` was sent, in order. */
   readonly profileWrites: Record<string, unknown>[] = []
   /**
@@ -157,7 +159,7 @@ export class StudentWorld {
       lighthouses: [],
       createdAt: '2026-09-01T08:00:00Z',
       updatedAt: '2026-09-01T08:00:00Z',
-      choices: { grade: GRADES, answerStyle: ANSWER_STYLES, ...(hasInterfaceMode ? { interfaceMode: INTERFACE_MODES } : {}) },
+      choices: { grade: GRADES, answerStyle: this.answerStyleChoices, ...(hasInterfaceMode ? { interfaceMode: INTERFACE_MODES } : {}) },
     }
   }
 

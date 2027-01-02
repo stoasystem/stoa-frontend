@@ -15,7 +15,7 @@
   },
   "teacher": {
     "errors": {
-      "planDenied": "L’accompagnement par un enseignant n’est pas encore activé pour ce compte. Une administration STOA peut l’ajouter.",
+      "planDenied": "L’accompagnement par un enseignant n’est pas encore activé pour ce compte. L’administration STOA peut l’ajouter.",
       "allowanceExhausted": "Les demandes d’enseignant de cette semaine sont épuisées. Elles reviennent la semaine prochaine.",
       "alreadyOpen": "Une demande d’enseignant est déjà ouverte pour cette conversation.",
       "temporary": "L’accompagnement par un enseignant est occupé pour le moment. Réessaie dans un instant.",
@@ -43,7 +43,7 @@
   "conversations": "Conversations",
   "newConversationReady": "Prêt pour une nouvelle question.",
   "stopGenerating": "Arrêter la génération",
-  "needHelpFromTeacher": "Besoin de l'aide d'un enseignant ?",
+  "needHelpFromTeacher": "Besoin de l’aide d’un enseignant ?",
   "roles": {
     "teacher": "Enseignant",
     "system": "Système",
@@ -337,7 +337,7 @@
       "lost": "Impossible de vérifier pour l’instant si ton téléphone a envoyé la photo. Vérifie ta connexion internet, puis réessaie."
     },
     "teacherImages": {
-      "label": "Images de l’enseignant·e",
+      "label": "Images de l’enseignant",
       "alt": "Image de {{teacher}} : {{name}}",
       "open": "Agrandir l’image : {{name}}",
       "loading": "Chargement de l’image…",
@@ -364,7 +364,7 @@
   },
   "classroom": {
     "status": {
-      "waiting": "On cherche un·e enseignant·e pour toi…",
+      "waiting": "On cherche un enseignant pour toi…",
       "coming": "{{name}} arrive",
       "joined": "{{name}} a rejoint la classe",
       "teaching": "Tu aides {{name}}",
@@ -471,6 +471,6 @@
     "handle": "Questions",
     "history": "Conversations précédentes",
     "newConversation": "Nouvelle conversation",
-    "today": "Aujourd'hui"
+    "today": "Aujourd’hui"
   }
 }
