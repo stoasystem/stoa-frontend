@@ -338,6 +338,21 @@ export const PULL_ROLES = {
 
 export type PullRole = keyof typeof PULL_ROLES
 
+/** What scrolls, dragged with the mouse (`useDragScroll.ts`). */
+export type ScrollRoleSpec = {
+  /** How fast a glide dies down, in 1/ms: thrown at `v` px/ms it goes `v / pace` px further. */
+  pace: number
+  /** Slower than this (px/ms) it stands. */
+  rest: number
+} & Pick<DragRules, 'restMs' | 'tapSlop'>
+
+export const SCROLL_ROLES = {
+  /** The ground the things to pick stand on; a throw is a little further, never a journey. */
+  ground: { pace: 0.0045, rest: 0.02, restMs: MOTION_ROLES.sheet.drag.restMs, tapSlop: MOTION_ROLES.sheet.drag.tapSlop },
+} as const satisfies Record<string, ScrollRoleSpec>
+
+export type ScrollRole = keyof typeof SCROLL_ROLES
+
 /** From one page into another and back (`passage.ts`): the progress between the two, 0 the page left and 1 the page gone to. */
 export type PassageRoleSpec = { in: Spring; out: Spring }
 
