@@ -413,7 +413,8 @@ export function stackOverCorner(stage: HTMLElement, control: HTMLElement | null,
 
 /**
  * 星座树的上下沿，CSS px。宽屏一直铺到舞台顶下 `wideTop`：标题和返回只占两个角（`corners`，旁边留 `aside`、下面留
- * `under`），中间不空着。手机顶栏占满一行，树从它量到的下沿再下 `phoneTop` 开始。
+ * `under`），中间不空着。手机顶栏占满一行，树从它量到的下沿再下 `phoneTop` 开始；
+ * 引导的气泡停在那里时，树从气泡身后（控件带）开始，气泡上面不露出半行名字。
  */
 const TREE_BAND = { wideTop: 8, phoneTop: 8, wideBottom: 40, aside: 16, under: 8 } as const
 
@@ -1419,16 +1420,17 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
   useEffect(() => {
     if (standOn) engineRef.current?.standOnWaiting(standOn, treeUp)
   }, [standOn, treeUp])
+  const guiding = guided !== null
   const treeBand = useMemo(() => {
     const bands = controlBands(wide, stageSize.bottomInset, demo, topLine)
     const notice = demo ? DEMO_NOTICE_HEIGHT : 0
-    const top = wide ? notice + TREE_BAND.wideTop : (topLine > 0 ? topLine : bands.top) + TREE_BAND.phoneTop
+    const top = wide ? notice + TREE_BAND.wideTop : (topLine > 0 && !guiding ? topLine : bands.top) + TREE_BAND.phoneTop
     return {
       top,
       bottom: stageSize.height - bands.bottom + (wide ? TREE_BAND.wideBottom : 0),
       corners: wide && topLine > top ? { left: topSides.left + TREE_BAND.aside, right: topSides.right + TREE_BAND.aside, depth: topLine - top + TREE_BAND.under } : null,
     }
-  }, [wide, stageSize, demo, topLine, topSides])
+  }, [wide, stageSize, demo, topLine, topSides, guiding])
   const carouselPlace = useMemo(() => {
     const bands = controlBands(wide, stageSize.bottomInset, demo, topLine)
     const viewport = { width: stageSize.width, height: stageSize.height, ...bands, sheet: wide ? undefined : sheetBand(stageSize.bottomInset) }

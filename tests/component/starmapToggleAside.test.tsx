@@ -23,10 +23,10 @@ beforeAll(async () => {
 })
 afterEach(cleanup)
 
-const tree = (subjectId: string, width: number, aside: number) => (
+const tree = (subjectId: string, width: number, aside: number, top = 0) => (
   <I18nextProvider i18n={i18n}>
     <MapExtrasValue value={{ studentYear: 1, lighthouses: [], horizonChapters: DEMO_HORIZON_CHAPTERS, provided: false }}>
-      <ConstellationTree map={projectStarMap(withDemoYears(demoKnowledgeMap(1000), 1), { subjectId, language: 'en' })} subjectId={subjectId} subjectName={subjectId} wide={false} width={width} top={0} bottom={HEIGHT} aside={aside} reducedMotion onOpen={vi.fn()} />
+      <ConstellationTree map={projectStarMap(withDemoYears(demoKnowledgeMap(1000), 1), { subjectId, language: 'en' })} subjectId={subjectId} subjectName={subjectId} wide={false} width={width} top={top} bottom={HEIGHT} aside={aside} reducedMotion onOpen={vi.fn()} />
     </MapExtrasValue>
   </I18nextProvider>
 )
@@ -72,5 +72,27 @@ describe('the strip the view toggle takes beside the zoom pair', () => {
     rerender(tree('math', 360, 0))
     expect(height()).toBe(tall)
     expect(inView()).toBeCloseTo(before)
+  })
+
+  it('keeps the one with the focus where it is, not the next one: Tab onto it may be what gave the strip back (#834)', () => {
+    const { container, rerender } = render(tree('math', 360, ASIDE))
+    const scroll = container.querySelector<HTMLElement>('[data-tree-scroll]')!
+    const inView = (id: string) => drawn(container).find((node) => node.id === id)!.y - scroll.scrollTop
+    const next = container.querySelector('[aria-current="step"]')!.getAttribute('data-tree-node')
+    const other = drawn(container).find((node) => node.id !== next && inView(node.id) > 60 && inView(node.id) < HEIGHT - 60)!.id
+    container.querySelector<HTMLElement>(`[data-tree-node="${other}"]`)!.focus()
+    const before = inView(other)
+    rerender(tree('math', 360, 0))
+    expect(inView(other)).toBeCloseTo(before)
+  })
+
+  it('more room over the same foot, once the guide has gone: what is seen stays where it is on the screen', () => {
+    const { container, rerender } = render(tree('math', 360, 0, 60))
+    const scroll = container.querySelector<HTMLElement>('[data-tree-scroll]')!
+    const onScreen = (top: number) => drawn(container).map((node) => top + node.y - scroll.scrollTop)
+    const before = onScreen(60)
+    expect(scroll.scrollTop).toBeGreaterThan(60)
+    rerender(tree('math', 360, 0, 0))
+    onScreen(0).forEach((y, i) => expect(y).toBeCloseTo(before[i]))
   })
 })

@@ -677,27 +677,34 @@ export function ConstellationTree({
     lookAt !== null && lighthouses.includes(lookAt) && nodeOf.has(lookAt)
       ? lighthouseScroll(rest(lookAt).y - planetR(lookAt) - TREE.orbit - TREE.ring - Math.max(TREE.lighthouseTop, cornerOver(corners, width, rest(lookAt).x - TREE.hit, rest(lookAt).x + TREE.hit)), height, sky.height)
       : null
-  const stood = useRef({ sky, aside, subjectId })
+  const stood = useRef({ sky, aside, subjectId, top, bottom })
   useLayoutEffect(() => {
     const before = stood.current
     const element = scroller.current
     // The orbits gave way to the view toggle, or took its room back: the next one, or else what was at the top of the
-    // view, stays where it was. A glide to a lighthouse just set goes on to where that is now.
+    // view, stays where it was -- or the one with the focus, whatever else is there: Tab onto it may be what changed the
+    // room (Murmi's drawer goes). A glide to a lighthouse just set goes on to where that is now.
     if (element && before.aside !== aside && before.subjectId === subjectId) {
       const from = element.scrollTop
       const off = (id: string) => Math.abs(before.sky.at.get(id)!.y - from - TREE.hit)
       const both = [...before.sky.at.keys()].filter((id) => sky.at.has(id))
       const seen = home !== null && both.includes(home) && off(home) < height - TREE.hit
-      const kept = seen ? home : both.sort((a, b) => off(a) - off(b))[0]
+      const focused = document.activeElement?.closest('[data-tree-node]')?.getAttribute('data-tree-node') ?? null
+      const kept = focused !== null && both.includes(focused) ? focused : seen ? home : both.sort((a, b) => off(a) - off(b))[0]
       if (kept) element.scrollTop = Math.max(0, Math.min(sky.height - height, from + sky.at.get(kept)!.y - before.sky.at.get(kept)!.y))
       if (lookAtScroll.current !== null) element.scrollTo?.({ top: lookAtScroll.current, behavior: glide() })
       return
     }
+    // More room over the same foot (the guide has gone), or less: what is seen stays where it is.
+    if (element && before.subjectId === subjectId && before.bottom === bottom && before.top !== top && lookAtScroll.current === null) {
+      element.scrollTop = Math.max(0, Math.min(sky.height - height, element.scrollTop + top - before.top + sky.height - before.sky.height))
+      return
+    }
     // Once a lighthouse is set, it is what the tree keeps in sight when the stage changes size.
     if (element) element.scrollTop = lookAtScroll.current ?? Math.min(sky.height - height, Math.max(0, homeY - height * 0.4))
-  }, [subjectId, sky.height, height, homeY, aside])
+  }, [subjectId, sky.height, height, homeY, aside, top, bottom])
   useLayoutEffect(() => {
-    stood.current = { sky, aside, subjectId }
+    stood.current = { sky, aside, subjectId, top, bottom }
   })
   // Just set: the tree scrolls to it, with as much of the way there as fits below.
   useEffect(() => {
