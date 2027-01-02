@@ -488,7 +488,8 @@ describe('a screen slow to come', () => {
     await at('map.lighthouse')
     await settle(1500)
     for (let i = 0; i < 12 && step() !== 'map.back'; i += 1) {
-      fireEvent.wheel(q('[data-starmap-stage]')!, { deltaY: -120, ctrlKey: true, clientX: 640, clientY: 388 })
+      // The way in from the tree: the wheel does not zoom there.
+      fireEvent.keyDown(q('[data-starmap-stage]')!, { key: '+' })
       await settle(150)
     }
     await at('map.back')

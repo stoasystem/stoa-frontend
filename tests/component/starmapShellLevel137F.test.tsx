@@ -21,7 +21,7 @@ afterEach(() => {
 })
 
 describe('外壳的级别', () => {
-  it.each(['math', 'german'])('全景上滚轮放大进第 2 级：打开画布对准的那座星座，落到它的地面（#859），只打开一次（%s）', (subjectId) => {
+  it.each(['math', 'german'])('转盘上滚轮放大进第 2 级：打开画布对准的那座星座，落到它的地面（#859），只打开一次（%s）', (subjectId) => {
     vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
       x: 0, y: 0, left: 0, top: 0, width: 1440, height: 900, right: 1440, bottom: 900, toJSON: () => ({}),
     } as DOMRect)
@@ -46,6 +46,9 @@ describe('外壳的级别', () => {
     expect(root.querySelector('[data-region-heading]')).toBeNull()
     expect(root.querySelector('[data-subject-heading]')).not.toBeNull()
     const stage = root.querySelector<HTMLElement>('[data-starmap-stage]')!
+    // 星座树上滚轮不缩放（starmapTreeWheel.test.tsx），先切到转盘。
+    fireEvent.click(root.querySelector('[data-tree-to-carousel]')!)
+    act(() => clock.advance(500))
     for (let i = 0; i < 8; i += 1) {
       fireEvent.wheel(stage, { deltaY: -240, clientX: 720, clientY: 450 })
       act(() => clock.advance(60))
