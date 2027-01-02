@@ -12,6 +12,7 @@ import {
   zurichToday,
 } from '@/pages/admin/usagePeriodRules'
 import type { UsagePeriodSource, UsagePeriodUnit } from '@/services/admin/usagePeriodApi'
+import { Select } from '@/components/ui/select'
 
 type Props = {
   idPrefix: string
@@ -44,15 +45,14 @@ export function NewAccountPeriodFields({ idPrefix, period, packageRequired, onCh
       </p>
       <div className="flex flex-wrap items-start gap-3">
         <AccountFormField id={`${idPrefix}-period-source`} label={t('usagePeriod.sourceLabel')} required={false}>
-          <select
+          <Select
             id={`${idPrefix}-period-source`}
-            className="h-9 rounded-md border px-2"
             value={period.source}
             onChange={(event) => onChange({ source: event.target.value as UsagePeriodSource })}
           >
             <option value="gifted">{t('usagePeriod.source.gifted')}</option>
             <option value="paid">{t('usagePeriod.source.paid')}</option>
-          </select>
+          </Select>
         </AccountFormField>
         <AccountFormField id={`${idPrefix}-period-amount`} label={t('usagePeriod.amountLabel')} required={false}>
           <Input
@@ -64,9 +64,8 @@ export function NewAccountPeriodFields({ idPrefix, period, packageRequired, onCh
           />
         </AccountFormField>
         <AccountFormField id={`${idPrefix}-period-unit`} label={t('usagePeriod.unitLabel')} required={false}>
-          <select
+          <Select
             id={`${idPrefix}-period-unit`}
-            className="h-9 rounded-md border px-2"
             value={period.unit}
             onChange={(event) => onChange({ unit: event.target.value as UsagePeriodUnit })}
           >
@@ -74,7 +73,7 @@ export function NewAccountPeriodFields({ idPrefix, period, packageRequired, onCh
               {t('usagePeriod.unit.days')}
             </option>
             <option value="months">{t('usagePeriod.unit.months')}</option>
-          </select>
+          </Select>
         </AccountFormField>
         {period.source === 'paid' ? (
           <AccountFormField id={`${idPrefix}-period-reference`} label={t('usagePeriod.paymentReferenceLabel')} required>
