@@ -42,16 +42,26 @@ function browserLanguage(): string {
 
 /**
  * Two budgets, not one (#344). Proving the release is two small same-origin
- * documents, and ten seconds is long for them. Loading the application is the
- * first-screen code, which on a slow connection can take longer than that while
- * nothing is wrong - so it has its own, longer budget instead of eating into the
- * first one.
+ * documents. Loading the application is the first-screen code, which on a slow
+ * connection can take longer than that while nothing is wrong - so it has its
+ * own, longer budget instead of eating into the first one.
+ *
+ * The proof was given ten seconds when it had the line to itself. Since #985
+ * index.html asks for the first-screen code ahead (about 300 kB, at low
+ * priority), and the proof shares the line with it. Where requests are served
+ * in the order asked, as Chromium asks for those of the same priority, the
+ * proof came in behind all of it: measured with a 150 ms round trip, done 8.6 s
+ * after the page was asked for at 400 kbps, 11.3 s at 300 kbps (9.7 s of
+ * budget), and at 250 kbps past the budget, so the failure text showed for
+ * three seconds before the application mounted over it. Before #985 it was
+ * done by 3.4 s at 250 kbps. So the budget is twenty seconds.
  *
  * Running out of either only puts the failure text up. It does not stop the
  * start: if the load finishes after all, the application mounts over the text.
- * A step that fails outright still stops it.
+ * A step that fails outright - a descriptor that is missing or wrong - stops it
+ * at once, whatever is left of the budget.
  */
-const DEFAULT_STARTUP_TIMEOUT_MS = 10_000
+const DEFAULT_STARTUP_TIMEOUT_MS = 20_000
 const MAX_STARTUP_TIMEOUT_MS = 30_000
 const DEFAULT_APPLICATION_TIMEOUT_MS = 30_000
 const MAX_APPLICATION_TIMEOUT_MS = 120_000

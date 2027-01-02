@@ -16,7 +16,7 @@ import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { SkyEntryButton, SkyNotice } from '@/components/auth/SkyEntryParts'
 import { useSignOut } from '@/hooks/auth/useSignOut'
-import { loginEmailState } from '@/lib/loginEmailState'
+import { activatedLoginState } from '@/lib/loginEmailState'
 import { browserSignInSnapshot, parseBrowserSignIn } from '@/lib/tabAccount'
 import { useAuthStore } from '@/store/authStore'
 
@@ -48,7 +48,7 @@ export function ActivationSignIn({ activated, signInLabel }: { activated: Activa
   const { t } = useTranslation(['auth'])
   const current = useSignedInAccount()
   const { signOut, isSigningOut } = useSignOut()
-  const state = loginEmailState(activated.email)
+  const state = activatedLoginState(activated.email)
   const sameAccount = Boolean(current.userId && activated.userId && current.userId === activated.userId)
 
   if (!current.signedIn || sameAccount) {
@@ -76,7 +76,7 @@ export function ActivationSignIn({ activated, signInLabel }: { activated: Activa
         type="button"
         className="mt-8"
         disabled={isSigningOut}
-        onClick={() => void signOut({ loginEmail: activated.email })}
+        onClick={() => void signOut({ activated: { email: activated.email } })}
       >
         {t(switchKey, values)}
       </SkyEntryButton>

@@ -6,9 +6,9 @@ import { SkyNotice } from '@/components/auth/SkyEntryParts'
 import { skyLinkClass } from '@/components/auth/skyFields'
 
 /*
- * What an activation page shows once its form is gone (#980). Each takes the
- * focus the form had, which would otherwise go down with it to the page
- * (#409, WCAG 2.4.3).
+ * What an activation page shows once its form is gone (#980). The focus the
+ * form had would go down with it to the page (#409, WCAG 2.4.3): on success the
+ * title takes it (SkyEntrySplit's `focusTitle`), on a dead link the notice.
  */
 
 // Nothing typed into the form can help a link refused with one of these.
@@ -22,14 +22,12 @@ export function isDeadLink(code: string | undefined): boolean {
   return code !== undefined && DEAD_LINK_CODES.has(code)
 }
 
-/** The invitation went through. The sign-in button comes next after it. */
+/** What to do now the invitation went through; the title says that it did. */
 export function ActivationDone({ children }: { children: ReactNode }) {
-  const sentence = useRef<HTMLSpanElement>(null)
-  useEffect(() => sentence.current?.focus(), [])
   return (
     <p className="mt-3 mb-0 flex items-start gap-2.5 text-[17px] leading-[1.45] text-[color:var(--on-sky-text-body)]">
       <CircleCheck aria-hidden="true" size={22} strokeWidth={1.8} className="mt-px shrink-0 text-[color:var(--lit)]" />
-      <span ref={sentence} tabIndex={-1}>{children}</span>
+      <span>{children}</span>
     </p>
   )
 }

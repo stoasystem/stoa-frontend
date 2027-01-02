@@ -36,12 +36,45 @@ export const ASK_SHEET = {
   dim: MOTION_ROLES.sheet.dim,
 } as const
 
+/**
+ * The least room under Ask's composer on a phone, in CSS px (#881): the height
+ * of an iPhone's home bar. It becomes 16, as on a wide screen, once index.html's
+ * viewport sets `viewport-fit=cover`; until then Safari gives the page no safe
+ * area to go by, and the composer would stand on the home bar.
+ */
+export const PHONE_COMPOSER_FLOOR = 34
+
+/**
+ * How far the composer stands from the bottom on a phone: the floor, or the
+ * device's safe area where that is more (#881). One value for the docked
+ * composer, Ask's own (which opens where the docked one stood, `src/motion`)
+ * and the chapter stage's: they move together or not at all.
+ */
+export const PHONE_COMPOSER_BOTTOM = `max(${PHONE_COMPOSER_FLOOR}px, env(safe-area-inset-bottom, 0px))`
+
 export const DOCKED_COMPOSER = {
   /** Placement: "bottom 22, width 640, centred" (`ASK_REOPEN` beside it only while paused, #615). */
   desktop: { bottom: 22, width: 640 },
-  /** Placement: "inset 12, bottom 34, full width" (less `ASK_REOPEN` while paused). */
-  phone: { inset: 12, bottom: 34 },
+  /** Placement: "inset 12, full width" (less `ASK_REOPEN` while paused), `PHONE_COMPOSER_BOTTOM` from the bottom. */
+  phone: { inset: 12, bottom: PHONE_COMPOSER_BOTTOM },
 } as const
+
+/**
+ * `--page-bottom-inset` as a number of CSS px, for code that lays out by it. On
+ * a phone it is a `calc()` over the safe area, which `parseFloat` reads as
+ * nothing; a probe as tall as it gives what the page computes.
+ */
+export function pageBottomInset(element: HTMLElement): number {
+  const raw = getComputedStyle(element).getPropertyValue('--page-bottom-inset').trim()
+  if (!raw) return 0
+  if (/^-?\d*\.?\d+px$/.test(raw)) return parseFloat(raw)
+  const probe = document.createElement('div')
+  probe.style.cssText = 'position: absolute; visibility: hidden; pointer-events: none; width: 0; height: var(--page-bottom-inset, 0px)'
+  element.append(probe)
+  const height = probe.getBoundingClientRect().height
+  probe.remove()
+  return height
+}
 
 /**
  * Ask rising from the docked composer on a wide screen (#660): typing on the
