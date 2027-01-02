@@ -16,7 +16,11 @@
  *     (`--murmi-says`).
  * `<mood>.blink` is `large` with the eyelids shut; moods whose eyes are shut
  * already have none. `<mood>.loop` is a four-second animated performance, for
- * `waving` and `pointing`. Only the pictures a page shows are loaded.
+ * `waving` and `pointing` (264 px, 48 of the 96 frames: every blink frame, the
+ * rest where it moves most; about 330 kB each, #900). Only the pictures a page shows are loaded; with data
+ * saver on, or on a slow connection, a loop is not loaded at all and the still
+ * picture stays, with the CSS breathing below, which costs nothing to load; a
+ * loop already downloaded plays on when the connection gets slower (#900).
  *
  * `animated` plays the pose's loop where it has one and is 40px or more
  * (`MurmiStands` leaves it out); otherwise a quiet idle loop in CSS
@@ -32,7 +36,7 @@
  * the figure carries `aria-hidden` and a reader who never sees it misses
  * nothing.
  */
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 import { useMediaQuery } from '@/hooks/layout/useMediaQuery'
 import { cn } from '@/lib/utils'
 import '@/components/brand/murmi.css'
@@ -127,6 +131,30 @@ function pictureFor(size: number | string): 'bust' | 'full' | 'large' {
   return size.includes('--murmi-state') || size.includes('--murmi-stands') ? 'full' : 'large'
 }
 
+type Connection = EventTarget & { saveData?: boolean; effectiveType?: string }
+
+const connection = () => (typeof navigator === 'undefined' ? undefined : (navigator as Navigator & { connection?: Connection }).connection)
+
+/** Data saver on, or a connection at 3G or slower (the Network Information API; where there is none, it is fast). */
+function lightOnData(): boolean {
+  const now = connection()
+  return now?.saveData === true || ['slow-2g', '2g', '3g'].includes(now?.effectiveType ?? '')
+}
+
+function onConnectionChange(changed: () => void) {
+  const now = connection()
+  now?.addEventListener('change', changed)
+  return () => now?.removeEventListener('change', changed)
+}
+
+/** The performances this page has downloaded: the connection decides only whether one is fetched, not whether one here plays. */
+const downloaded = new Set<string>()
+
+/** Forgets them, so each test starts on a page that has downloaded nothing. */
+export function forgetDownloadedLoops() {
+  downloaded.clear()
+}
+
 /**
  * Whether a performance has been downloaded. It is the heaviest picture, so the
  * still pose stands in until then, and stays if it never comes. Fetched off the
@@ -137,7 +165,10 @@ function useArrived(url: string | undefined): boolean {
   useEffect(() => {
     if (!url) return
     const image = new Image()
-    image.onload = () => setArrived(url)
+    image.onload = () => {
+      downloaded.add(url)
+      setArrived(url)
+    }
     image.src = url
     return () => {
       image.onload = null
@@ -178,10 +209,13 @@ export function Murmi({
   // The close-up is too small for a blink to be seen.
   const moves = animated && kind !== 'bust'
   // The pose's own performance, rendered from the rig; it carries its own breath and blink.
-  // Not in a bubble (`MurmiStands`): nearly a megabyte for a figure beside two lines of text, which breathes and blinks as it is.
-  const loop = moves && !still && size !== 'var(--murmi-stands)' ? picture(mood, 'loop') : undefined
+  // With data saver on or a slow connection, no loop and no blink to download; a loop already here plays on.
+  // Not in a bubble (`MurmiStands`): a third of a megabyte for a figure beside two lines of text, which breathes and blinks as it is.
+  const light = useSyncExternalStore(onConnectionChange, lightOnData, () => false)
+  const own = size === 'var(--murmi-stands)' ? undefined : picture(mood, 'loop')
+  const loop = moves && !still && own && (!light || downloaded.has(own)) ? own : undefined
   const performing = useArrived(loop)
-  const blink = moves && !loop ? picture(mood, 'blink') : undefined
+  const blink = moves && !light && !loop ? picture(mood, 'blink') : undefined
 
   const figure = (
     <g className={loop ? undefined : 'murmi-part murmi-figure'}>

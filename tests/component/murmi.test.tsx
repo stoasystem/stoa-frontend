@@ -1,8 +1,8 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import path from 'node:path'
 import { act, render } from '@testing-library/react'
-import { describe, expect, it, vi } from 'vitest'
-import { Murmi, MURMI_MOODS, type MurmiMood } from '@/components/brand/Murmi'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { forgetDownloadedLoops, Murmi, MURMI_MOODS, type MurmiMood } from '@/components/brand/Murmi'
 import { MurmiStands } from '@/components/brand/MurmiStands'
 
 // Murmi is decorative: everything it is used to say is in text beside it, so a
@@ -75,7 +75,9 @@ describe('Murmi', () => {
 
   it('keeps every picture light', () => {
     // A loop is a whole performance, loaded only where that mood is animated and large enough.
-    const limit = { bust: 12, full: 24, large: 80, blink: 80, loop: 1024 } as const
+    // A loop was about 0.9 MB (#900); now about 330 kB: the same performance at the size it is shown, half its frames,
+    // every blink frame kept.
+    const limit = { bust: 12, full: 24, large: 80, blink: 80, loop: 350 } as const
     for (const file of readdirSync(PICTURES)) {
       const kind = file.split('.')[1] as keyof typeof limit
       expect(statSync(path.join(PICTURES, file)).size / 1024, file).toBeLessThan(limit[kind])
@@ -178,6 +180,78 @@ describe('Murmi', () => {
     } finally {
       vi.unstubAllGlobals()
     }
+  })
+
+  describe('with data saver on, or on a slow connection (#900)', () => {
+    beforeEach(forgetDownloadedLoops)
+    const connected = (connection: { saveData?: boolean; effectiveType?: string }) => {
+      const listeners: (() => void)[] = []
+      const value = { ...connection, addEventListener: (_: string, listener: () => void) => listeners.push(listener), removeEventListener: () => {} }
+      Object.defineProperty(navigator, 'connection', { configurable: true, value })
+      return { value, change: () => act(() => listeners.forEach((listener) => listener())) }
+    }
+    const stubImages = () => {
+      const fetched: { src: string }[] = []
+      vi.stubGlobal(
+        'Image',
+        class {
+          src = ''
+          onload: (() => void) | null = null
+          constructor() {
+            fetched.push(this)
+          }
+        },
+      )
+      return fetched
+    }
+
+    it.each([{ saveData: true, effectiveType: '4g' }, { effectiveType: '2g' }, { effectiveType: 'slow-2g' }, { effectiveType: '3g' }])('shows only its still picture: %o', (connection) => {
+      const fetched = stubImages()
+      connected(connection)
+      try {
+        for (const mood of ['waving', 'pointing'] as const) {
+          const svg = render(<Murmi mood={mood} size={160} animated />).container.querySelector('svg')!
+          const hrefs = [...svg.querySelectorAll('image')].map((image) => image.getAttribute('href'))
+          expect(hrefs).toHaveLength(1)
+          expect(hrefs[0]).toContain(`${mood}.large`)
+        }
+        expect(fetched).toEqual([])
+      } finally {
+        delete (navigator as { connection?: unknown }).connection
+        vi.unstubAllGlobals()
+      }
+    })
+
+    it('plays again once the connection is fast and data saver is off', () => {
+      const fetched = stubImages()
+      const { value, change } = connected({ saveData: true, effectiveType: '4g' })
+      try {
+        render(<Murmi mood="waving" size={160} animated />)
+        expect(fetched).toEqual([])
+        value.saveData = false
+        change()
+        expect(fetched.map(({ src }) => src).join()).toContain('waving.loop')
+      } finally {
+        delete (navigator as { connection?: unknown }).connection
+        vi.unstubAllGlobals()
+      }
+    })
+
+    it('keeps playing a loop already downloaded when the connection gets slower: it decides only what is fetched', () => {
+      const fetched = stubImages() as { src: string; onload: (() => void) | null }[]
+      const { value, change } = connected({ effectiveType: '4g' })
+      try {
+        const svg = render(<Murmi mood="pointing" size={160} animated />).container.querySelector('svg')!
+        act(() => fetched.find(({ src }) => src.includes('pointing.loop'))!.onload!())
+        expect(svg.querySelector('image')!.getAttribute('href')).toContain('pointing.loop')
+        value.effectiveType = '2g'
+        change()
+        expect(svg.querySelector('image')!.getAttribute('href')).toContain('pointing.loop')
+      } finally {
+        delete (navigator as { connection?: unknown }).connection
+        vi.unstubAllGlobals()
+      }
+    })
   })
 
   it('blinks only when it moves, is large enough to see, and has its eyes open', () => {
