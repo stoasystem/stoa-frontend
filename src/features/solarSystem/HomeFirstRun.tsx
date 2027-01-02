@@ -46,8 +46,10 @@ const sun = () => document.querySelector('[data-solar-sun]')
  * Step 3: Murmi says what the galaxy is. Not a modal, and it takes no focus:
  * the planets are there to be chosen. It comes out of the galaxy's sun; "Got
  * it", ✕ or Escape send it back into it; read out once as it comes.
+ * `onRoom`: what it takes of the home from its top edge (Murmi's head is under
+ * it) to the foot, px, as it is laid out.
  */
-export function GalaxyRevealBubble({ onDismiss }: { onDismiss: () => void }) {
+export function GalaxyRevealBubble({ onDismiss, onRoom }: { onDismiss: () => void; onRoom?: (height: number) => void }) {
   const { t } = useTranslation('starmap')
   const titleId = useId()
   const { surfaceRef, traveller } = useTravellingSurface({ role: 'companion', linger: 'copy', from: sun })
@@ -74,11 +76,24 @@ export function GalaxyRevealBubble({ onDismiss }: { onDismiss: () => void }) {
     window.addEventListener('keydown', onKey, true)
     return () => window.removeEventListener('keydown', onKey, true)
   }, [leaving])
+  const layerRef = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const layer = layerRef.current
+    const bubble = layer?.querySelector<HTMLElement>('.solar-reveal-bubble')
+    if (!layer || !bubble) return
+    const measure = () => onRoom?.(layer.offsetHeight - bubble.offsetTop)
+    measure()
+    if (typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(measure)
+    observer.observe(layer)
+    observer.observe(bubble)
+    return () => observer.disconnect()
+  }, [onRoom])
   const title = t('solarSystem.reveal.title')
   const body = t('solarSystem.reveal.body')
   const leave = () => setLeaving(true)
   return (
-    <div data-galaxy-reveal className="solar-reveal-layer">
+    <div ref={layerRef} data-galaxy-reveal className="solar-reveal-layer">
       <p role="status" className="sr-only">
         {leaving ? '' : `${title} ${body}`}
       </p>

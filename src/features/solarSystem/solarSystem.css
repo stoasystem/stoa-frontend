@@ -572,6 +572,39 @@
   width: auto;
 }
 
+/*
+ * That bubble sent away on a phone: the planets, the sun and the orbits go back to the room it
+ * took, all on one clock so that each planet stays on its orbit. Only then: a screen turned or
+ * resized is simply laid out anew. Under reduced motion they are there at once.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  [data-solar-settling] .solar-body,
+  [data-solar-settling] .solar-planet {
+    transition: transform var(--motion-jump) var(--ease-standard);
+  }
+
+  [data-solar-settling] .solar-sun-link {
+    transition: top var(--motion-jump) var(--ease-standard);
+  }
+
+  [data-solar-settling] .solar-planet-glyph {
+    transition:
+      width var(--motion-jump) var(--ease-standard),
+      height var(--motion-jump) var(--ease-standard);
+  }
+
+  [data-solar-settling] .solar-planet-glyph svg {
+    width: 100%;
+    height: 100%;
+  }
+
+  [data-solar-settling] .solar-orbit-back {
+    transition:
+      cy var(--motion-jump) var(--ease-standard),
+      r var(--motion-jump) var(--ease-standard);
+  }
+}
+
 /* Back after the first star lit: the sun's lit share draws once from nothing. */
 .solar-ring-grow {
   animation: solar-ring-grow calc(2 * var(--motion-jump)) var(--ease-standard) both;

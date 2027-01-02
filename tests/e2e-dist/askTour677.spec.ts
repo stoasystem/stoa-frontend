@@ -101,6 +101,8 @@ test('the tour leaves the year-group line readable and its link free to press (p
   await expect(bubble).toBeVisible()
   const link = ask.getByRole('link', { name: 'Add your year group to your profile and explanations will fit you better.' })
   await expect(link).toBeVisible()
+  // Where it stands, not a place on its way there from "Ask a teacher": that is over the line for its first frames.
+  await expect(ask.locator('[data-ask-tour-bubble="teacher"][data-motion-travelling]')).toHaveCount(0)
   expect(
     await link.evaluate((anchor) => {
       const box = anchor.getBoundingClientRect()
