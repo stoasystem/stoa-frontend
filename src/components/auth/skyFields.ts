@@ -26,3 +26,7 @@ export const skyInvalidInputClass = 'border-b-2'
 
 /** Nothing red sits on the sky (Motion and states: destructive, dark surface: "not used"). */
 export const skyErrorClass = 'flex items-start gap-1.5 text-[13px] leading-[1.35] text-[color:var(--on-sky-text)]'
+
+/** A link in running text: white and underlined, so it never rests on colour alone (WCAG 1.4.1). */
+export const skyLinkClass =
+  'font-semibold text-on-sky underline decoration-[color:var(--on-sky-field-rule)] decoration-1 underline-offset-4 hover:decoration-on-sky'

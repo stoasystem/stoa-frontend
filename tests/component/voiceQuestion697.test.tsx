@@ -848,7 +848,8 @@ describe('the privacy notice on voice questions (ADR-010)', () => {
       expect(text).toContain(i18n.t('privacy.sections.voiceQuestions.title', { ns: 'legal' }))
       for (const promise of PROMISES[locale]) expect(text).toContain(promise)
       // The parent reads the same promise beside the switch (in Sie/vous/Lei form, so only the place and keeping).
-      const parent = i18n.t('voiceQuestions.processing', { ns: 'parent' })
+      // The legal texts keep the straight apostrophe; the parent's page has the typographic one (#993).
+      const parent = i18n.t('voiceQuestions.processing', { ns: 'parent' }).replace(/’/g, "'")
       expect(parent).toContain('eu-west-1')
       expect(parent).toContain('Voxtral')
       expect(parent).toContain(PROMISES[locale][2])

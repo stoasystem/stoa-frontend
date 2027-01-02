@@ -207,7 +207,6 @@
     "startHere": "Comincia da qui: {{region}} · {{star}}",
     "close": "Chiudi",
     "practiseAgain": "Esercitati di nuovo",
-    "unlocks": "Sblocca poi",
     "starEyebrow": "Stella {{n}} · {{state}}"
   },
   "solarSystem": {
@@ -393,8 +392,7 @@
   },
   "contextTips": {
     "prerequisites": "Le stelle sotto «{{first}}» ti preparano a questa.",
-    "prerequisitesNext": "Le stelle sotto «{{first}}» ti preparano a questa. «{{next}}» mostra dove porta.",
-    "review": "Le stelle che hai imparato hanno bisogno ogni tanto di un breve ripasso. Tocca qui per qualche domanda e restano accese.",
+    "review": "Le stelle che hai imparato hanno bisogno ogni tanto di un breve ripasso. Tocca qui per qualche domanda, così non dimentichi quello che hai imparato.",
     "gotIt": "Ho capito"
   },
   "emptyStates": {

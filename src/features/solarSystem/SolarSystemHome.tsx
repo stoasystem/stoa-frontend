@@ -171,7 +171,8 @@ function FullHome({ map, run, ownerId }: { map: StarMap; run: HomeFirstRun; owne
     <section ref={sectionRef} data-solar-home={phone ? 'phone' : 'wide'} data-solar-first-run={run.stage ?? undefined} data-attn-paused={paused || undefined} aria-labelledby="solar-title">
       {/* Drawn unmeasured too: the heading must be there when focus arrives (#406). */}
       <div ref={box.ref} data-solar-box className={phone ? 'absolute inset-0 overflow-y-auto overscroll-contain' : 'absolute inset-0'} data-solar-scroll={phone || undefined}>
-        <div className="relative w-full" style={{ height: 'height' in layout ? layout.height : '100%' }}>
+        {/* Rings that go out past a planet at the edge are cut at the screen's side: never a page to push sideways (#983). */}
+        <div className="relative w-full overflow-x-clip" style={{ height: 'height' in layout ? layout.height : '100%' }}>
           <Orbits phone={phone} sun={layout.sun} planets={layout.planets} orbits={orbits} scale={scale} hot={hot} last={lastOrbit} />
           <SunTitle sun={layout.sun} lit={lit} total={total} streak={map.summary.streakDays} grow={run.brighter} />
           {planets.map((planet, index) => (

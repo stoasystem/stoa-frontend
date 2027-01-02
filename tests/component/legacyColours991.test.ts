@@ -19,8 +19,6 @@ const STILL_READING = [
   'src/components/ui/badge.tsx',
   'src/index.css',
   'src/pages/admin/AdminSubscriptionRequestsPage.tsx',
-  'src/pages/auth/ActivateAccountPage.tsx',
-  'src/pages/auth/TeacherActivatePage.tsx',
   'src/pages/billing/BillingPage.tsx',
   'src/pages/billing/PaymentSettingsPage.tsx',
   'src/styles/platform-theme.css',

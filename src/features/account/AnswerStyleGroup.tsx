@@ -91,7 +91,8 @@ export function AnswerStyleGroup() {
         {profile.isError && !profile.data ? (
           <p className="m-0 text-[15px] leading-[1.45] text-caption">{t('me.answerStyle.unavailable')}</p>
         ) : (
-          <form className="grid max-w-md gap-4" onSubmit={submit} noValidate>
+          // One column that may shrink: an auto track grew to the longest style's name and widened the page on a phone (#978).
+          <form className="grid max-w-md grid-cols-[minmax(0,1fr)] gap-4" onSubmit={submit} noValidate>
             <div className="flex items-start gap-3">
               <Murmi mood={answerStyleMurmiMood(draft)} size={56} className="shrink-0" />
               <ChoiceSelect

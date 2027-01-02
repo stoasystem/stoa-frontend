@@ -10,7 +10,8 @@ import { useNavigate } from 'react-router-dom'
 import { nextStepOf, subjectRegionProgress, type ConstellationRegion } from '@/features/starmap/constellation/regions'
 import type { Star, StarMap } from '@/features/starmap/model/starMap'
 import { clusterPath } from '@/features/starmap/view/layers'
-import { markSeenInSession, seenInSession } from '@/lib/attention'
+import { ATTN_PRIORITY, markSeenInSession, seenInSession, useLiveAttention } from '@/lib/attention'
+import { cn } from '@/lib/utils'
 
 export type StartHerePick = { region: ConstellationRegion; star: Star }
 
@@ -51,6 +52,8 @@ export function StartHere({ pick, subjectId, onDismiss }: { pick: StartHerePick;
   const { t } = useTranslation('starmap')
   const navigate = useNavigate()
   const label = t('shell137.startHere', { region: t(pick.region.nameKey), star: pick.star.name })
+  // The pulse takes the first of the screen's places for what keeps moving (#982); with less motion `.attn-beacon` stands still anyway.
+  const pulsing = useLiveAttention(ATTN_PRIORITY.beacon, true)
   return (
     <div
       data-starmap-overlay
@@ -67,7 +70,7 @@ export function StartHere({ pick, subjectId, onDismiss }: { pick: StartHerePick;
         className="inline-flex min-h-11 min-w-0 cursor-pointer items-center gap-2.5 rounded-[var(--corner-pill)] border-0 bg-transparent px-3 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
       >
         <span aria-hidden="true" className="relative inline-flex size-3 shrink-0 items-center justify-center">
-          <span className="attn-beacon absolute inset-0 rounded-full border border-solid border-[color:var(--lit)]" />
+          <span data-start-here-pulse={pulsing || undefined} className={cn(pulsing && 'attn-beacon', 'absolute inset-0 rounded-full border border-solid border-[color:var(--lit)]')} />
           <span className="size-2 rounded-full bg-[color:var(--lit)]" />
         </span>
         <span className="t-label t-clamp-1 text-type-primary">{label}</span>

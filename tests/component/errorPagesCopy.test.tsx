@@ -16,8 +16,7 @@ import { UnauthorizedPage } from '@/pages/error/UnauthorizedPage'
 import { NotFoundPage } from '@/pages/not-found/NotFoundPage'
 
 vi.mock('@/layouts/AppLayout', () => ({ AppLayout: ({ children }: { children: ReactNode }) => <>{children}</> }))
-vi.mock('@/layouts/AuthLayout', () => ({ AuthLayout: ({ children }: { children: ReactNode }) => <>{children}</> }))
-vi.mock('@/layouts/MarketingLayout', () => ({ MarketingLayout: ({ children }: { children: ReactNode }) => <>{children}</> }))
+vi.mock('@/layouts/SkyEntryLayout', () => ({ SkyEntryLayout: ({ children }: { children: ReactNode }) => <>{children}</> }))
 
 function show(page: ReactNode) {
   return render(

@@ -5,6 +5,7 @@ import { BackButton } from '@/components/common/BackButton'
 import { Breadcrumbs } from '@/components/common/Breadcrumbs'
 import { PageActions } from '@/components/common/PageActions'
 import { LearningProfileHeader } from '@/components/learning/LearningProfileHeader'
+import { generalSubjectName } from '@/components/learning/LearningProfileSignals'
 import { StrongTopicList } from '@/components/learning/StrongTopicList'
 import { WeakTopicList } from '@/components/learning/WeakTopicList'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -59,10 +60,13 @@ export function StudentLearningProfilePage() {
                 </CardHeader>
                 <CardContent className="space-y-3">
                   {profileQuery.data.subjectActivity.map((item) => (
-                    <div key={item.subject} className="rounded-md border p-3">
-                      {/* The backend labels subjects in English ("Mathematics"). */}
+                    <div key={item.subject ?? '_general'} className="rounded-md border p-3">
+                      {/* The backend labels subjects in English ("Mathematics"); the row
+                          without a subject in the reader's language (#817). */}
                       <p className="font-medium">
-                        {getSubjectLabel(item.subject, t) || getSubjectLabel(item.label, t)}
+                        {item.subject === null
+                          ? generalSubjectName(item, t)
+                          : getSubjectLabel(item.subject, t) || getSubjectLabel(item.label, t)}
                       </p>
                       <p className="text-sm text-muted-foreground">
                         {[
