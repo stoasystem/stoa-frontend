@@ -2,7 +2,6 @@
  * and the path picks what is chosen -- the galaxy, a nebula, a star. The
  * manifest still passes each page a `titleKey`; the map names itself instead
  * (the subject, the nebula, or the star). */
-import { useEffect } from 'react'
 import { useHeadingAfterLoading } from '@/app/router/RouteArrival'
 import { useInterfaceTier } from '@/features/interfaceTier/interfaceTier'
 import { JuniorNoSky } from '@/features/solarSystem/JuniorHome'
@@ -10,7 +9,7 @@ import { SolarHomeLoading } from '@/features/solarSystem/SolarHomeLoading'
 import { SolarSystemHome } from '@/features/solarSystem/SolarSystemHome'
 import { useSolarHome } from '@/features/solarSystem/useSolarHome'
 import { PlanetScreen } from '@/pages/map/PlanetScreen'
-import { StarMapRouteChunk } from '@/pages/map/starMapRouteChunk'
+import { useMapEngineAhead } from '@/pages/map/mapEngineAhead'
 
 function MapScreen() {
   return <PlanetScreen />
@@ -30,20 +29,9 @@ export function MapHomePage() {
   const home = useSolarHome(tier === 'full')
   const loading = tier === 'reading' || home === 'pending'
   useHeadingAfterLoading(loading)
-  // The map's engine is not the home's (#984). Drawn without it, the home asks
-  // for it when the browser is idle, so the step onto a planet waits for
-  // nothing; the first landing draws the map itself, so it asks at once.
-  const drawsMap = !loading && home !== 'galaxy' && tier !== 'simple'
-  useEffect(() => {
-    if (loading) return
-    if (drawsMap) return StarMapRouteChunk.preload()
-    if (typeof window.requestIdleCallback !== 'function') {
-      const timer = window.setTimeout(StarMapRouteChunk.preload, 1_000)
-      return () => window.clearTimeout(timer)
-    }
-    const idle = window.requestIdleCallback(StarMapRouteChunk.preload, { timeout: 3_000 })
-    return () => window.cancelIdleCallback(idle)
-  }, [loading, drawsMap])
+  // The map's engine is not the home's (#984): asked for once the home is painted,
+  // or sooner when the reader reaches for the map (mapEngineAhead.ts).
+  useMapEngineAhead(loading)
   // One page either way, so Ask's dock stays mounted when the choice is made.
   return (
     <PlanetScreen>
