@@ -28,15 +28,19 @@ runs:
           ~/.cache/ms-playwright
           ~/.cache/playwright-debs
 
-    # The same packages either way. apt installs the cached files too, not dpkg:
+    # The same packages either way. apt installs the cached files, not dpkg:
     # some replace packages that depend on each other, which dpkg gets half way
     # through. apt works that out first, so if it cannot, nothing has changed and
-    # the download below still works. The tests run headless, which only uses the headless shell.
+    # the download below still works. It is given no package sources, or it would
+    # fetch again every package it also finds there.
+    # The tests run headless, which only uses the headless shell.
     - name: Install the browser and its system packages
       shell: bash
       run: |
         debs="$HOME/.cache/playwright-debs"
-        if compgen -G "$debs/*.deb" > /dev/null && sudo apt-get install -y --no-install-recommends "$debs"/*.deb; then
+        offline=(-o Dir::Etc::SourceList=/dev/null -o Dir::Etc::SourceParts=/dev/null)
+        if compgen -G "$debs/*.deb" > /dev/null &&
+          sudo apt-get "${offline[@]}" install -y --no-install-recommends "$debs"/*.deb; then
           echo 'System packages installed from the cache.'
         else
           sudo apt-get clean
