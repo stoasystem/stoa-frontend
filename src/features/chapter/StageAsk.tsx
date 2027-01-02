@@ -14,6 +14,7 @@ import {
   ASK_SHEET,
   ASK_SURFACE_BACKGROUND,
   askDim,
+  PHONE_COMPOSER_BOTTOM,
   sheetHeightFor,
 } from '@/features/ask/askLayout'
 import { clearAskQuote, useAskQuoteStore, type AskPractice } from '@/features/ask/practiceContext'
@@ -27,6 +28,13 @@ import { useCoverShell } from '@/layouts/shellCover'
 import { MotionAside, MotionWidth, useMotionSurface } from '@/motion'
 import { useAskStore } from '@/store/askStore'
 import { useVoiceQuestionInput } from '@/hooks/student/useVoiceQuestionInput'
+
+/**
+ * The docked composer's room under it: on a phone the same bottom as Ask's docked composer elsewhere,
+ * `max(34px, safe area)` (#881); on a wider screen 22.
+ */
+const DOCK_BOTTOM = 'pb-[var(--ask-dock-bottom)] sm:pb-[22px]'
+const DOCK_BOTTOM_VALUE = { '--ask-dock-bottom': PHONE_COMPOSER_BOTTOM } as CSSProperties
 
 /**
  * Wide enough for the exercise and the 420 panel side by side (Placement:
@@ -325,7 +333,7 @@ export function StageWithAsk({
         <StageAskTipStatus shown={tipShown} />
         {/* The docked composer's room while the sheet is open, so the exercise behind it does not move. */}
         {sheet && !motion.closing && !short && (
-          <div data-ask-dock-room className="flex shrink-0 justify-center pb-[34px] sm:pb-[22px]">
+          <div data-ask-dock-room className={`flex shrink-0 justify-center ${DOCK_BOTTOM}`} style={DOCK_BOTTOM_VALUE}>
             <div data-stage-column className="flex w-full max-w-[var(--stage-column)]">
               <ComposerPlace className="min-w-0 flex-1" style={{ marginRight: paused ? ASK_REOPEN.size + ASK_REOPEN.gap : undefined }} />
             </div>
@@ -352,7 +360,7 @@ export function StageWithAsk({
           </div>
         )}
         {!short && (!open || motion.closing) && (
-          <div ref={docked} data-ask-docked data-surface="sky" className="flex shrink-0 justify-center pb-[34px] sm:pb-[22px]">
+          <div ref={docked} data-ask-docked data-surface="sky" className={`flex shrink-0 justify-center ${DOCK_BOTTOM}`} style={DOCK_BOTTOM_VALUE}>
             {/* Same column and gutter as the question and its action row (chapter.css). */}
             <div data-stage-column className="flex w-full max-w-[var(--stage-column)] flex-col gap-1.5">
               {tipShown && !side && <StageAskTipBubble edge={false} onDismiss={tip.dismiss} />}

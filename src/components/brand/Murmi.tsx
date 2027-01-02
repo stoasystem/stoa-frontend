@@ -10,7 +10,8 @@
  *   - `<mood>.bust`: the face close up with the pose's gesture or prop, for
  *     below 40px and `--murmi-inline`, where a whole figure's face is a few
  *     pixels wide;
- *   - `<mood>.full`: the whole figure, up to `--murmi-state`;
+ *   - `<mood>.full`: the whole figure, up to `--murmi-state`, and in a bubble
+ *     it speaks in (`MurmiStands`, `--murmi-stands`);
  *   - `<mood>.large`: the same, for the places where it is the picture
  *     (`--murmi-says`).
  * `<mood>.blink` is `large` with the eyelids shut; moods whose eyes are shut
@@ -21,9 +22,10 @@
  * picture stays, with the CSS breathing below, which costs nothing to load; a
  * loop already downloaded plays on when the connection gets slower (#900).
  *
- * `animated` plays the pose's loop where it has one and is 40px or more;
- * otherwise a quiet idle loop in CSS (murmi.css): breathing, a blink, and a
- * movement of the whole figure for the lively ones. `entrance` is
+ * `animated` plays the pose's loop where it has one and is 40px or more
+ * (`MurmiStands` leaves it out); otherwise a quiet idle loop in CSS
+ * (murmi.css): breathing, a blink, and a movement of the whole figure for the
+ * lively ones. `entrance` is
  * the one-shot instead: the figure pops up into place, plays its movement
  * once, and rests (for a notice that appears, such as the usage period
  * banner, #616). Both are off by default, and under
@@ -126,7 +128,7 @@ function picture(mood: MurmiMood, kind: Picture): string | undefined {
 function pictureFor(size: number | string): 'bust' | 'full' | 'large' {
   if (typeof size === 'number') return size < 40 ? 'bust' : size <= 80 ? 'full' : 'large'
   if (size.includes('--murmi-inline')) return 'bust'
-  return size.includes('--murmi-state') ? 'full' : 'large'
+  return size.includes('--murmi-state') || size.includes('--murmi-stands') ? 'full' : 'large'
 }
 
 type Connection = EventTarget & { saveData?: boolean; effectiveType?: string }
@@ -208,8 +210,9 @@ export function Murmi({
   const moves = animated && kind !== 'bust'
   // The pose's own performance, rendered from the rig; it carries its own breath and blink.
   // With data saver on or a slow connection, no loop and no blink to download; a loop already here plays on.
+  // Not in a bubble (`MurmiStands`): a third of a megabyte for a figure beside two lines of text, which breathes and blinks as it is.
   const light = useSyncExternalStore(onConnectionChange, lightOnData, () => false)
-  const own = picture(mood, 'loop')
+  const own = size === 'var(--murmi-stands)' ? undefined : picture(mood, 'loop')
   const loop = moves && !still && own && (!light || downloaded.has(own)) ? own : undefined
   const performing = useArrived(loop)
   const blink = moves && !light && !loop ? picture(mood, 'blink') : undefined

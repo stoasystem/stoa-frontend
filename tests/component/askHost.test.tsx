@@ -22,6 +22,7 @@ import { I18nextProvider } from 'react-i18next'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AskHost } from '@/features/ask/AskHost'
+import { PHONE_COMPOSER_BOTTOM } from '@/features/ask/askLayout'
 import { AskServerProvider } from '@/features/ask/server/askServer'
 import { useSignOut } from '@/hooks/auth/useSignOut'
 import { AppLayout } from '@/layouts/AppLayout'
@@ -818,7 +819,7 @@ describe('full screen (#676)', () => {
     const area = sheet.querySelector<HTMLElement>('[data-ask-composer-area]')!
     expect([area.style.paddingTop, area.style.paddingLeft, area.style.paddingRight]).toEqual(['0px', '12px', '12px'])
     // As high as the docked composer it opened from: one composer, in one place (src/motion).
-    expect(area.style.paddingBottom).toBe('34px')
+    expect(area.style.paddingBottom).toBe(PHONE_COMPOSER_BOTTOM)
   })
 
   it('takes the phone sheet to 100% and back to 72%', async () => {

@@ -18,7 +18,7 @@ import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent 
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/base'
 import { ChoiceSelect } from '@/components/base/ChoiceSelect'
-import { Murmi } from '@/components/brand/Murmi'
+import { MurmiStands } from '@/components/brand/MurmiStands'
 import type { Galaxy } from '@/features/starmap/model/starMap'
 import { CARD_BAND, CARD_FRAME } from '@/features/starmap/onboarding/cardBand'
 import type { AboutYouAnswer } from '@/features/starmap/onboarding/useAboutYou'
@@ -111,16 +111,25 @@ export function AboutYou({ grades, galaxies, ticked, saving, failed, onSave, onL
           data-starmap-overlay
           aria-labelledby={titleId}
           onKeyDown={onKeyDown}
-          className="pointer-events-auto max-h-full w-[min(400px,100%)] overflow-y-auto overscroll-contain starmap-flat-bubble px-5 py-4 text-on-sky"
+          className="murmi-room relative isolate flex max-h-full w-[min(400px,100%)] flex-col text-on-sky"
           data-shown
         >
-          <form className="flex flex-col gap-4" onSubmit={submit} noValidate>
-            <div className="flex items-center gap-3">
-              <Murmi mood="waving" size={40} />
+          <div className="murmi-ground starmap-flat-bubble" />
+          <MurmiStands mood="waving" />
+          {/* Murmi and the title stay; what is asked scrolls under them where the card is taller than its band. */}
+          <div className="pointer-events-auto shrink-0 border border-b-0 border-transparent px-5 pt-4 pb-2">
+            <div className="murmi-beside flex items-center">
               <h2 id={titleId} className="m-0 min-w-0 text-[16px] font-semibold leading-snug text-[color:var(--on-sky-text)]">
                 {t('aboutYou.title')}
               </h2>
             </div>
+          </div>
+          <form
+            data-about-you-asks
+            className="pointer-events-auto flex min-h-0 flex-col gap-4 overflow-y-auto overscroll-contain border border-t-0 border-transparent px-5 pt-2 pb-4"
+            onSubmit={submit}
+            noValidate
+          >
             <ChoiceSelect
               ref={gradeRef}
               tone="sky"

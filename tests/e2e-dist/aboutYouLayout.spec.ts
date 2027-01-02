@@ -445,8 +445,8 @@ for (const language of LANGUAGES) {
       expect(buttons.y - (fieldset.y + fieldset.height), 'the gap over the buttons').toBeGreaterThanOrEqual(12)
 
       // Taller than the room it has, the card scrolls under the wheel (or a finger),
-      // whichever of it and its wrapper holds the overflow.
-      const scrollers = [card, card.locator('..')]
+      // whichever of it, its wrapper and what it asks (under Murmi and the title, which stay) holds the overflow.
+      const scrollers = [card, card.locator('..'), card.locator('[data-about-you-asks]')]
       let scroller: Locator | null = null
       for (const candidate of scrollers) {
         if (await candidate.evaluate((el) => el.scrollHeight > el.clientHeight + 1)) scroller = candidate

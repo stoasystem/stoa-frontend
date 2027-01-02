@@ -34,4 +34,13 @@ describe('the password rule', () => {
     expect(text).toContain('8')
     expect(text).not.toMatch(/[!@#$%^&*]\s|symbol|Symbol|symbole|simbol/)
   })
+  // The teacher activation asks for 12 and said 8 (#980).
+  it.each([
+    ['en', en],
+    ['de', de],
+    ['fr', fr],
+    ['it', it_],
+  ])('is the same in %s for a teacher, but for the 12 characters', (_language, copy) => {
+    expect(copy.teacherPasswordRequirements).toBe(copy.passwordRequirements.replace('8', '12'))
+  })
 })

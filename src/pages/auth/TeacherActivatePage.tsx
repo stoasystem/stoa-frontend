@@ -66,7 +66,7 @@ export function TeacherActivatePage() {
     // One claim at a time: the invitation is single use (#791).
     if (pending) return
     if (!isCompliantPassword(password) || password.length < 12) {
-      setFormError({ message: t('errors:passwordRequirements'), field: 'password' })
+      setFormError({ message: t('errors:teacherPasswordRequirements'), field: 'password' })
       return
     }
     if (password !== confirmPassword) {
@@ -83,11 +83,11 @@ export function TeacherActivatePage() {
     consumeMutation.mutate(token)
   }
 
-  const heading = { eyebrow: t('auth:activate.eyebrow'), title: t('auth:activate.title') }
+  const eyebrow = t('auth:activate.eyebrow')
 
   if (succeeded) {
     return (
-      <SkyEntrySplit {...heading}>
+      <SkyEntrySplit eyebrow={eyebrow} title={t('auth:activate.successTitle')} focusTitle>
         <ActivationDone>{t('auth:activate.success')}</ActivationDone>
         <ActivationSignIn
           activated={{ userId: activation?.userId, email: activatedEmail }}
@@ -99,7 +99,7 @@ export function TeacherActivatePage() {
 
   if (!token || deadClaim) {
     return (
-      <SkyEntrySplit {...heading}>
+      <SkyEntrySplit eyebrow={eyebrow} title={t(token ? 'auth:activate.deadLinkTitle' : 'auth:activate.title')}>
         <ActivationDeadLink afterSubmit={Boolean(token)}>
           {token ? errorText : t('auth:activate.missingToken')}
         </ActivationDeadLink>
@@ -112,7 +112,7 @@ export function TeacherActivatePage() {
     : null
 
   return (
-    <SkyEntrySplit {...heading}>
+    <SkyEntrySplit eyebrow={eyebrow} title={t('auth:activate.title')}>
       <p className="mt-3 mb-0 text-[17px] leading-[1.45] text-[color:var(--on-sky-text-body)]">
         {t('auth:activate.body')}
       </p>
@@ -166,7 +166,7 @@ export function TeacherActivatePage() {
             onChange={(event) => setPassword(event.target.value)}
             required
             error={errorOf('password')}
-            hint={t('errors:passwordRequirements')}
+            hint={t('errors:teacherPasswordRequirements')}
           />
           <SkyField
             id="teacher-password-confirm"

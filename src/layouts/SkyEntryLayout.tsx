@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, type ReactNode, type RefObject } from 'react'
+import { useEffect, useLayoutEffect, useRef, type ReactNode, type RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { TOP_BAR, TOP_BAR_PHONE } from '@/components/base/sizes'
@@ -101,9 +101,26 @@ export function SkyEntryLayout({ children }: { children: ReactNode }) {
  * The page inside that frame for activation and /register (#980): the text and
  * form on the left, the nebula on the right. The nebula holds still here, and
  * on a phone it is a small one above the heading, so the form starts high.
+ *
+ * `focusTitle` moves the focus to the title, for a page whose form just went
+ * and whose title says what came of it (#409, WCAG 2.4.3).
  */
-export function SkyEntrySplit({ eyebrow, title, children }: { eyebrow: string; title: string; children: ReactNode }) {
+export function SkyEntrySplit({
+  eyebrow,
+  title,
+  focusTitle = false,
+  children,
+}: {
+  eyebrow: string
+  title: string
+  focusTitle?: boolean
+  children: ReactNode
+}) {
   const { t } = useTranslation('auth')
+  const heading = useRef<HTMLHeadingElement>(null)
+  useEffect(() => {
+    if (focusTitle) heading.current?.focus()
+  }, [focusTitle])
   return (
     <SkyEntryLayout>
       <main className="mx-auto grid w-full max-w-[1120px] flex-1 content-start gap-10 px-4 pt-4 pb-10 md:grid-cols-[minmax(0,360px)_minmax(0,1fr)] md:content-center md:items-center md:gap-[clamp(48px,8vw,120px)] md:px-12 md:py-9">
@@ -112,6 +129,8 @@ export function SkyEntrySplit({ eyebrow, title, children }: { eyebrow: string; t
             {eyebrow}
           </p>
           <h1
+            ref={heading}
+            tabIndex={focusTitle ? -1 : undefined}
             id="entry-title"
             className="mt-3 mb-0 hyphens-auto break-words text-[color:var(--on-sky-text)]"
             style={{ font: 'var(--t-large)', letterSpacing: 'var(--t-large-tracking)' }}

@@ -207,6 +207,53 @@ describe('from place to place', () => {
   })
 })
 
+/** What stands up out of its ground (Murmi's head) has its room in the surface: the plates begin that far down. */
+describe('with its ground beginning lower than it does', () => {
+  const HEAD = 38
+  const plate = (half: 'top' | 'end') => bubble().querySelector<HTMLElement>(`[data-motion-plate="${half}"]`)!
+  /** From the surface's top: where a plate is seen, as it is laid out, moved and cut. */
+  const seen = (half: 'top' | 'end') => {
+    const { height, clipPath, transform } = plate(half).style
+    const [top, , bottom] = /inset\(([^)]*)\)/.exec(clipPath)![1].split(' ').map(Number.parseFloat)
+    const from = HEAD + (Number(/translateY\((-?[\d.]+)px\)/.exec(transform)?.[1]) || 0)
+    return { top: from + top, foot: from + Number.parseFloat(height) - (bottom ?? top) }
+  }
+
+  beforeEach(() => {
+    vi.spyOn(HTMLElement.prototype, 'offsetTop', 'get').mockImplementation(function (this: HTMLElement) {
+      return this.hasAttribute('data-motion-plate') ? HEAD : 0
+    })
+  })
+
+  it('the room is part of its size, and of the place it has', async () => {
+    await standing(300, 200)
+    expect(travel.size).toEqual({ width: 360, height: 120 })
+    expect(travel.place).toEqual({ left: 300, top: 200, width: 360, height: 120 })
+  })
+
+  it('on its way the two halves meet, and end where the surface does', async () => {
+    act(() => travel.to({ left: 300, top: 200 }, { origin: star() }))
+    await pass(120)
+    expect(plate('top').style.height).toBe('82px')
+    expect(seen('top').foot).toBe(seen('end').top)
+    // The cut leaves the shadow its room under the foot.
+    expect(seen('end').foot - 40).toBe(120)
+  })
+
+  it('growing for longer words, its foot goes from the old height to the new', async () => {
+    await standing()
+    layout.boxes['[data-testid=bubble]'] = [0, 0, 360, 160]
+    act(() => say('two'))
+    expect(seen('end').foot - 40).toBe(120)
+    expect(seen('top').foot).toBe(seen('end').top)
+    await pass(80)
+    expect(seen('end').foot - 40).toBeGreaterThan(120)
+    expect(seen('end').foot - 40).toBeLessThan(160)
+    await pass(900)
+    expect(plate('end').style.transform).toBe('')
+  })
+})
+
 describe('with reduced motion', () => {
   it('it is at its new place at once and comes up there in 200 ms; nothing travels, nothing is cut', async () => {
     cleanup()
@@ -384,5 +431,14 @@ describe('among what stands round it', () => {
     await pass(900)
     expect(done).toHaveBeenCalledTimes(1)
     expect(room()).toBe(0)
+  })
+
+  it('what of it stands over its room is not the room\'s', async () => {
+    cleanup()
+    render(<><button type="button" data-star /><Companion room /></>)
+    Object.defineProperty(bubble(), 'offsetTop', { configurable: true, get: () => -38 })
+    act(() => travel.to({ left: 0, top: 0 }, { origin: star() }))
+    await pass(900)
+    expect(Number.parseFloat(screen.getByTestId('room').style.height)).toBe(132 - 38)
   })
 })

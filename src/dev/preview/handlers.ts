@@ -63,6 +63,7 @@ import {
   demoChildReport,
   demoChildReportForWeek,
   demoChildLearningProfile,
+  demoChildLearningProgress,
   demoChildSummary,
   demoParentAccountOperations,
   demoParentChildren,
@@ -333,6 +334,7 @@ const routes: Array<[method: string, pattern: string, handler: Handler]> = [
   ['GET', '/parents/me/children/:id/history', ({ params }) => (demoParentReadFails('history') ? unavailable() : demoChildHistory(params.id))],
   ['GET', '/adaptive/parents/me/children/:id/progress', ({ params }) => (demoParentReadFails('progress') ? unavailable() : demoChildProgress(params.id))],
   ['GET', '/parents/me/children/:id/learning-profile', ({ params }) => (demoParentReadFails('profile') ? unavailable() : demoChildLearningProfile(params.id))],
+  ['GET', '/parents/me/children/:id/learning-progress', ({ params }) => (demoParentReadFails('learning') ? unavailable() : demoChildLearningProgress(params.id))],
   ['GET', '/parents/me/children/:id/voice-questions', ({ params }) => (demoParentReadFails('voice') ? unavailable() : demoChildVoiceQuestions(params.id))],
   ['PUT', '/parents/me/children/:id/voice-questions', ({ params, body }) => {
     const saved = setDemoChildVoiceQuestions(params.id, body)

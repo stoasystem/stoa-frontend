@@ -111,6 +111,10 @@ export class StaffWorld {
     }
     if (account.role === 'parent') {
       b.on('GET', '/parents/me/children', ({ headers }) => answer({ items: this.children })({ headers }))
+      // The week under each child on the Overview: a child who has not started.
+      b.on('GET', '/parents/me/children/{child_id}/learning-progress', answer({
+        studyStreak: 0, practisedToday: false, reviewDue: 0, subjects: [], weeks: [], recentlyLit: [],
+      }))
       b.on('GET', '/parents/me/account-operations', answer({
         parentId: account.id,
         supportState: { state: 'ready', blockers: [], warnings: [] },

@@ -364,7 +364,10 @@ export function AskHost({
             // Always a layer of its own on a phone, where it steps back behind the
             // sheet: becoming one then paints the whole map anew, a 100 ms stall.
             backfaceVisibility: wide ? undefined : 'hidden',
-            '--page-bottom-inset': `${(wide ? DOCKED_COMPOSER.desktop.bottom : DOCKED_COMPOSER.phone.bottom) + (choices ? COMPOSER.choices : COMPOSER.docked).height}px`,
+            // On a phone a calc() over the safe area (#881): code reads it with `pageBottomInset`, not parseFloat.
+            '--page-bottom-inset': wide
+              ? `${DOCKED_COMPOSER.desktop.bottom + (choices ? COMPOSER.choices : COMPOSER.docked).height}px`
+              : `calc(${DOCKED_COMPOSER.phone.bottom} + ${(choices ? COMPOSER.choices : COMPOSER.docked).height}px)`,
           } as CSSProperties}
         >
           {children}

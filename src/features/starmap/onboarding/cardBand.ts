@@ -42,8 +42,9 @@
  *           ends 86 px over the composer there, as when the zoom pair stood
  *           under it (#645).
  *
- * The card is at most the band's height and scrolls inside itself when it is
- * taller (375 x 667, a laptop at 1280 x 640). The card, not the band: the band
+ * The card is at most the band's height, the room for Murmi's head over it
+ * included (`MurmiStands`), and what it asks scrolls inside it, under Murmi and
+ * the title, when it is taller (375 x 667, a laptop at 1280 x 640). The card, not the band: the band
  * lets pointers through to the map, and a wheel or a finger over a card whose
  * scroller does not take pointers scrolls nothing, so "Done" stayed out of
  * reach below the fold.
@@ -58,7 +59,7 @@ export const CARD_FRAME = 'pointer-events-none absolute inset-0 z-10 @container'
 
 /**
  * The band between the controls, the card in its middle (the card takes
- * `max-h-full overflow-y-auto`), the same room on both sides (#645).
+ * `max-h-full`), the same room on both sides (#645).
  *
  * A phone kept 72 px on the right, for Ask's button on the right edge and the
  * zoom pair under it; the button is in the docked composer's row now. Under
