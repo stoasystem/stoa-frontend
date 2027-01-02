@@ -3,7 +3,7 @@
  * 这里是源头；brand-tokens.css 的 --attn-* 段与 attnCssVars() 逐项相等，由 attention137 测试守着。
  * Canvas 读这里的常量，DOM 用 src/styles/attention.css 的 .attn-* 类。
  */
-import { useEffect, useState, type RefObject } from 'react'
+import { useCallback, useEffect, useState, useSyncExternalStore, type RefObject } from 'react'
 
 const EASE_OUT_FAST = 'cubic-bezier(0.2, 0.6, 0.3, 1)'
 const EASE_STANDARD = 'cubic-bezier(0.2, 0.8, 0.2, 1)'
@@ -46,6 +46,49 @@ export const ATTN = {
 
 /** 一屏同时持续在动的提醒最多几类。 */
 export const ATTN_MAX_LIVE = 2
+
+/**
+ * DOM 上常驻的提醒按这个先后抢 ATTN_MAX_LIVE 个名额（#982）：「从这里开始」的脉冲、飞往下一座的飞船、
+ * 沿路线走的光、下一座的虚线圈。数大的先得；同样大的先来先得。
+ */
+export const ATTN_PRIORITY = { beacon: 30, ship: 20, flow: 10, turn: 0 } as const
+
+type LiveClaim = { priority: number; order: number }
+const liveClaims = new Map<symbol, LiveClaim>()
+const liveListeners = new Set<() => void>()
+let liveOrder = 0
+let liveGranted: ReadonlySet<symbol> = new Set()
+
+function regrantLive() {
+  const ranked = [...liveClaims].sort(([, a], [, b]) => b.priority - a.priority || a.order - b.order)
+  liveGranted = new Set(ranked.slice(0, ATTN_MAX_LIVE).map(([id]) => id))
+  for (const listener of liveListeners) listener()
+}
+
+/**
+ * 想持续动的一类提醒先来要名额：`wanted` 为真时排队，返回这会儿能不能动。没拿到就画静止的样子。
+ * 一个组件里的一类只要一个名额，不论画了几处（两座灯塔的两束光算一类）。减弱动效时传 `wanted` 为假。
+ */
+export function useLiveAttention(priority: number, wanted: boolean): boolean {
+  const [id] = useState(() => Symbol('attention'))
+  const subscribe = useCallback((listener: () => void) => {
+    liveListeners.add(listener)
+    return () => {
+      liveListeners.delete(listener)
+    }
+  }, [])
+  const granted = useSyncExternalStore(subscribe, () => liveGranted.has(id), () => false)
+  useEffect(() => {
+    if (!wanted) return
+    liveClaims.set(id, { priority, order: liveOrder++ })
+    regrantLive()
+    return () => {
+      liveClaims.delete(id)
+      regrantLive()
+    }
+  }, [id, priority, wanted])
+  return wanted && granted
+}
 
 /** 推荐星「闪」在一个周期里占的份额，attention.css 的关键帧按它写。 */
 export const SPARK_SHARE = ATTN.spark.flash / ATTN.spark.period
@@ -152,11 +195,21 @@ export function onPageVisibility(listener: (hidden: boolean) => void): () => voi
   return () => document.removeEventListener('visibilitychange', handle)
 }
 
-/** 常驻动效该不该停：页面不可见，或 target 离开视口。 */
+/** 常驻动效该不该停：页面不可见，target 离开视口，或被盖住（它或祖先 `inert`：Ask 升起盖住首页时，#983）。 */
 export function useMotionPaused(target: RefObject<Element | null>): boolean {
   const [hidden, setHidden] = useState(pageHidden)
   const [away, setAway] = useState(false)
+  const [covered, setCovered] = useState(false)
   useEffect(() => onPageVisibility(setHidden), [])
+  useEffect(() => {
+    const element = target.current
+    if (!element || typeof MutationObserver === 'undefined') return
+    const check = () => setCovered(element.closest('[inert]') !== null)
+    const watch = new MutationObserver(check)
+    for (let node: Element | null = element; node; node = node.parentElement) watch.observe(node, { attributes: true, attributeFilter: ['inert'] })
+    check()
+    return () => watch.disconnect()
+  }, [target])
   useEffect(() => {
     const element = target.current
     if (!element || typeof IntersectionObserver === 'undefined') return
@@ -164,5 +217,5 @@ export function useMotionPaused(target: RefObject<Element | null>): boolean {
     observer.observe(element)
     return () => observer.disconnect()
   }, [target])
-  return hidden || away
+  return hidden || away || covered
 }

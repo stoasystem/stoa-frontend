@@ -1,14 +1,9 @@
-import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react'
-import { Link } from 'react-router-dom'
+import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/base/Button'
 import { LoginForm } from '@/components/auth/LoginForm'
-import { TOP_BAR, TOP_BAR_PHONE } from '@/components/base/sizes'
-import { LanguageSwitcher } from '@/components/common/LanguageSwitcher'
-import { StoaLogo } from '@/components/common/StoaLogo'
-import { useMediaQuery } from '@/hooks/layout/useMediaQuery'
+import { SkyEntryLayout } from '@/layouts/SkyEntryLayout'
 import { addressContext } from '@/lib/addressForm'
-import { stoaContactInfo } from '@/lib/brandContact'
 import { LoginNebula } from '@/pages/login/LoginNebula'
 import { prewarmBackend } from '@/services/api/backendPrewarm'
 import type { SignOutReason, TabAccount } from '@/lib/tabAccount'
@@ -18,7 +13,8 @@ import type { SignOutReason, TabAccount } from '@/lib/tabAccount'
  * the canvas tokens. The whole page is a sky surface (#13 §7, #18), so the
  * sky tokens exist everywhere inside it: #0A1020 ground, white text at the
  * canvas's four strengths, the white button, a star-gold focus ring, nothing
- * burgundy (the logo is drawn white) and nothing red.
+ * burgundy (the logo is drawn white) and nothing red. Its bar, footer and sky are
+ * SkyEntryLayout, shared with the other pages before sign-in (#980).
  *
  * Desktop: the form flush left, a small nebula on the right where the
  * candidate drew its orbit diagram (#72: the star map replaced the planet),
@@ -55,37 +51,6 @@ export type LoginMode =
       onSignInOther: () => void
     }
 
-// A quiet link (the footer) is caption white and turns white on hover.
-const linkClass =
-  'inline-flex min-h-11 items-center text-[color:var(--on-sky-text-caption)] hover:text-on-sky md:min-h-0'
-
-/** The layout's own breakpoint (Tailwind `md`); the bar and logo follow it. */
-const WIDE_LOGIN_QUERY = '(min-width: 768px)'
-
-/*
- * While the page is up, the document behind it is the sky too, so an iOS
- * overscroll or a short window never shows the light ground at the edges.
- * The colour is read from the surface itself: --sky exists only inside it.
- */
-function usePaintDocumentWithSky(surface: RefObject<HTMLElement | null>) {
-  useLayoutEffect(() => {
-    const element = surface.current
-    if (!element) return
-    const sky = getComputedStyle(element).getPropertyValue('--sky').trim()
-    if (!sky) return
-    const targets = [document.documentElement, document.body]
-    const before = targets.map((target) => target.style.backgroundColor)
-    targets.forEach((target) => {
-      target.style.backgroundColor = sky
-    })
-    return () => {
-      targets.forEach((target, index) => {
-        target.style.backgroundColor = before[index]
-      })
-    }
-  }, [surface])
-}
-
 export function LoginPage({ mode = { kind: 'signIn' } }: { mode?: LoginMode } = {}) {
   const heading =
     mode.kind === 'switched'
@@ -102,34 +67,12 @@ export function LoginPage({ mode = { kind: 'signIn' } }: { mode?: LoginMode } = 
   // A page that knows whose sign-in it is speaks to staff formally (#241).
   const context = mode.kind === 'reauth' ? addressContext(mode.account.role) : undefined
   const { t } = useTranslation(['auth', 'common'])
-  const bar = useMediaQuery(WIDE_LOGIN_QUERY) ? TOP_BAR : TOP_BAR_PHONE
-  const surface = useRef<HTMLDivElement>(null)
-  usePaintDocumentWithSky(surface)
   useEffect(() => {
     prewarmBackend()
   }, [])
 
   return (
-    <div
-      ref={surface}
-      data-surface="sky"
-      className="flex min-h-dvh flex-col bg-sky text-[color:var(--on-sky-text)]"
-      style={{ fontFamily: 'var(--font-system)' }}
-    >
-      {/* Placement, top bar: 56 high with 20 at the sides; phone 44, 16 / 8. */}
-      <header
-        className="flex items-center gap-4 border-b border-[color:var(--sky-glass-border)] pr-2 pl-4 md:px-5"
-        style={{ height: bar.height }}
-      >
-        <Link to="/" className="inline-flex min-h-11 shrink-0 items-center">
-          <StoaLogo variant="light" height={bar.logo} />
-        </Link>
-        <p className="m-0 hidden flex-1 text-center text-[13px] leading-[1.3] text-[color:var(--on-sky-text-caption)] md:block">
-          {t('auth:login.audience')}
-        </p>
-        <LanguageSwitcher variant="sky" className="ml-auto md:ml-0" />
-      </header>
-
+    <SkyEntryLayout>
       <main className="mx-auto grid w-full max-w-[1120px] flex-1 content-start gap-10 px-4 pt-4 pb-10 md:grid-cols-[minmax(0,360px)_minmax(0,1fr)] md:content-center md:items-center md:gap-[clamp(48px,8vw,120px)] md:px-12 md:py-9">
         <section aria-labelledby="login-title" className="w-full max-w-[420px] md:max-w-none">
           <p className="m-0 text-[13px] leading-[1.3] font-medium tracking-[0.4px] text-[color:var(--on-sky-text-caption)] uppercase">
@@ -181,24 +124,6 @@ export function LoginPage({ mode = { kind: 'signIn' } }: { mode?: LoginMode } = 
           </p>
         </div>
       </main>
-
-      <footer className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 px-4 py-3 text-[12px] leading-[1.3] text-[color:var(--on-sky-text-caption)] md:px-5 md:py-4">
-        <span className="py-2 md:py-0">{t('common:footer.copyright')}</span>
-        <nav aria-label={t('common:footer.legal')} className="flex flex-wrap gap-x-4 gap-y-0">
-          <Link className={linkClass} to="/support">
-            {t('common:accountMenu.help')}
-          </Link>
-          <Link className={linkClass} to="/privacy">
-            {t('common:navigation.privacy')}
-          </Link>
-          <Link className={linkClass} to="/terms">
-            {t('common:navigation.terms')}
-          </Link>
-          <a className={linkClass} href={stoaContactInfo.homepageUrl}>
-            {t('common:footer.backToHomepage')}
-          </a>
-        </nav>
-      </footer>
-    </div>
+    </SkyEntryLayout>
   )
 }

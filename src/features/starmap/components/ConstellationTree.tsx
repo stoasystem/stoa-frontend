@@ -41,6 +41,7 @@ import { useMapExtras } from '@/features/starmap/fold/mapExtras'
 import { guideSeen, LighthousePanel, Sparkle, type CornerSlot, type LighthouseTarget } from '@/features/starmap/lighthouse/LighthousePanel'
 import { lighthouseRoute, lighthouseScroll } from '@/features/starmap/lighthouse/lighthouseRoute'
 import { PLANET, type RouteStep } from '@/features/starmap/lighthouse/treeRoute'
+import { ATTN_PRIORITY, useLiveAttention } from '@/lib/attention'
 import { allBefore, tableNeeds } from '@/features/starmap/routes/routeOrder'
 import type { StarOnScreen } from '@/features/starmap/engine/starMapEngine'
 import { GLOW_REACH, usePlanetGlow } from '@/features/starmap/lighting/usePlanetGlow'
@@ -169,9 +170,13 @@ function SpaceRoute({ d, gold, dim, far }: { d: string; gold: boolean; dim?: boo
   )
 }
 
-/** 飞往下一座的小飞船：沿航线飞过去，到了再从头来；减弱动效时停在半路。 */
-function Ship({ d, still }: { d: string; still: boolean }) {
+/**
+ * 飞往下一座的小飞船：沿航线飞过去，到了再从头来；减弱动效时、或没分到动的名额时（#982）停在半路。
+ * 名额在这里要，不在树上要：名额一变只重画飞船，不重画整棵树。
+ */
+function Ship({ d, reducedMotion }: { d: string; reducedMotion: boolean }) {
   const points = d.slice(1).split('L').map((pair) => pair.split(' ').map(Number))
+  const still = !useLiveAttention(ATTN_PRIORITY.ship, !reducedMotion && points.length >= 2)
   const i = Math.max(1, Math.floor(points.length * 0.55))
   if (points.length < 2) return null
   const [[x0, y0], [x, y]] = [points[i - 1], points[i]]
@@ -190,18 +195,52 @@ function Ship({ d, still }: { d: string; still: boolean }) {
   )
 }
 
-/** 一段灯塔路线：走过的金色实线，没走过的冰蓝虚线加流动光点（减弱动效下不动）。 */
-function RouteStepLine({ d, walked, flow, far, lighthouse }: { d: string; walked: boolean; flow: boolean; far?: boolean; lighthouse?: boolean }) {
+/** 一段灯塔路线：走过的金色实线，没走过的冰蓝虚线；光由 `RouteLight` 沿整条路线走。 */
+function RouteStepLine({ d, walked, far, lighthouse }: { d: string; walked: boolean; far?: boolean; lighthouse?: boolean }) {
   return (
     <g data-lighthouse-step={walked ? 'walked' : 'ahead'} strokeLinecap="round">
       <path data-orbit-path d={d} fill="none" className={cn(walked ? 'starmap-tree-route-walked' : 'starmap-tree-route', lighthouse && !walked && 'starmap-tree-route-lighthouse', far && 'starmap-tree-route-far')} />
-      {!walked && flow && (
-        <circle r={TREE.branchWidth * 1.7} className="starmap-tree-route-flow">
-          <animateMotion dur={`${TREE.flowSeconds}s`} repeatCount="indefinite" path={d} />
-        </circle>
-      )}
     </g>
   )
+}
+
+/** 一束光沿一条路线没走过的各段依次走过，每段的快慢和从前一样（#982）：不是每段一个光点。 */
+function RouteLight({ legs, owner }: { legs: readonly string[]; owner: string }) {
+  if (legs.length === 0) return null
+  return (
+    <circle r={TREE.branchWidth * 1.7} className="starmap-tree-route-flow" data-tree-route-light={owner}>
+      <animateMotion dur={`${TREE.flowSeconds * legs.length}s`} repeatCount="indefinite" path={legs.join(' ')} />
+    </circle>
+  )
+}
+
+/** 各条路线的光一起要一个名额（#982），没分到就不画；在这里要，名额一变不重画整棵树。 */
+function RouteLights({ owners, reducedMotion }: { owners: ReadonlyMap<string, readonly string[]>; reducedMotion: boolean }) {
+  const live = useLiveAttention(ATTN_PRIORITY.flow, !reducedMotion && owners.size > 0)
+  return live ? [...owners].map(([owner, legs]) => <RouteLight key={owner} owner={owner} legs={legs} />) : null
+}
+
+/** 下一座的虚线圈：分到名额才转（#982），没分到就停在转到的地方，不回到起点。 */
+function NextRing({ reducedMotion, inset }: { reducedMotion: boolean; inset: number }) {
+  const live = useLiveAttention(ATTN_PRIORITY.turn, !reducedMotion)
+  return <span aria-hidden="true" className={cn('starmap-tree-next absolute', !reducedMotion && 'starmap-tree-next-live')} data-tree-turn-held={(!reducedMotion && !live) || undefined} style={{ inset }} />
+}
+
+/** A route's steps in the order a light walks them: from where it starts, on along each step, a branch at a time. */
+function walkOrder<T extends RouteStep>(steps: readonly T[]): T[] {
+  const ends = new Set(steps.map((step) => step.to))
+  const out: T[] = []
+  const visit = (from: string) => {
+    for (const step of steps) {
+      if (step.from !== from || out.includes(step)) continue
+      out.push(step)
+      visit(step.to)
+    }
+  }
+  for (const start of new Set(steps.filter((step) => !ends.has(step.from)).map((step) => step.from))) visit(start)
+  // A round, with no start: as they come.
+  for (const step of steps) if (!out.includes(step)) out.push(step)
+  return out
 }
 
 /** 选中后卡片里的一行：学会了的带金点。 */
@@ -674,6 +713,21 @@ export function ConstellationTree({
     [routePaths, homeRoute, homeFrom],
   )
   const shipRoute = homeRoute ? homePath : homeStep ? flown(homeStep) : undefined
+  // What keeps moving on the tree takes its places from the screen's budget (#982, `ATTN_MAX_LIVE`): the ship first,
+  // then the light along the routes, then the next one's turning ring. What gets no place stands still where it is.
+  // The light walks the lighthouses' routes and the picked one's: a planet only pointed at leaves it going where it was.
+  const lightSteps = [...routeSteps, ...pickedRoutes.map((step) => ({ ...step, owner: picked }))].filter(
+    (step, i, all) => nodeOf.has(step.to) && !all.slice(i + 1).some((other) => other.from === step.from && other.to === step.to),
+  )
+  const lightOwners = new Map<string, string[]>()
+  for (const step of walkOrder(lightSteps)) {
+    if (step.owner !== picked && !lighthouses.includes(step.owner!)) continue
+    const own = step.owner === picked
+    const back = own && step.to !== step.owner && !lighthouses.includes(step.owner!)
+    if (reached(step.to) || back || (picked && !own)) continue
+    const d = flown(step)
+    if (d) lightOwners.set(step.owner!, [...(lightOwners.get(step.owner!) ?? []), d])
+  }
   // 往上滚的树从地面看起；下一座不在画面里时，滚到看得见它。
   const homeY = home ? rest(home).y : sky.height
   const lookAtScroll = useRef<number | null>(null)
@@ -1137,14 +1191,15 @@ export function ConstellationTree({
               }
               return (
                 <g key={`${step.from}>${step.to}`} opacity={picked && !own ? TREE.pickFade : back ? TREE.backFade : undefined} data-tree-back={back || undefined} {...line} data-tree-branch={step.to} data-tree-from={step.from} data-tree-far={far || undefined}>
-                  <RouteStepLine d={d} walked={reached(step.to)} flow={!reducedMotion && !back} far={far} lighthouse={onLighthouse} />
+                  <RouteStepLine d={d} walked={reached(step.to)} far={far} lighthouse={onLighthouse} />
                 </g>
               )
             })}
+            <RouteLights owners={lightOwners} reducedMotion={reducedMotion} />
             </g>
             {home && shipRoute && (
               <g opacity={faded(home) ? TREE.pickFade : undefined} data-orbit-line={shipRoute} data-orbit-from={homeRoute ? (homeFrom ?? undefined) : homeStep?.from} data-orbit-to={home}>
-                <Ship d={shipRoute} still={reducedMotion} />
+                <Ship d={shipRoute} reducedMotion={reducedMotion} />
               </g>
             )}
           </svg>
@@ -1226,7 +1281,7 @@ export function ConstellationTree({
                     )}
                     style={{ width: side, height: side, opacity: faded(n.id) && related !== n.id ? TREE.pickFade : quiet && related !== n.id && !lighthouse ? TREE.fogOpacity : undefined }}
                   >
-                    {next && <span aria-hidden="true" className={cn('starmap-tree-next absolute', !reducedMotion && 'starmap-tree-next-live')} style={{ inset: ringInset }} />}
+                    {next && <NextRing reducedMotion={reducedMotion} inset={ringInset} />}
                     {n.band === 'gap' && <span aria-hidden="true" data-tree-gap className="starmap-tree-gap absolute" style={{ inset: ringInset }} />}
                     {p ? <TreePlanet p={p} r={r} /> : <HorizonGlyph size={side} r={r} />}
                     {p && (
