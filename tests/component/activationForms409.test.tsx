@@ -3,7 +3,7 @@
  * errors to their fields, and resume with the whole token (#409).
  *
  * - Once activation succeeds the form goes, and focus went down to the page
- *   with it (WCAG 2.4.3): it moves to the sentence saying it worked.
+ *   with it (WCAG 2.4.3): it moves to the title saying it worked.
  * - The password rules sat under the field without being read with it (1.3.1,
  *   3.3.2), and an error marked no field (3.3.1).
  * - The teacher page's "sign in to finish" link put the raw token inside the
@@ -55,12 +55,17 @@ type Page = {
     confirmPassword: string
     submit: string
     success: string
+    successTitle: string
+    deadLinkTitle: string
+    title: string
     passwordMismatch: string
     signIn: string
     missingToken: string
     errors: { password_rejected: string; invitation_expired: string; invitation_invalid: string; account_exists: string }
   }
   passwordLabel: string
+  /** The rules this page holds a password to: a teacher's asks for 12 characters. */
+  rules: string
 }
 
 const PAGES: Page[] = [
@@ -71,6 +76,7 @@ const PAGES: Page[] = [
     claimUrl: 'https://api.test/auth/invitations/claim',
     copy: enAdmin.activation,
     passwordLabel: enAuth.register.password,
+    rules: enErrors.passwordRequirements,
   },
   {
     name: 'the teacher activation',
@@ -79,6 +85,7 @@ const PAGES: Page[] = [
     claimUrl: 'https://api.test/teacher-applications/activation/claim',
     copy: enAuth.activate,
     passwordLabel: enAuth.register.password,
+    rules: enErrors.teacherPasswordRequirements,
   },
 ]
 
@@ -127,7 +134,7 @@ describe.each(PAGES)('$name', (page) => {
     page.open()
 
     const password = screen.getByLabelText(page.passwordLabel)
-    expect(password).toHaveAccessibleDescription(enErrors.passwordRequirements)
+    expect(password).toHaveAccessibleDescription(page.rules)
     expect(password).not.toHaveAttribute('aria-invalid')
     expect(screen.getByLabelText(page.copy.confirmPassword)).not.toHaveAttribute('aria-invalid')
     expect(password).not.toHaveFocus()
@@ -146,9 +153,9 @@ describe.each(PAGES)('$name', (page) => {
 
     await claim(page, { password: 'weakpass' })
 
-    await expectOnlyInvalid(page.passwordLabel, enErrors.passwordRequirements)
-    expect(screen.getByLabelText(page.passwordLabel)).toHaveAccessibleDescription(enErrors.passwordRequirements)
-    expect(screen.getAllByText(enErrors.passwordRequirements)).toHaveLength(1)
+    await expectOnlyInvalid(page.passwordLabel, page.rules)
+    expect(screen.getByLabelText(page.passwordLabel)).toHaveAccessibleDescription(page.rules)
+    expect(screen.getAllByText(page.rules)).toHaveLength(1)
   })
 
   it('ties a password the backend rejected to the password field', async () => {
@@ -160,7 +167,7 @@ describe.each(PAGES)('$name', (page) => {
     await expectOnlyInvalid(page.passwordLabel, page.copy.errors.password_rejected)
     // Read before the rules, which still stand under it.
     expect(screen.getByLabelText(page.passwordLabel)).toHaveAccessibleDescription(
-      `${page.copy.errors.password_rejected} ${enErrors.passwordRequirements}`,
+      `${page.copy.errors.password_rejected} ${page.rules}`,
     )
   })
 
@@ -185,6 +192,7 @@ describe.each(PAGES)('$name', (page) => {
       const alert = await screen.findByRole('alert')
       expect(alert).toHaveTextContent(page.copy.errors[code])
       expect(alert).toHaveFocus()
+      expect(screen.getByRole('heading', { level: 1, name: page.copy.deadLinkTitle })).toBeInTheDocument()
       expect(document.querySelector('form')).toBeNull()
       expect(screen.getByRole('link', { name: enAuth.login.howToGetAccount })).toHaveAttribute('href', '/register')
     },
@@ -195,16 +203,19 @@ describe.each(PAGES)('$name', (page) => {
 
     expect(screen.getByRole('alert')).toHaveTextContent(page.copy.missingToken)
     expect(screen.getByRole('alert')).not.toHaveFocus()
+    // Opened again from the email it may work: the title does not call it dead.
+    expect(screen.getByRole('heading', { level: 1, name: page.copy.title })).toBeInTheDocument()
     expect(document.querySelector('form')).toBeNull()
   })
 
-  it('puts focus on the sentence saying it worked, with the sign-in link next', async () => {
+  it('puts focus on the title saying it worked, with the sign-in link next', async () => {
     serveClaim(page, () => HttpResponse.json({ status: 'activated', email: 'ada@example.com' }))
     page.open()
 
     await claim(page)
 
-    const success = await screen.findByText(page.copy.success)
+    const success = await screen.findByRole('heading', { level: 1, name: page.copy.successTitle })
+    expect(screen.getByText(page.copy.success)).toBeInTheDocument()
     await waitFor(() => expect(success).toHaveFocus())
     expect(screen.queryByLabelText(page.passwordLabel)).toBeNull()
     await userEvent.setup().tab()
@@ -228,6 +239,17 @@ describe('the account activation, its date of birth', () => {
   })
 })
 
+describe('the teacher activation, its longer password', () => {
+  it('refuses 11 characters with a sentence that says 12 (#980)', async () => {
+    PAGES[1].open()
+
+    await claim(PAGES[1], { password: 'ValidPass1!' })
+
+    await expectOnlyInvalid(PAGES[1].passwordLabel, '12 characters')
+    expect(screen.queryByText(/8 characters/)).toBeNull()
+  })
+})
+
 describe('the teacher activation, signed in already', () => {
   it('keeps both ways on when the finish is refused: the account may be the wrong one', async () => {
     mswServer.use(
@@ -247,7 +269,7 @@ describe('the teacher activation, signed in already', () => {
     expect(screen.getByRole('button', { name: /Ada/ })).toBeEnabled()
   })
 
-  it('puts focus on the sentence saying it worked once the finish step goes through', async () => {
+  it('puts focus on the title saying it worked once the finish step goes through', async () => {
     mswServer.use(
       http.post('https://api.test/teacher-applications/activation/consume', () =>
         HttpResponse.json({ status: 'activated', email: 'ada@example.com' }),
@@ -262,7 +284,7 @@ describe('the teacher activation, signed in already', () => {
 
     await userEvent.setup().click(screen.getByRole('button', { name: enAuth.activate.finish }))
 
-    const success = await screen.findByText(enAuth.activate.success)
+    const success = await screen.findByRole('heading', { level: 1, name: enAuth.activate.successTitle })
     await waitFor(() => expect(success).toHaveFocus())
   })
 })

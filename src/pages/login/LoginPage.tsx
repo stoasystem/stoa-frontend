@@ -33,8 +33,8 @@ import type { SignOutReason, TabAccount } from '@/lib/tabAccount'
  */
 
 export type LoginMode =
-  /** `email` opens the form on an address, as after an activation (#626). */
-  | { kind: 'signIn'; email?: string }
+  /** `email` opens the form on an address, as after an activation (#626); `justActivated` greets that account as new (#980). */
+  | { kind: 'signIn'; email?: string; justActivated?: boolean }
   | {
       kind: 'switched'
       /** Who the browser is signed in as now. */
@@ -61,7 +61,9 @@ export function LoginPage({ mode = { kind: 'signIn' } }: { mode?: LoginMode } = 
             title: mode.reason === 'expired' ? 'auth:reauth.expiredTitle' : 'auth:reauth.elsewhereTitle',
             subtitle: 'auth:reauth.subtitle',
           }
-        : { eyebrow: 'auth:login.eyebrow', title: 'auth:login.title', subtitle: 'auth:login.subtitle' }
+        : mode.justActivated
+          ? { eyebrow: 'auth:login.eyebrow', title: 'auth:activate.loginTitle', subtitle: 'auth:activate.loginSubtitle' }
+          : { eyebrow: 'auth:login.eyebrow', title: 'auth:login.title', subtitle: 'auth:login.subtitle' }
   const name = mode.kind !== 'signIn' ? (mode.account.name ?? mode.account.email) : undefined
   const previous = mode.kind === 'switched' ? (mode.previous.name ?? mode.previous.email) : undefined
   // A page that knows whose sign-in it is speaks to staff formally (#241).
@@ -106,7 +108,8 @@ export function LoginPage({ mode = { kind: 'signIn' } }: { mode?: LoginMode } = 
                 </Button>
               </div>
             ) : (
-              <LoginForm initialEmail={mode.email} />
+              // The greeting of a new account is formal, as its activation page was.
+              <LoginForm initialEmail={mode.email} context={mode.justActivated ? 'formal' : undefined} />
             )}
           </div>
         </section>

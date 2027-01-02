@@ -52,6 +52,7 @@ type Page = {
   open: () => void
   claimUrl: string
   copy: { confirmPassword: string; submit: string; success: string; passwordMismatch: string }
+  rules: string
 }
 
 const PAGES: Page[] = [
@@ -60,12 +61,14 @@ const PAGES: Page[] = [
     open: () => renderAt('/activate', `/activate?token=${TOKEN}`, <ActivateAccountPage />),
     claimUrl: 'https://api.test/auth/invitations/claim',
     copy: enAdmin.activation,
+    rules: enErrors.passwordRequirements,
   },
   {
     name: 'the teacher activation',
     open: () => renderAt('/teacher-activate', `/teacher-activate?token=${TOKEN}`, <TeacherActivatePage />),
     claimUrl: 'https://api.test/teacher-applications/activation/claim',
     copy: enAuth.activate,
+    rules: enErrors.teacherPasswordRequirements,
   },
 ]
 
@@ -128,7 +131,7 @@ describe.each(PAGES)('$name', (page) => {
 
     await submit(page, {})
 
-    await expectOnlyInvalid(enAuth.register.password, enErrors.passwordRequirements)
+    await expectOnlyInvalid(enAuth.register.password, page.rules)
     expect(claims).toEqual([])
   })
 
