@@ -37,6 +37,9 @@ const fixtures = vi.hoisted(() => ({
 vi.mock('@/layouts/DashboardLayout', () => ({
   DashboardLayout: ({ children }: { children: ReactNode }) => <>{children}</>,
 }))
+vi.mock('@/hooks/parent/useChildLearningProgressQuery', () => ({
+  useChildLearningProgressQuery: () => ({ isLoading: false, isError: false, data: undefined }),
+}))
 vi.mock('@/hooks/parent/useChildLearningSummaryQuery', () => ({
   useChildLearningSummaryQuery: () => ({ data: fixtures.summary, isLoading: false, isError: false }),
 }))

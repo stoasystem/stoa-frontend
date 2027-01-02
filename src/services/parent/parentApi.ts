@@ -3,6 +3,7 @@ import { httpClient } from '@/services/api/httpClient'
 import type { LearningProfile } from '@/types/learningProfile'
 import type {
   ChildLearningHistoryResponse,
+  ChildLearningProgress,
   ChildLearningSummary,
   ParentChild,
 } from '@/types/parent'
@@ -38,6 +39,14 @@ export async function getChildLearningSummary(childId: string) {
 export async function getChildLearningHistory(childId: string) {
   const response = await httpClient.get<ChildLearningHistoryResponse>(
     apiPath`/parents/me/children/${childId}/history`,
+  )
+  return response.data
+}
+
+/** Stars per subject, the next one, streak, reviews due and the last four weeks. */
+export async function getChildLearningProgress(childId: string) {
+  const response = await httpClient.get<ChildLearningProgress>(
+    apiPath`/parents/me/children/${childId}/learning-progress`,
   )
   return response.data
 }
