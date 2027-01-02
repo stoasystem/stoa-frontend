@@ -81,6 +81,31 @@ for (const size of ['wide', 'phone'] as const) {
   })
 }
 
+test('review: Next pressed while a card still turns gives the question it shows the keyboard all the same', async ({ page, backend }) => {
+  installFlow(backend, [1, 3, 5])
+  await openFlow(page, SIZES.wide)
+  await page.goto('/review/reducing')
+  await answerFirst(page)
+  await page.locator('[data-review-next]').click()
+  await page.waitForTimeout(1500)
+  // Back up the queue to the one answered; its Next goes on to the second, not on the page while this turns.
+  await page.getByRole('navigation', { name: 'Questions due' }).getByRole('button').first().click()
+  await hold(page)
+  await expect(page.locator('[data-review-next]')).toHaveCount(1)
+  // Part of the way in, still moving: the clock is held there.
+  await step(page, 200)
+  await page.locator('[data-review-next]').click({ noWaitAfter: true, force: true })
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const active = document.activeElement
+        return active?.matches('[data-review-card]:not([hidden]):not([data-motion-copy] *) p[tabindex="-1"]') ? active.textContent?.slice(0, 12) : (active?.tagName ?? null)
+      }),
+    )
+    .toBe('1. A train l')
+  await letGo(page)
+})
+
 /**
  * Not a check: the frames of a turn on the held clock, to hold those of two builds side by side (#969).
  *   STOA_FRAMES_969=<dir> npx playwright test --config=playwright.dist.config.ts reviewLaidOut969 -g frames --workers=1

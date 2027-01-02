@@ -471,7 +471,9 @@ function ReviewQuestion({
   }, [laidOut])
 
   const prompt = useRef<HTMLParagraphElement>(null)
-  const wasHidden = useRef(hidden)
+  // Put on the page as the one Next shows (Next pressed while the last turn was still going, before
+  // it was laid out ahead), it is shown all the same (#969 review).
+  const wasHidden = useRef(hidden || takesKeyboard)
   useEffect(() => {
     const shown = wasHidden.current && !hidden
     wasHidden.current = hidden

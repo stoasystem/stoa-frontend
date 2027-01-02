@@ -8,6 +8,8 @@ import { StudentWorld } from './support/student'
  * from painting, with 20 heavy cards (9 lines of formulas each) and the CPU
  * slowed 4×, at a wide and a phone width. The click's Event Timing duration,
  * from the input to the next frame painted, per press; the median is printed.
+ * Also the longest task in the 1.5 s after that frame: what was moved out of the
+ * click to after the turn, when the student may already tap an answer.
  *
  * Skipped unless asked for, so that before and after are measured the same way:
  *
@@ -23,7 +25,7 @@ const prompt = (n: number) => `Question ${n}: which is right?\n${Array.from({ le
 
 const median = (values: number[]) => [...values].sort((a, b) => a - b)[values.length >> 1]
 
-const results: Record<string, { median: number; samples: number[] }> = {}
+const results: Record<string, { median: number; samples: number[]; later: { median: number; samples: number[] } }> = {}
 
 for (const viewport of [
   { name: 'wide', width: 1440, height: 900 },
@@ -33,6 +35,7 @@ for (const viewport of [
     test.skip(!out, 'a measurement: set STOA_BENCH_969 to run it')
     test.setTimeout(600_000)
     const samples: number[] = []
+    const later: number[] = []
     for (let run = 0; run < RUNS; run++) {
       await page.setViewportSize({ width: viewport.width, height: viewport.height })
       new StudentWorld(backend).install()
@@ -70,10 +73,19 @@ for (const viewport of [
       }))
       await page.addInitScript(() => {
         const clicks: number[] = []
-        ;(window as unknown as { __clicks: number[] }).__clicks = clicks
+        const ends: number[] = []
+        const tasks: { start: number; duration: number }[] = []
+        Object.assign(window, { __clicks: clicks, __ends: ends, __tasks: tasks })
         new PerformanceObserver((list) => {
-          for (const entry of list.getEntries()) if (entry.name === 'click') clicks.push(entry.duration)
+          for (const entry of list.getEntries())
+            if (entry.name === 'click') {
+              clicks.push(entry.duration)
+              ends.push(entry.startTime + entry.duration)
+            }
         }).observe({ type: 'event', durationThreshold: 16, buffered: true } as PerformanceObserverInit)
+        new PerformanceObserver((list) => {
+          for (const entry of list.getEntries()) tasks.push({ start: entry.startTime, duration: entry.duration })
+        }).observe({ type: 'longtask', buffered: true })
       })
       if (run === 0) await signInAsStudent(page)
       await page.goto('/review/reducing')
@@ -97,12 +109,21 @@ for (const viewport of [
         if (trace) await page.context().browser()!.stopTracing()
         samples.push(await page.evaluate(() => (window as unknown as { __clicks: number[] }).__clicks.at(-1)!))
         await page.waitForTimeout(1500)
+        // What is left for after the turn: the longest task from the click's frame on, to 1.5 s after it.
+        later.push(
+          await page.evaluate(() => {
+            const { __ends: ends, __tasks: tasks } = window as unknown as { __ends: number[]; __tasks: { start: number; duration: number }[] }
+            const end = ends.at(-1)!
+            return Math.round(Math.max(0, ...tasks.filter((task) => task.start >= end && task.start < end + 1500).map((task) => task.duration)))
+          }),
+        )
       }
       await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 })
       await cdp.detach()
     }
-    results[viewport.name] = { median: median(samples), samples }
+    results[viewport.name] = { median: median(samples), samples, later: { median: median(later), samples: later } }
     console.log(`#969 ${viewport.name}: median ${median(samples)} ms  [${samples.join(', ')}]`)
+    console.log(`#969 ${viewport.name}, longest task after the click: median ${median(later)} ms  [${later.join(', ')}]`)
     writeFileSync(out!, JSON.stringify(results, null, 2))
   })
 }
