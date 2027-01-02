@@ -9,7 +9,7 @@ import path from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
 import { demoClusterMap } from '@/dev/demo/clusters/demoClusterMap'
 import { nebulaDiscs } from '@/features/starmap/view/geometry'
-import { layoutClusteredSky } from '@/features/starmap/route/clusteredSky'
+import { regionSky } from '@/features/starmap/constellation/regionSky'
 import { constellationOf, layoutConstellationSky, CONSTELLATION_SKY } from '@/features/starmap/constellation/layoutConstellationSky'
 import { CONSTELLATIONS, REGIONS_137 } from '@/features/starmap/constellation/constellationSky.data'
 import { orient, StarMapEngine } from '@/features/starmap/engine/starMapEngine'
@@ -41,9 +41,9 @@ describe('星座数据', () => {
 describe.each(subjects)('layoutConstellationSky：%s', (subject) => {
   const map = demoClusterMap('en', subject)
   const sky = layoutConstellationSky(map, 'en')
-  const clustered = layoutClusteredSky(map, 'en')
+  const clustered = regionSky(map, 'en')
 
-  it('天区、nebulaId 与章节与星团布局一致，只换坐标', () => {
+  it('天区、nebulaId 与路段与 regionSky 一致，只换坐标（#835 之前比的是星团布局）', () => {
     // 卡 143：星座天空给天区加了短名，其余不变
     expect(sky.nebulae.map((n) => ({ ...n, shortName: undefined }))).toEqual(clustered.nebulae)
     expect(sky.nebulae.every((n) => typeof n.shortName === 'string' && n.shortName.length > 0)).toBe(true)

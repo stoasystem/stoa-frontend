@@ -15,7 +15,7 @@
  * cluster; the demo backend's sky (`withKnowledgeBase`) recommends the demo
  * knowledge point in mathematics instead.
  */
-import { clustersOf } from '@/features/starmap/route/clusters'
+import { planetsInRouteOrder } from '@/features/starmap/constellation/regionSky'
 import type { Galaxy, Nebula, Prerequisite, Sky, SkyNebula, Star, StarMap } from '@/features/starmap/model/starMap'
 import type { SupportedLanguage } from '@/i18n/languages'
 import { KNOWLEDGE_BASE, KNOWLEDGE_BASE_TOPICS, type KnowledgeBaseStar, type KnowledgeBaseSubject } from '@/dev/demo/clusters/knowledgeBase'
@@ -89,7 +89,7 @@ export function knowledgeBaseOf(subject: DemoClusterSubject): KnowledgeBaseStar[
 /**
  * A subject's nebulae in the backend's order: mathematics' as listed above,
  * the others' as the knowledge base numbers them. The clusters still come in
- * the cluster table's order (`clustersOf`), as in production.
+ * the region table's order (`planetsInRouteOrder`), as in production.
  */
 function nebulaeOf(subject: DemoClusterSubject, language: SupportedLanguage): Nebula[] {
   const topics = [...new Set(knowledgeBaseOf(subject).map((star) => star.topicId))]
@@ -129,17 +129,17 @@ export function demoClusterMap(language: SupportedLanguage, subject: DemoCluster
   const reviewDue = new Map<string, number>()
   let litSeen = 0
   let recommended: string | null = null
-  for (const cluster of clustersOf({ subject: subjectRef, nebulae, stars: bare, prerequisites }, language)) {
-    const lit = LIT_PER_CLUSTER[cluster.clusterId]
+  for (const planet of planetsInRouteOrder({ subject: subjectRef, nebulae, stars: bare, prerequisites }, language)) {
+    const lit = LIT_PER_CLUSTER[planet.regionId]
     if (lit === undefined) continue
-    cluster.stars.forEach((star, i) => {
+    planet.stars.forEach((star, i) => {
       if (i < lit) {
         state.set(star.unitId, 'lit')
         if (litSeen % 6 === 0) reviewDue.set(star.unitId, 1 + (litSeen % 4))
         litSeen += 1
       } else if (i === lit) {
         state.set(star.unitId, 'in_progress')
-        if (cluster.clusterId === RECOMMENDED_IN[subject]) recommended = star.unitId
+        if (planet.regionId === RECOMMENDED_IN[subject]) recommended = star.unitId
       }
     })
   }
