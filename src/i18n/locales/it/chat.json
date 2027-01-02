@@ -15,7 +15,7 @@
   },
   "teacher": {
     "errors": {
-      "planDenied": "Il supporto dell’insegnante non è ancora attivo per questo account. Un’amministrazione STOA può aggiungerlo.",
+      "planDenied": "Il supporto dell’insegnante non è ancora attivo per questo account. L’amministrazione STOA può aggiungerlo.",
       "allowanceExhausted": "Le richieste di questa settimana sono esaurite. Torneranno disponibili la prossima settimana.",
       "alreadyOpen": "Per questa conversazione c’è già una richiesta aperta.",
       "temporary": "Il supporto dell’insegnante è occupato in questo momento. Riprova tra poco.",
@@ -43,7 +43,7 @@
   "conversations": "Conversazioni",
   "newConversationReady": "Pronto per una nuova domanda.",
   "stopGenerating": "Interrompi generazione",
-  "needHelpFromTeacher": "Hai bisogno dell'aiuto di un insegnante?",
+  "needHelpFromTeacher": "Hai bisogno dell’aiuto di un insegnante?",
   "roles": {
     "teacher": "Insegnante",
     "system": "Sistema",

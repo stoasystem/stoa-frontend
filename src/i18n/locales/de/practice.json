@@ -2,23 +2,23 @@
   "assignments": {
     "eyebrow": "Üben",
     "title": "Meine Aufgaben",
-    "description": "Verstehe, welche Übung zugewiesen wurde, worauf sie zielt und was als Nächstes zu tun ist.",
+    "description": "Die Übungen, die für dich ausgesucht wurden: warum du sie bekommst und was du als Nächstes machst.",
     "loading": "Deine Aufgaben werden geladen ...",
     "failed": "Aufgaben konnten nicht geladen werden",
-    "empty": "Derzeit warten keine geprüften Aufgaben.",
+    "empty": "Gerade hast du keine Aufgaben.",
     "source": "Quelle",
     "target": "Ziel",
     "due": "Fällig",
     "noDueDate": "Kein Fälligkeitsdatum",
     "subjectPending": "Fach offen",
     "topicPending": "Thema offen",
-    "whyThisAppeared": "Warum das hier erscheint",
-    "defaultRationale": "Diese Übung wurde aus geprüften Lernsignalen ausgewählt, damit deine nächste Arbeit fokussiert bleibt.",
+    "whyThisAppeared": "Warum du das bekommst",
+    "defaultRationale": "Ausgesucht nach deinen Fragen und Antworten, damit du als Nächstes übst, was dir am meisten hilft.",
     "sources": {
-      "automation": "Automatisch erstellte Übung",
-      "ai_draft": "Von Lehrpersonen geprüfte KI-Übung",
-      "curriculum_exercise": "Übung aus dem Lehrplan",
-      "reviewed": "Geprüfte Übung"
+      "automation": "Von STOA vorgeschlagen",
+      "ai_draft": "Von STOA erstellt, von einer Lehrperson geprüft",
+      "curriculum_exercise": "Aus dem Lehrplan",
+      "reviewed": "Von einer Lehrperson geprüft"
     },
     "nextAction": {
       "completed": "Rückmeldung ansehen",
@@ -30,7 +30,6 @@
     "openTopic": "Auf der Sternkarte zeigen",
     "untitled": "Aufgabe",
     "failedBody": "Versuch es gleich noch einmal.",
-    "currentTarget": "dein aktuelles Lernziel",
     "status": {
       "draft": "Entwurf",
       "recommended": "Empfohlen",
@@ -42,8 +41,10 @@
       "unknown": "Status nicht verfügbar"
     },
     "automationExplanation": {
-      "teacherApproved": "Deine Lehrperson hat eine Übung zu {{topic}} freigegeben, passend zu deinen letzten Lernsignalen.",
-      "reviewed": "Zu {{topic}} wurde eine geprüfte Übung vorbereitet, passend zu deinen letzten Lernsignalen."
+      "teacherApproved": "STOA hat diese Übung zu {{topic}} vorgeschlagen, und deine Lehrperson war einverstanden.",
+      "reviewed": "Eine Übung zu {{topic}} liegt für dich bereit, passend zu dem, was du zuletzt gelernt hast.",
+      "teacherApprovedNoTopic": "STOA hat diese Übung vorgeschlagen, und deine Lehrperson war einverstanden.",
+      "reviewedNoTopic": "Eine Übung liegt für dich bereit, passend zu dem, was du zuletzt gelernt hast."
     },
     "linkLoading": "Wird gesucht…",
     "linkFailed": "Der Weg zu dieser Übung konnte nicht geladen werden.",
