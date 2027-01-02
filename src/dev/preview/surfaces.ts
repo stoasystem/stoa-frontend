@@ -93,7 +93,7 @@ const { subjectId, unitId } = DEMO_KNOWLEDGE_POINT
 /**
  * The star cluster the demo knowledge point is in (#747): the demo backend
  * puts it in the knowledge base's Geometry (`withKnowledgeBase`), which
- * `route/clusters.ts` gathers into the region `math-circles-similarity-trig`
+ * `constellation/regionSky.ts` gathers into the region `math-circles-similarity-trig`
  * (card 137; the mathematics re-cut of stoa-backend#753).
  * Spelled out: no application module loads before the preview's interception.
  */
@@ -111,7 +111,7 @@ const skillPath = (unit: string, skillId: string) => `/chapter/${unit}?skill=${e
 
 /**
  * The physics star cluster of `DEMO_BRIDGE_STAR` (#747): the demo backend puts Refraction in the
- * knowledge base's Sound and light (`withKnowledgeBase`), which `route/clusters.ts` gathers into
+ * knowledge base's Sound and light (`withKnowledgeBase`), which `constellation/regionSky.ts` gathers into
  * Oscillations, sound and light (card 137). Spelled out, like `clusterId`.
  */
 const DEMO_BRIDGE_CLUSTER = 'physics-waves-sound-light'

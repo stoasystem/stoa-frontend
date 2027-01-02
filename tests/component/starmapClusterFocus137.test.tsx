@@ -15,7 +15,7 @@ import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { demoClusterMap } from '@/dev/demo/clusters/demoClusterMap'
 import { demoKnowledgeMap } from '@/dev/preview/lighting'
-import { CLUSTER_TABLE } from '@/features/starmap/route/clusters'
+import { REGIONS_137 } from '@/features/starmap/constellation/constellationSky.data'
 import { SHORT_NAMES } from '@/features/starmap/constellation/shortNames.data'
 import { nextSubject, progressInOrder, regionById, regionProgress } from '@/features/starmap/constellation/regions'
 import { regionMembers } from '@/features/starmap/components/RegionShell'
@@ -49,7 +49,7 @@ function knowledgeBaseSky(): KnowledgeMapResponse {
   }
 }
 
-const CLUSTERS = CLUSTER_TABLE.filter((d) => d.clusterId.startsWith('math-')).map((d) => d.clusterId)
+const CLUSTERS = REGIONS_137.filter((r) => r.subjectId === 'math').map((r) => r.regionId)
 
 beforeEach(async () => {
   await i18n.changeLanguage('en')

@@ -6,7 +6,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { demoClusterMap } from '@/dev/demo/clusters/demoClusterMap'
-import { CLUSTER_TABLE } from '@/features/starmap/route/clusters'
+import { REGIONS_137 } from '@/features/starmap/constellation/constellationSky.data'
 import { StarMapEngine } from '@/features/starmap/engine/starMapEngine'
 import { createCanvas2DRenderer } from '@/features/starmap/render/canvas2d'
 import { boxesOverlap } from '@/features/starmap/render/labels'
@@ -97,7 +97,7 @@ function wholeView(width: number, height: number, data: KnowledgeMapResponse = s
 }
 
 // 卡 137：每科的星团换成星座区，数学 16 个。
-const regionsOf = (subject: string) => CLUSTER_TABLE.filter((d) => d.clusterId.startsWith(`${subject}-`)).map((d) => d.clusterId)
+const regionsOf = (subject: string) => REGIONS_137.filter((r) => r.subjectId === subject).map((r) => r.regionId)
 
 /*
  * 卡 138 A：第 1 级是单星座转盘，区名、星座名写在正中星座下的信息卡里，画布上不再写区名。

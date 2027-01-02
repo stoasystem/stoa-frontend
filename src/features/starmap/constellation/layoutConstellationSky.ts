@@ -1,10 +1,10 @@
 /*
  * 卡 136/137：学科星图按真实星座布局。
  *
- *   - 天区 = 星座区（route/clusters.ts，来自重组表）：区里的知识点按学习顺序排成一条路线，
+ *   - 天区 = 星座区（constellation/regionSky.ts，来自重组表）：区里的知识点按学习顺序排成一条路线，
  *     表外的知识点（后端新加的）接在最后；表外的天区没有路线，星排成向日葵点阵。真实星座的名字和图形
  *     哪里都不再出现，收藏册的徽章画的也是星球自己（#871）。
- *   - 先用 layoutClusteredSky 得到天区、章节和 nebulaId，这些语义一律不变，只改坐标。
+ *   - 天区、每颗星的 nebulaId 和路段（routeChapterId）来自 regionSky；这里只给坐标和星座图形。
  *   - 同一学科的星座区按重组表的次序一格接一格排进网格，不分组（#859）。画出来的次序是转盘的（`carouselConstellationSky`）。
  *     每格装得下它的天区圆，天区圆互不相交；学科之间照旧沿带子排开。
  *
@@ -12,8 +12,7 @@
  */
 import { GALAXY_GAP } from '@/features/starmap/layout/layout'
 import type { Nebula, Star, StarMap } from '@/features/starmap/model/starMap'
-import { CLUSTER_TABLE, type ClusterDefinition } from '@/features/starmap/route/clusters'
-import { layoutClusteredSky, type ClusteredSky, type ClusterRegion } from '@/features/starmap/route/clusteredSky'
+import { regionSky } from '@/features/starmap/constellation/regionSky'
 import { CONSTELLATIONS, REGIONS_137 } from '@/features/starmap/constellation/constellationSky.data'
 import { SHORT_NAMES } from '@/features/starmap/constellation/shortNames.data'
 import type { ConstellationData, ConstellationFigure, FigurePoint, RegionData } from '@/features/starmap/constellation/constellationTypes'
@@ -135,29 +134,37 @@ function gridOfFigures(figures: readonly LocalFigure[], cols: number) {
   return { centres, w: cols * (cellW + c.gapX), h: y, cellW, cellH }
 }
 
-export type ConstellationSky = ClusteredSky & {
+/** 一个星座区在天空里占的圆，与星同一套坐标。 */
+export type RegionDisc = { x: number; y: number; r: number }
+
+export type ConstellationSky = {
+  nebulae: Nebula[]
+  stars: Star[]
+  regions: Map<string, RegionDisc>
+  /** 一个星步在天空坐标里多长。 */
+  unit: number
   /** 每个星座区的星座图，坐标与星同一套。 */
   figures: ConstellationFigure[]
 }
 
 /**
- * 输出与 layoutClusteredSky 兼容（nebulae 是星座区、星的 nebulaId 是区 id、routeChapterId 照旧），
- * 只是坐标换成星座；另给出 figures，星多了 topicId。
+ * nebulae 是星座区、星的 nebulaId 是区 id、routeChapterId 是它在区里路线上的路段（regionSky）；
+ * 坐标按星座区的网格；另给出 figures，星多了 topicId。`seed` 留给调用方（readModelSource），布局本身没有随机量。
  */
 export function layoutConstellationSky(
   map: Pick<StarMap, 'nebulae' | 'stars' | 'prerequisites' | 'subjects' | 'subject'>,
   language: SupportedLanguage,
-  { table = CLUSTER_TABLE, seed = 116 }: { table?: readonly ClusterDefinition[]; seed?: number } = {},
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars -- kept for the callers, see above
+  _options: { seed?: number } = {},
 ): ConstellationSky {
-  const base = layoutClusteredSky(map, language, { table, seed })
+  const base = regionSky(map, language)
   const subjectOf = new Map(base.nebulae.map((n) => [n.topicId, n.subjectId ?? map.subject.subjectId]))
   const membersOf = new Map<string, Star[]>()
   for (const star of base.stars) membersOf.set(star.nebulaId, [...(membersOf.get(star.nebulaId) ?? []), star])
 
   const figuresOf = new Map<string, LocalFigure[]>()
   for (const nebula of base.nebulae) {
-    const definition = table.find((d) => d.clusterId === nebula.topicId)
-    const figure = layoutFigure(nebula.topicId, nebula.name, definition?.unitIds, membersOf.get(nebula.topicId) ?? [])
+    const figure = layoutFigure(nebula.topicId, nebula.name, regionById.get(nebula.topicId)?.units, membersOf.get(nebula.topicId) ?? [])
     const subjectId = subjectOf.get(nebula.topicId)!
     figuresOf.set(subjectId, [...(figuresOf.get(subjectId) ?? []), figure])
   }
@@ -171,7 +178,7 @@ export function layoutConstellationSky(
   const k = 1 / (galaxies.reduce((sum, g) => sum + g.w + gap, 0) || 1)
 
   const placedAt = new Map<string, Point>()
-  const regionMap = new Map<string, ClusterRegion>()
+  const regionMap = new Map<string, RegionDisc>()
   const figures: ConstellationFigure[] = []
   let cursor = gap / 2
   for (const galaxy of galaxies) {
@@ -209,7 +216,7 @@ export function layoutConstellationSky(
     ...withShort(star.unitId, language),
   }))
   const nebulae: Nebula[] = base.nebulae.map((nebula) => ({ ...nebula, ...withShort(nebula.topicId, language) }))
-  return { ...base, nebulae, stars, regions: regionMap, unit: k, figures }
+  return { nebulae, stars, regions: regionMap, unit: k, figures }
 }
 
 const compacted = new WeakMap<object, { figures: Arrangeable['figures']; stars: StarMap['stars']; moved: ConstellationFigure[] }>()

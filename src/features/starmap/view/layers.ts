@@ -16,7 +16,7 @@
  * dimensions: a long move pulls back first, a short one zooms straight in.
  */
 import type { Star, StarMap } from '@/features/starmap/model/starMap'
-import { clusterIdOf } from '@/features/starmap/route/clusters'
+import { regionOfTopic } from '@/features/starmap/constellation/regionSky'
 import { baseScale, overviewView, usableHeight, type Bounds, type View, type Viewport } from '@/features/starmap/view/camera'
 import { CLUSTER_FRAME, LEVELS, SHEET, ZOOM } from '@/features/starmap/view/semanticZoom'
 import type { NebulaDisc } from '@/features/starmap/view/geometry'
@@ -214,7 +214,7 @@ export function resolveTarget(map: StarMap, topicId: string | undefined, unitId:
   // The map's nebulae are star clusters (#747), and a link made from the
   // backend's own topic (the chapter, Ask, a lighting) names the topic: its
   // cluster is meant, else the cluster of the star it names. 卡 137：一个主题分在几个星座区，点名的星在哪个区就去哪个区。
-  const nebulaId = (named && hasStars(named.nebulaId) ? named.nebulaId : undefined) ?? [topicId, clusterIdOf(topicId)].find(hasStars) ?? named?.nebulaId
+  const nebulaId = (named && hasStars(named.nebulaId) ? named.nebulaId : undefined) ?? [topicId, regionOfTopic(topicId)].find(hasStars) ?? named?.nebulaId
   if (!nebulaId) return { layer: 'map' }
   const star = named?.nebulaId === nebulaId ? named : undefined
   if (!star) return { layer: 'nebula', nebulaId }

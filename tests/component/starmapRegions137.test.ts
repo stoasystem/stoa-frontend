@@ -8,7 +8,9 @@ import { demoClusterMap, knowledgeBaseOf } from '@/dev/demo/clusters/demoCluster
 import { CONSTELLATIONS, REGIONS_137 } from '@/features/starmap/constellation/constellationSky.data'
 import { allRegions, nextSubject, regionById, regionOfUnit, regionProgress, regionsOf, subjectRegionProgress, SUBJECT_CYCLE } from '@/features/starmap/constellation/regions'
 import type { Star } from '@/features/starmap/model/starMap'
-import { CLUSTER_TABLE, clustersOf, LEGACY_CLUSTER_REDIRECT, redirectedClusterId } from '@/features/starmap/route/clusters'
+import { layoutConstellationSky } from '@/features/starmap/constellation/layoutConstellationSky'
+import { clusterFocus, LEGACY_CLUSTER_REDIRECT } from '@/features/starmap/route/clusterFocus'
+import { clusterPath } from '@/features/starmap/view/layers'
 import de from '@/i18n/locales/de/starmap.json'
 import en from '@/i18n/locales/en/starmap.json'
 import fr from '@/i18n/locales/fr/starmap.json'
@@ -27,9 +29,9 @@ describe('71 个星座区覆盖全部知识点', () => {
     for (const unitId of units) expect(regionOfUnit(unitId)?.units).toContain(unitId)
   })
 
-  it('每科的区数：数学 30、英语 20、物理 10、德语 11，CLUSTER_TABLE 与之同序', () => {
+  it('每科的区数：数学 30、英语 20、物理 10、德语 11，与数据表同序', () => {
     expect(['math', 'english', 'physics', 'german'].map((s) => regionsOf(s).length)).toEqual([30, 20, 10, 11])
-    expect(CLUSTER_TABLE.map((d) => d.clusterId)).toEqual(allRegions().map((r) => r.regionId))
+    expect(REGIONS_137.map((r) => r.regionId)).toEqual(allRegions().map((r) => r.regionId))
     expect(regionsOf('chemistry')).toEqual([])
   })
 
@@ -172,7 +174,15 @@ describe('星座区进度：状态与下一颗', () => {
 })
 
 describe('旧星团 id 重定向到旧星团第一个知识点所在的区', () => {
-  const clusters = clustersOf(demoClusterMap('en'), 'en')
+  const raw = demoClusterMap('en')
+  const map = { ...raw, ...layoutConstellationSky(raw, 'en') }
+  // Where the address sends an old id: the region, or null when it is not sent anywhere else.
+  const redirectedClusterId = (id: string, star: string | null = null) => {
+    const focus = clusterFocus(map, id, star, 'en')
+    if (focus.kind === 'focus') return null
+    const region = focus.to.match(/\/cluster\/([^?]+)/)?.[1]
+    return region ?? null
+  }
 
   it('每个旧 id 都指向一个现存的区，旧 id 本身已不是区', () => {
     expect(Object.keys(LEGACY_CLUSTER_REDIRECT)).toHaveLength(23)
@@ -183,14 +193,15 @@ describe('旧星团 id 重定向到旧星团第一个知识点所在的区', () 
   })
 
   it('数学四个旧星团', () => {
-    expect(['numbers', 'geometry', 'algebra', 'data'].map((id) => redirectedClusterId(clusters, id))).toEqual(['math-counting-to-1000', 'math-plane-shapes', 'math-linear-equations', 'math-data-chance'])
+    expect(['numbers', 'geometry', 'algebra', 'data'].map((id) => redirectedClusterId(id))).toEqual(['math-counting-to-1000', 'math-plane-shapes', 'math-linear-equations', 'math-data-chance'])
   })
 
   it('带着 ?star= 时去那颗星所在的区；现存区与未知 id 不重定向', () => {
-    expect(redirectedClusterId(clusters, 'geometry', 'geometrie-trigonometrie')).toBe('math-circles-similarity-trig')
-    expect(redirectedClusterId(clusters, 'geometry', 'nobody')).toBe('math-plane-shapes')
-    expect(redirectedClusterId(clusters, 'math-counting-to-1000')).toBeNull()
-    expect(redirectedClusterId(clusters, 'nowhere')).toBeNull()
+    expect(redirectedClusterId('geometry', 'geometrie-trigonometrie')).toBe('math-circles-similarity-trig')
+    expect(clusterFocus(map, 'geometry', 'geometrie-trigonometrie', 'en')).toEqual({ kind: 'redirect', to: clusterPath('math', 'math-circles-similarity-trig', 'geometrie-trigonometrie') })
+    expect(redirectedClusterId('geometry', 'nobody')).toBe('math-plane-shapes')
+    expect(redirectedClusterId('math-counting-to-1000')).toBeNull()
+    expect(redirectedClusterId('nowhere')).toBeNull()
   })
 })
 

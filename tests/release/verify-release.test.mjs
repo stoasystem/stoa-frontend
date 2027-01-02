@@ -310,6 +310,11 @@ test('the PR gate runs each static check and the build as steps that can fail it
         '  https://raw.githubusercontent.com/stoasystem/stoa-backend/main/docs/security/route-authorization-inventory.json',
         'npm run check:api-contract -- --inventory /tmp/route-inventory.json',
       ].join('\n'),
+      [
+        'curl -fsSL -o /tmp/constellation-zones.json \\',
+        '  https://raw.githubusercontent.com/stoasystem/stoa-backend/main/src/stoa/services/constellation_zones.json',
+        'node scripts/check-zones.mjs --zones /tmp/constellation-zones.json',
+      ].join('\n'),
       'npm run check:untranslated',
       'npm run check:eszett',
       'npm run check:contrast',
@@ -320,6 +325,14 @@ test('the PR gate runs each static check and the build as steps that can fail it
     const runs = gatingRuns(workflow, job)
     assert.deepEqual(commands.filter((command) => !runs.includes(command)), [], `${job} runs every one of these`)
   }
+})
+
+// #835: the zones guard reads the backend's main. In the deploy it would let a
+// zone added in the backend stop an unrelated frontend fix, so it is the PR
+// gate's alone.
+test('the zones guard runs in the PR gate, not in the production deploy', async () => {
+  const deploy = await readWorkflow('deploy-production.yml')
+  assert.ok(!deploy.includes('check-zones'), 'deploy-production does not run the zones guard')
 })
 
 test('the PR gate\'s summary job always runs and passes only when every job succeeded', async () => {

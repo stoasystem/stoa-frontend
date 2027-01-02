@@ -27,7 +27,7 @@
    - 灯塔路线画在树上：顺着树枝，从学生已到达的最近一座祖先（或者从行星）一直画到灯塔。走过的段落是金色实线，没走过的是冰蓝色虚线。
    - **地平线章节**（stoasystem/stoa-backend#763 的 `horizonChapters`）只有名字和依赖，没有题目，画在雾的外缘，只能当灯塔，不能点进去学。
    - 灯塔按钮是右下角按钮列里的一个图标按钮，跟随 UI 打磨（#821）定的「角上只放图标按钮」。
-8. **星座区与星座一一对应**：41 个 id。区表和区间依赖以后端为准（stoasystem/stoa-backend#758），前端不再另存一份；数学与物理之间的跨学科前置见 stoasystem/stoa-backend#759。
+8. **星座区与星座一一对应**：41 个 id。区表和区间依赖以后端为准（stoasystem/stoa-backend#758），前端不再另存一份；数学与物理之间的跨学科前置见 stoasystem/stoa-backend#759。（2027-01-02 补记：前端那份区表留作副本，由 PR 门禁与后端比对，见文末「第 8 条补记」。）
 9. **颜色与无障碍**：金色只表示学过（点亮）；路线用冷白到冷蓝；信息不只靠颜色传达；可以只用键盘操作；尊重「减弱动效」设置。
 
 ## 2026-12-22 修订：星球与航线
@@ -189,6 +189,15 @@ stoasystem/stoa-frontend#871、#859。产品负责人：现在已经没有星座
 - **点得比答案早**：卡片和路线当场出现；答案在 0.35 秒内到、又不碍着卡片，才滑，否则这一次不动。没有 Worker 时也是不动，其余照旧。
 - 信息卡有地方就给足高度，不再为了靠近而压矮。
 - 位置怎么找在 `src/features/starmap/fold/pickLayout.ts`，何时算在 `components/usePickLayout.ts`，怎么滑在 `components/useOrbitSlide.ts`；规矩由 `tests/component/pickLayoutScan*.test.tsx` 在四科六种宽度下逐颗检查。
+
+## 2027-01-02 第 8 条补记：前端那份区表留作副本
+
+清理旧星团代码时（stoasystem/stoa-frontend#835）发现，前端的区表 `REGIONS_137`（`src/features/starmap/constellation/constellationSky.data.ts`）现在还删不掉：
+
+- **首帧、离线和没有星图的页面要用它。** 后端的区表随 `/practice/knowledge-map` 一起下发，拿到星图之前没有；而 `constellation/regions.ts` 有三十来个同步调用方，其中章节页的返回链接、收藏册这些地方手里根本没有星图。全换成后端的，这些地方要么等星图（首帧变慢、会闪），要么断网时没有区表。
+- **后端的表少两样。** `constellation_zones.json` 只有 id、学科、四语名和星序；前端还靠区表里的主题（topics）给表外的新知识点归区，靠星座（constellation）决定一颗星球怎么画。
+
+所以第 8 条改为：**区表仍以后端为准；前端保留一份副本，只为首帧、离线和没有星图的页面。** 副本由 PR 门禁里的 `scripts/check-zones.mjs` 把守：每个 PR 拿后端 main 的 `constellation_zones.json` 逐区比对区、次序、学科、星序和四语名，不一致就拦下，并写明该改哪些文件。生产部署不跑这道检查，后端加一个区只会拦下一个前端 PR，不会挡住已经在路上的无关修复。主题和星座只有副本有，比对不到；要让后端也带上这两样，得先在后端加，再谈删副本。
 
 ## 本地真实数据样品学到的两件事
 

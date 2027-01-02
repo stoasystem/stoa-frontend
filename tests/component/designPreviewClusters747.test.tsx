@@ -23,8 +23,9 @@ import { DEMO_BRIDGE_STAR, DEMO_KNOWLEDGE_POINT } from '@/dev/demo/sky/demoSky'
 import { demoKnowledgeMap } from '@/dev/preview/lighting'
 import { SURFACES } from '@/dev/preview/surfaces'
 import { projectStarMap } from '@/features/starmap/readModelSource'
-import { CLUSTER_TABLE, clustersOf } from '@/features/starmap/route/clusters'
-import { regionById } from '@/features/starmap/constellation/regions'
+import { REGIONS_137 } from '@/features/starmap/constellation/constellationSky.data'
+import { planetsInRouteOrder } from '@/features/starmap/constellation/regionSky'
+import { regionById, regionProgress } from '@/features/starmap/constellation/regions'
 import { resolveTarget } from '@/features/starmap/view/layers'
 
 vi.mock('@/services/analytics/analyticsClient', () => ({ trackEvent: vi.fn() }))
@@ -33,25 +34,25 @@ vi.mock('@/services/practice/practiceApi', async (importOriginal) => ({
   getKnowledgeMap: vi.fn(),
 }))
 
-const regionsOf = (subject: string) => CLUSTER_TABLE.filter((d) => d.clusterId.startsWith(`${subject}-`)).map((d) => d.clusterId)
+const regionsOf = (subject: string) => REGIONS_137.filter((r) => r.subjectId === subject).map((r) => r.regionId)
 
 describe('the design preview star map (#747)', () => {
   const map = projectStarMap(demoKnowledgeMap(1000), { subjectId: 'math', language: 'en' })
-  const clusters = clustersOf(map, 'en')
+  const clusters = planetsInRouteOrder(map, 'en')
 
   it('is mathematics in thirty constellation regions', () => {
-    expect(clusters.map((cluster) => cluster.clusterId)).toEqual(regionsOf('math'))
-    expect(clusters.reduce((sum, cluster) => sum + cluster.total, 0)).toBe(102)
+    expect(clusters.map((cluster) => cluster.regionId)).toEqual(regionsOf('math'))
+    expect(clusters.reduce((sum, cluster) => sum + cluster.stars.length, 0)).toBe(102)
   })
 
   it('opens Circles, similarity and trigonometry on the demo knowledge point, which has a chapter', () => {
-    const geometry = clusters.find((cluster) => cluster.clusterId === 'math-circles-similarity-trig')!
-    expect(geometry.next?.unitId).toBe(DEMO_KNOWLEDGE_POINT.unitId)
-    expect(geometry.next?.chapter.lessonCount).toBeGreaterThan(0)
+    const next = regionProgress(map, 'math-circles-similarity-trig').nextUnitId
+    expect(next).toBe(DEMO_KNOWLEDGE_POINT.unitId)
+    expect(map.stars.find((star) => star.unitId === next)!.chapter.lessonCount).toBeGreaterThan(0)
   })
 
   it('draws physics, German and English from the knowledge base too, in clusters, and keeps chemistry a cluster a topic', () => {
-    const of = (subjectId: string) => clustersOf(projectStarMap(demoKnowledgeMap(1000), { subjectId, language: 'en' }), 'en')
+    const of = (subjectId: string) => planetsInRouteOrder(projectStarMap(demoKnowledgeMap(1000), { subjectId, language: 'en' }), 'en').map((p) => ({ clusterId: p.regionId, stars: p.stars, total: p.stars.length }))
     expect(of('physics').map((cluster) => cluster.clusterId)).toEqual(regionsOf('physics'))
     expect(of('physics').reduce((sum, cluster) => sum + cluster.total, 0)).toBe(36)
     // Refraction, the demo sky's star that builds on the demo knowledge point, joins Oscillations, sound and light.
@@ -159,7 +160,7 @@ describe('the design preview mounts the production star map source (#747)', () =
     const whole = SURFACES.find((s) => s.id === `map-${subject}`)!
     const panorama = mount(whole.path(1000).split('?')[0])
     await waitFor(() => expect(panorama.container.querySelector('[data-starmap-stage]')).not.toBeNull())
-    const own = clustersOf(projectStarMap(demoKnowledgeMap(1000), { subjectId: subject, language: 'en' }), 'en').map((c) => c.clusterId)
+    const own = planetsInRouteOrder(projectStarMap(demoKnowledgeMap(1000), { subjectId: subject, language: 'en' }), 'en').map((p) => p.regionId)
     const links = [...panorama.container.querySelectorAll<HTMLElement>('[data-tree-node]:not([data-motion-copy] *)')].map((node) => node.dataset.treeNode)
     expect(links).toEqual(expect.arrayContaining(own))
     panorama.unmount()

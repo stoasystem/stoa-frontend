@@ -167,9 +167,9 @@ export type Star = {
   /** Lost a star quiz and not lit since, cooldown over or not (stoa-backend#765); a gap's evidence. */
   starQuizLost?: boolean
   /**
-   * The chapter of its star cluster's route this star sits in (#747, `route/chapters.ts`), set
-   * where the sky is laid out as star clusters (`layoutClusteredSky`). Its presence marks such a
-   * sky: the lines between chapters and between clusters are then drawn for a star in focus only.
+   * The stretch of its planet's route this star sits in (#747; `constellation/regionRoute.ts` since
+   * #835), set where the sky is laid out in planets (`layoutConstellationSky`). Its presence marks such a
+   * sky: the lines between stretches and between planets are then drawn for a star in focus only.
    */
   routeChapterId?: string
   /** 卡 136：它所属的主题，即天区化之前的 nebulaId；星座布局才给。 */
