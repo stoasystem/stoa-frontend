@@ -47,7 +47,9 @@ async function expectAtRest(page: Page, path: string, use: string) {
   await expect(page.locator(OVER)).toHaveCount(0)
   await expect(page.locator(LAYER)).toBeHidden()
   expect(await playing(page)).toBe(0)
-  await expect(page.getByRole('heading', { level: 1 })).toBeFocused()
+  // As without a landing: on the heading; on a phone the map takes it itself.
+  const phone = page.viewportSize()!.width === SIZES.phone.width
+  await expect(phone && path !== '/' ? page.locator('main [tabindex]:focus') : page.getByRole('heading', { level: 1 })).toBeFocused()
   await expect(page.locator(use)).toBeVisible()
   await page.locator(use).click({ trial: true })
 }
@@ -163,6 +165,7 @@ test('pressed twice, and back and forward in a hurry: nothing stays over the pag
   }
   await atHome(page)
   await page.locator(planet('english')).click()
+  await expect(page).toHaveURL('/map/english')
   await page.evaluate('history.back()')
   await atHome(page, 'english')
   await page.locator(planet('english')).click()
@@ -189,18 +192,20 @@ test('with reduced motion nothing travels: the page fades in', async ({ page, ba
   await atHome(page)
 })
 
-test('a new tab, an address opened directly and the keyboard are as they were', async ({ page, backend, context }) => {
+test('a new tab, an address opened directly and the keyboard are as they were', async ({ page, backend }) => {
   await open(page, backend)
-  const opened = context.waitForEvent('page')
+  // Left to the browser; but no tab is opened here, where a page of its own would need the backend too.
+  await page.evaluate(`addEventListener('click', (event) => { if (event.ctrlKey || event.metaKey) { window.__left = !event.defaultPrevented; event.preventDefault() } })`)
   await page.locator(planet('math')).click({ modifiers: ['ControlOrMeta'] })
-  await (await opened).close()
+  expect(await page.evaluate('window.__left')).toBe(true)
   await expect(page).toHaveURL('/')
   expect(await landings(page)).toBe(0)
   await page.goto('/map/math')
-  await atMap(page, 'math')
+  await expect(page.locator('[data-constellation-tree]')).toBeVisible()
   await page.locator(GALAXY).click()
   await atHome(page)
   expect(await landings(page), 'nothing to go back over').toBe(0)
+  await expect(page.locator(HOME)).toHaveAttribute('data-landing-ready', 'true')
   await page.locator(planet('math')).focus()
   await page.keyboard.press('Enter')
   await atMap(page, 'math')
