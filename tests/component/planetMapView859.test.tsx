@@ -166,7 +166,7 @@ describe('点岛时的放大', () => {
     const [behind, above] = [document.createElement('div'), document.createElement('div')]
     document.body.append(above)
     const giveUp = vi.fn()
-    return { above, giveUp, zoom: islandZoom(root.parentElement, 'd', '/map/math/x', { layers: { behind, above }, giveUp })! }
+    return { above, giveUp, zoom: islandZoom(root.parentElement, 'd', '/map/math/x', { layers: { behind, above }, giveUp, goBack: vi.fn() })! }
   }
 
   it('地图的一张静止副本放大，里面的页面到了才散开；到头就收走', () => {

@@ -1255,6 +1255,7 @@ export function ConstellationTree({
                 <li
                   key={n.id}
                   data-orbit-id={n.id}
+                  data-orbit-r={r}
                   data-tree-band={n.band}
                   data-tree-faded={(faded(n.id) && related !== n.id) || undefined}
                   className="absolute z-10"

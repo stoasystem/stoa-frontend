@@ -56,6 +56,7 @@ import { formattingLocale } from '@/i18n/languages'
 import { useTopBarSlot } from '@/layouts/topBarSlot'
 import { Fraction } from '@/components/common/Numerals'
 import { pageBottomInset } from '@/features/ask/askLayout'
+import { useTakeOff } from '@/features/solarSystem/landing/useLanding'
 import { PlanetGlyph } from '@/features/solarSystem/PlanetGlyph'
 import { SubjectFold, subjectPlanet } from '@/features/starmap/components/PlanetSwitcher'
 import { STAR_CARD_PLACE, StarCard } from '@/features/starmap/components/StarCard'
@@ -512,6 +513,7 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
   // The map's own links keep the query (`?points=`, the dev switches), as its
   // navigation does: a switch must hand the engine the same sky (#123).
   const { search: fullSearch, state: arrival, key: arrivalKey } = useLocation()
+  const takeOff = useTakeOff()
   // 卡 137：星座区地址上的 ?star= 只属于那个地址，别的链接不带走。
   const search = withoutStar(fullSearch)
   const here = (path: string) => path + search
@@ -1532,6 +1534,7 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
   ) : (
     <Link
       to={'/' + withWholeSky(search, false)}
+      onClick={(event) => takeOff(event, '/' + withWholeSky(search, false))}
       aria-label={t('shell136.backToGalaxy')}
       data-starmap-galaxy-link
       className={cn(OVERLAY_LINK, 'shrink-0 gap-1 whitespace-nowrap text-[15px] font-bold text-[color:var(--on-sky-text-body)]')}

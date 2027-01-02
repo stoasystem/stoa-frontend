@@ -1,4 +1,5 @@
 import { reducedMs } from './paint'
+import { afterPaint } from './film'
 import { createProgress } from './progress'
 import { PASSAGE_ROLES, type PassageRole } from './roles'
 
@@ -19,9 +20,26 @@ export type PassageControls = {
   layers: PassageLayers
   /** It cannot be played to its end: what there is of it fades, and the page is there. */
   giveUp: () => void
+  /** The reader wants back (Escape): as the browser's own button, which turns it round. */
+  goBack: () => void
+}
+
+/**
+ * For a scene the browser plays by itself (`film.ts`) rather than one drawn
+ * frame by frame: it goes on while the page it leads to keeps the browser busy.
+ * It asks for its pages itself; under reduced motion it is not used.
+ */
+export type PassageFilm = {
+  /** Off to `goal`, from wherever it is. `arrived` once: its last picture is the page there. */
+  play: (goal: PassageEnd, arrived: () => void) => void
+  /** Stands still as it is. */
+  pause: () => void
 }
 
 export type PassageScene = {
+  /** What `usePassageTo` tells scenes apart by. */
+  name?: string
+  film?: PassageFilm
   /**
    * The end an address (path and query) is at; `aside` is neither, but on the
    * way back to one of them; null has nothing to do with it.
@@ -52,7 +70,7 @@ export type PassageScene = {
 
 const REDUCED = '(prefers-reduced-motion: reduce)'
 
-export function createPassage(role: PassageRole, layersOf: () => PassageLayers | null) {
+export function createPassage(role: PassageRole, layersOf: () => PassageLayers | null, goBack: () => void = () => {}) {
   const pace = PASSAGE_ROLES[role]
   let scene: PassageScene | null = null
   let phase: 'rest' | 'moving' | 'fading' = 'rest'
@@ -62,6 +80,8 @@ export function createPassage(role: PassageRole, layersOf: () => PassageLayers |
   let waiting = 0
   let polling = 0
   let reduced: MediaQueryList | null = null
+  /** Going to the new page, while the first frame is waited for. */
+  let leave: { now: () => void; callOff: () => void } | null = null
   const listeners = new Set<() => void>()
 
   const progress = createProgress({
@@ -77,6 +97,18 @@ export function createPassage(role: PassageRole, layersOf: () => PassageLayers |
   const fader = createProgress({ onFrame: () => scene?.fade(fader.value), onArrive: () => settle() })
 
   const calm = () => reduced?.matches ?? false
+  const film = () => (calm() ? undefined : scene?.film)
+
+  /** Towards the goal: by itself, or as far as it can go now, frame by frame. */
+  function setOff() {
+    const own = film()
+    if (own) {
+      own.play(goal, settle)
+      return
+    }
+    draw()
+    advance()
+  }
 
   function enter(next: typeof phase) {
     const heading = next === 'rest' ? null : goal
@@ -133,10 +165,12 @@ export function createPassage(role: PassageRole, layersOf: () => PassageLayers |
     stopPolling()
     progress.halt()
     fader.halt()
+    scene?.film?.pause()
     aimed = null
   }
 
   function settle() {
+    leave?.now()
     halt()
     progress.hold(goal)
     scene?.rest(goal)
@@ -167,6 +201,10 @@ export function createPassage(role: PassageRole, layersOf: () => PassageLayers |
   }
   const onReduced = () => {
     if (phase !== 'moving') return
+    if (scene?.film) {
+      settle()
+      return
+    }
     aimed = null
     advance()
   }
@@ -182,6 +220,7 @@ export function createPassage(role: PassageRole, layersOf: () => PassageLayers |
 
   function drop() {
     if (!scene) return
+    leave?.callOff()
     halt()
     listen(false)
     const over = scene
@@ -201,8 +240,29 @@ export function createPassage(role: PassageRole, layersOf: () => PassageLayers |
     waiting = 0
     aimed = null
     enter('moving')
-    draw()
-    advance()
+    setOff()
+  }
+
+  /** The address changes once the first frame of what was just set off is on the screen: the new page may keep the browser busy for long. */
+  function thenGo(go: () => void) {
+    leave?.callOff()
+    const now = () => {
+      callOff()
+      go()
+    }
+    const waits = afterPaint(now)
+    const callOff = () => {
+      waits()
+      leave = null
+    }
+    leave = { now, callOff }
+  }
+
+  /** Not gone yet: then there is no way back to take, it only stays. */
+  function turnBack() {
+    if (leave) leave.callOff()
+    else goBack()
+    turn(0)
   }
 
   return {
@@ -211,18 +271,18 @@ export function createPassage(role: PassageRole, layersOf: () => PassageLayers |
       drop()
       const layers = layersOf()
       if (!layers || document.hidden) return false
-      scene = make({ layers, giveUp })
+      scene = make({ layers, giveUp, goBack: turnBack })
       if (!scene) return false
       listen(true)
       goal = 1
       waiting = 0
       progress.hold(0)
       enter('moving')
-      draw()
-      advance()
+      setOff()
       return true
     },
     turn,
+    thenGo,
     /** The end `path` is at for the scene there is, if any. */
     endAt: (path: string) => scene?.endAt(path) ?? null,
     /** The address is `path` now. */
@@ -238,13 +298,21 @@ export function createPassage(role: PassageRole, layersOf: () => PassageLayers |
     },
     page(name: string, element: HTMLElement) {
       scene?.page(name, element)
-      if (phase === 'moving') advance()
+      if (phase === 'moving' && !film()) advance()
     },
-    leaving: (name: string, element: HTMLElement) => scene?.leaving(name, element),
+    leaving(name: string, element: HTMLElement) {
+      // By the browser's own button the router may be first to hear of it: this is the last a film can see of the page it copies.
+      if (phase === 'rest' && film()) onPop()
+      scene?.leaving(name, element)
+    },
     drop,
     /** The end it is on its way to, or null. */
     get heading() {
       return said
+    },
+    /** Which scene that is. */
+    get scene() {
+      return scene?.name
     },
     get running() {
       return phase !== 'rest'

@@ -178,6 +178,13 @@ it stands on, its tree, heading and tally one way, while the
 corner buttons stay: from the switcher, a link, back and forward, the arrow
 keys, changed in a hurry, to a picked constellation, and with reduced motion.
 
+`subjectLanding.spec.ts`: a planet pressed on the home lands on its subject and
+ends on the map at rest, for all four subjects, wide and on a phone, and back; it
+waits on the ground for a map that is late and ends by itself if none comes; a
+press, a key or the wheel finishes it, Escape or the browser's back turns it
+round, pressed twice or changed in a hurry nothing stays over the page; with
+reduced motion, in a new tab and from an address opened directly nothing travels.
+
 `pickLayout.spec.ts`: a planet picked on a subject's map moves the others along
 their orbits, by the worker the build really ships, under the production content
 security policy; let go, all are back to the pixel; one that has moved is picked

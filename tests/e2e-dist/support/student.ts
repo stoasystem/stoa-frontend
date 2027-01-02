@@ -52,6 +52,8 @@ export class StudentWorld {
   neighbours = false
   /** Physics (one route) and English (two) are on the map after mathematics; "Sine" is needed for "Oscillations" in physics. */
   otherSubjects = false
+  /** With `otherSubjects`: German as well, so that there is a planet of each kind. */
+  german = false
   /** More constellations of mathematics are on the map: enough of them for the carousel to have some far off. */
   farOnes = false
   /** Every constellation of mathematics the app's table has is on the map, a star in each. */
@@ -346,6 +348,7 @@ export class StudentWorld {
       { subjectId: 'physics', topicId: 'physics-waves-sound-light', name: 'Waves and light', stars: ['Oscillations', 'Light'] },
       { subjectId: 'english', topicId: 'english-verbs', name: 'Tenses', stars: ['Present simple', 'Past simple'] },
       { subjectId: 'english', topicId: 'english-food', name: 'Food', stars: ['Fruit'] },
+      ...(this.german ? [{ subjectId: 'german', topicId: 'german-reading', name: 'Reading', stars: ['Stories', 'Poems'] }] : []),
     ]
     const far = [
       ['math-ratio-percent', 'Ratio', 'Percent'],
@@ -362,7 +365,7 @@ export class StudentWorld {
       'vectors', 'statistics', 'trig-functions', 'sequences', 'analytic-geometry', 'dot-product', 'distributions', 'calculus', 'conics', 'integral',
     ].map((id) => ({ subjectId: 'math', topicId: `math-${id}`, name: id, stars: [id] }))
     const beside = () => [...(this.wholeSubject ? whole : []), ...(this.farOnes ? far : []), ...(this.neighbours ? neighbours.map((one) => ({ subjectId: this.subject, ...one })) : []), ...(this.otherSubjects ? others : [])]
-    const galaxies = () => ['physics', 'english'].filter(() => this.otherSubjects).map((subjectId) => ({ subjectId, name: subjectId === 'physics' ? 'Physics' : 'English', lit: 0, total: others.filter((one) => one.subjectId === subjectId).flatMap((one) => one.stars).length, enrolled: true }))
+    const galaxies = () => Object.entries({ physics: 'Physics', english: 'English', ...(this.german ? { german: 'German' } : {}) }).filter(() => this.otherSubjects).map(([subjectId, name]) => ({ subjectId, name, lit: 0, total: others.filter((one) => one.subjectId === subjectId).flatMap((one) => one.stars).length, enrolled: true }))
     const neighbourStars = () => beside().flatMap(({ topicId, stars }) => stars.map((name, order) => ({ ...adding, unitId: name.toLowerCase().replace(' ', '-'), name, nebulaId: topicId, order }))).map((star) => (star.unitId === this.neighbourLit ? { ...star, state: 'lit', progress: 1, litAt: '2026-09-29T08:00:00Z', litAtSource: 'observed', unmetExercises: 0 } : star))
     this.backend.on('GET', '/practice/review/summary', ({ headers }) =>
       headers.authorization === `Bearer ${ACCESS_TOKEN}` ? { status: 200, body: this.reviewSummary } : { status: 401, body: { detail: 'Not authenticated' } },
