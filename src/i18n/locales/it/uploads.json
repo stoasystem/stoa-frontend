@@ -17,9 +17,9 @@
     "sent": "Fatto! Torna al computer: la tua foto ti aspetta lì, pronta da aggiungere.",
     "retry": "Riprova",
     "cancel": "Annulla",
-    "stopping": "Interruzione in corso…",
-    "finishing": "Sto completando…",
-    "cancelledChoose": "Interrotto. Puoi scegliere un’altra foto.",
+    "stopping": "Annullamento in corso…",
+    "finishing": "Completamento in corso…",
+    "cancelledChoose": "Invio annullato. Puoi scegliere un’altra foto.",
     "stops": {
       "codeInvalid": "Questo codice è scaduto o è già stato usato. Creane uno nuovo sul computer.",
       "rateLimited": "Troppi tentativi in questo momento. Aspetta un attimo, poi riprova.",

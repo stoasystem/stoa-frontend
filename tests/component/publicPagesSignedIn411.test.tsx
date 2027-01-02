@@ -84,7 +84,26 @@ describe('the 404 page (#411)', () => {
 
     expect(screen.getByRole('heading', { level: 1, name: enCommon.errorPages.notFound.title })).toBeInTheDocument()
     expect(topBar()).toBeNull()
-    expect(startLearning()).not.toBeNull()
+    // The sign-in page's sky (#980), with its language switch and a way home.
+    expect(document.querySelector('[data-surface="sky"] [data-orbit-scene="notFound"]')).not.toBeNull()
+    expect(screen.getByRole('button', { name: 'Language: English (EN)' })).toBeInTheDocument()
+  })
+
+  it('is the sky for a student, and the light ground for everyone else, without Murmi for an administrator (#980, #981)', () => {
+    for (const [role, sky, murmi] of [
+      ['student', true, false],
+      ['parent', false, true],
+      ['teacher', false, true],
+      ['admin', false, false],
+    ] as const) {
+      signIn(role)
+      const view = show(<NotFoundPage />, '/no-such-page')
+      const main = screen.getByRole('main')
+      expect(main.getAttribute('data-surface'), role).toBe(sky ? 'sky' : null)
+      expect(Boolean(main.querySelector('[data-orbit-scene]')), role).toBe(sky)
+      expect(Boolean(main.querySelector('[data-murmi]')), role).toBe(murmi)
+      view.unmount()
+    }
   })
 
   it.each(['student', 'parent', 'teacher', 'admin'] as const)('keeps a signed-in %s inside the app shell', (role) => {

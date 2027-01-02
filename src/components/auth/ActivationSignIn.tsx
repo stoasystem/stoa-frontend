@@ -14,7 +14,7 @@
  */
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { Button } from '@/components/ui/button'
+import { SkyEntryButton, SkyNotice } from '@/components/auth/SkyEntryParts'
 import { useSignOut } from '@/hooks/auth/useSignOut'
 import { loginEmailState } from '@/lib/loginEmailState'
 import { browserSignInSnapshot, parseBrowserSignIn } from '@/lib/tabAccount'
@@ -53,9 +53,9 @@ export function ActivationSignIn({ activated, signInLabel }: { activated: Activa
 
   if (!current.signedIn || sameAccount) {
     return (
-      <Button asChild className="rounded-full">
+      <SkyEntryButton asChild className="mt-8">
         <Link to="/login" state={state}>{signInLabel}</Link>
-      </Button>
+      </SkyEntryButton>
     )
   }
 
@@ -66,20 +66,20 @@ export function ActivationSignIn({ activated, signInLabel }: { activated: Activa
     : name ? 'auth:activationHandoff.switchUnnamed' : 'auth:activationHandoff.switchUnnamedToNew'
 
   return (
-    <div className="space-y-4" data-testid="activation-switch">
-      <p className="rounded-md bg-[color:var(--accent-tint)] px-3 py-2 text-sm text-foreground">
+    <div data-testid="activation-switch">
+      <SkyNotice>
         {t(current.name ? 'auth:activationHandoff.signedInAs' : 'auth:activationHandoff.signedInUnnamed', values)}{' '}
         {t(name ? 'auth:activationHandoff.activated' : 'auth:activationHandoff.activatedUnnamed', values)}{' '}
         {t('auth:activationHandoff.everyTab')}
-      </p>
-      <Button
+      </SkyNotice>
+      <SkyEntryButton
         type="button"
-        className="rounded-full"
+        className="mt-8"
         disabled={isSigningOut}
         onClick={() => void signOut({ loginEmail: activated.email })}
       >
         {t(switchKey, values)}
-      </Button>
+      </SkyEntryButton>
     </div>
   )
 }
@@ -94,10 +94,10 @@ export function ActivationSignedInNotice() {
   const current = useSignedInAccount()
   if (!current.signedIn) return null
   return (
-    <p className="mt-6 rounded-md bg-[color:var(--accent-tint)] px-3 py-2 text-sm text-foreground" role="status">
+    <SkyNotice role="status">
       {current.name
         ? t('auth:activationHandoff.beforeClaim', { current: current.name })
         : t('auth:activationHandoff.beforeClaimUnnamed')}
-    </p>
+    </SkyNotice>
   )
 }

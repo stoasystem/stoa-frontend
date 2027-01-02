@@ -78,7 +78,8 @@ function litStarPath(x: number, y: number, r: number) {
   return `M${x} ${y - r} Q${x + k} ${y - k} ${x + r} ${y} Q${x + k} ${y + k} ${x} ${y + r} Q${x - k} ${y + k} ${x - r} ${y} Q${x - k} ${y - k} ${x} ${y - r} Z`
 }
 
-export function LoginNebula({ className }: { className?: string }) {
+/** `still` draws it without the breathing, for the pages around the sign-in (#980). */
+export function LoginNebula({ className, still = false }: { className?: string; still?: boolean }) {
   const id = useId().replace(/:/g, '')
   const haze = `${id}-haze`
   const warm = `${id}-warm`
@@ -161,8 +162,8 @@ export function LoginNebula({ className }: { className?: string }) {
       {LIT_STARS.map((star) => (
         <g
           key={`${star.x}-${star.y}`}
-          className="sky-breathe"
-          style={{ ['--breathe-duration' as string]: star.duration, animationDelay: star.delay }}
+          className={still ? undefined : 'sky-breathe'}
+          style={still ? undefined : { ['--breathe-duration' as string]: star.duration, animationDelay: star.delay }}
         >
           <circle cx={star.x} cy={star.y} r={star.size * 2.4} fill={`url(#${glow})`} />
           <path d={litStarPath(star.x, star.y, star.size)} style={{ fill: 'var(--lit)' }} fillOpacity={0.9} />

@@ -1,36 +1,35 @@
 {
   "assignments": {
-    "eyebrow": "Pratique",
+    "eyebrow": "Exercices",
     "title": "Mes devoirs",
-    "description": "Comprends quelle pratique a été attribuée, ce qu’elle vise et quoi faire ensuite.",
+    "description": "Les exercices choisis pour toi : pourquoi tu les as, et quoi faire ensuite.",
     "loading": "Chargement de tes devoirs...",
     "failed": "Échec du chargement des devoirs",
-    "empty": "Aucun devoir vérifié n’est en attente pour le moment.",
+    "empty": "Tu n’as pas de devoirs pour le moment.",
     "source": "Source",
     "target": "Objectif",
     "due": "Échéance",
     "noDueDate": "Aucune échéance",
     "subjectPending": "Matière à définir",
     "topicPending": "thème à définir",
-    "whyThisAppeared": "Pourquoi cela apparaît",
-    "defaultRationale": "Cette pratique a été choisie à partir de signaux d’apprentissage vérifiés pour que ton prochain travail reste ciblé.",
+    "whyThisAppeared": "Pourquoi cet exercice",
+    "defaultRationale": "Choisi d’après tes questions et tes réponses, pour que tu t’exerces sur ce qui t’aide le plus maintenant.",
     "sources": {
-      "automation": "Pratique créée automatiquement",
-      "ai_draft": "Pratique IA vérifiée par un enseignant",
-      "curriculum_exercise": "Pratique du programme",
-      "reviewed": "Pratique vérifiée"
+      "automation": "Proposé par STOA",
+      "ai_draft": "Créé par STOA, vérifié par un enseignant",
+      "curriculum_exercise": "Tiré du programme",
+      "reviewed": "Vérifié par un enseignant"
     },
     "nextAction": {
       "completed": "Consulter le retour",
-      "started": "Reprendre la pratique",
+      "started": "Reprendre l’exercice",
       "skipped": "Demande à ton enseignant quoi essayer ensuite",
-      "default": "Commencer la pratique"
+      "default": "Commencer l’exercice"
     },
     "openChapter": "Ouvrir le chapitre",
     "openTopic": "Voir sur la carte du ciel",
     "untitled": "Devoir",
     "failedBody": "Réessaie dans un instant.",
-    "currentTarget": "ton objectif d’apprentissage actuel",
     "status": {
       "draft": "Brouillon",
       "recommended": "Recommandé",
@@ -42,8 +41,10 @@
       "unknown": "Statut indisponible"
     },
     "automationExplanation": {
-      "teacherApproved": "Ton enseignant a validé un exercice sur {{topic}}, d’après tes signaux d’apprentissage récents.",
-      "reviewed": "Un exercice vérifié sur {{topic}} a été préparé d’après tes signaux d’apprentissage récents."
+      "teacherApproved": "STOA a proposé cet exercice sur {{topic}}, et ton enseignant a dit oui.",
+      "reviewed": "Un exercice sur {{topic}} t’attend, d’après ce que tu as appris ces derniers temps.",
+      "teacherApprovedNoTopic": "STOA a proposé cet exercice, et ton enseignant a dit oui.",
+      "reviewedNoTopic": "Un exercice t’attend, d’après ce que tu as appris ces derniers temps."
     },
     "linkLoading": "Recherche en cours…",
     "linkFailed": "Le chemin vers cet exercice n’a pas pu être chargé.",
@@ -79,6 +80,7 @@
     "noScore": "Aucune note",
     "asOf": "État au {{date}}",
     "noActivity": "Rien demandé pour l’instant",
+    "generalSubject": "Général",
     "feedbackScore": "Réponses notées {{score}}",
     "questionCount_one": "{{count}} question posée",
     "questionCount_many": "{{count}} questions posées",
@@ -104,11 +106,11 @@
     },
     "rationale": {
       "curriculumExercise": "Un exercice du programme validé est disponible pour ce point faible.",
-      "reviewedDraft": "Un brouillon d'exercice IA validé par un enseignant correspond à ce besoin.",
+      "reviewedDraft": "Un brouillon d’exercice IA validé par un enseignant correspond à ce besoin.",
       "continuation": "Continue avec un court exercice validé pour garder les acquis frais.",
-      "assignedCurriculum": "Attribué à partir d'un exercice du programme validé.",
-      "assignedDraft": "Attribué à partir d'un brouillon d'exercice IA validé par un enseignant.",
-      "signals": "Les recommandations s'appuient sur les signaux récents d'apprentissage et de devoirs."
+      "assignedCurriculum": "Attribué à partir d’un exercice du programme validé.",
+      "assignedDraft": "Attribué à partir d’un brouillon d’exercice IA validé par un enseignant.",
+      "signals": "Les recommandations s’appuient sur les signaux récents d’apprentissage et de devoirs."
     }
   },
   "review": {
@@ -152,9 +154,9 @@
     "skipForNow": "Passer pour l’instant",
     "finishing": "Finalisation...",
     "finishSet": "Terminer la série",
-    "navigation": "Navigation dans la pratique",
+    "navigation": "Navigation dans les exercices",
     "openQuestion": "Ouvrir l’exercice {{number}}",
-    "finishPractice": "Terminer la pratique",
+    "finishPractice": "Terminer les exercices",
     "withoutFeedback_one": "Il te reste {{count}} exercice sans retour.",
     "withoutFeedback_many": "Il te reste {{count}} exercices sans retour.",
     "withoutFeedback_other": "Il te reste {{count}} exercices sans retour.",
@@ -193,11 +195,11 @@
     "questionTypes": "Types d’exercices",
     "lastAttempt": "Ta dernière tentative",
     "noAttempt": "Aucune tentative enregistrée. Commence par une série courte et ciblée.",
-    "start": "Commencer la pratique",
-    "resume": "Reprendre la pratique",
+    "start": "Commencer les exercices",
+    "resume": "Reprendre les exercices",
     "again": "Refaire la série",
     "reviewMistakes": "Revoir les erreurs",
-    "needHelpTitle": "Besoin d’aide pendant la pratique ?",
+    "needHelpTitle": "Besoin d’aide pendant les exercices ?",
     "needHelpBody": "Tu peux interroger l’assistant d’apprentissage après chaque exercice et revenir à la série dès que l’étape est plus claire.",
     "needHelpBadge": "Bibliothèque d’exercices + assistant d’apprentissage"
   },
