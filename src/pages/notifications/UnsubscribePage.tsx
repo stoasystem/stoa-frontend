@@ -1,11 +1,13 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Loader2 } from 'lucide-react'
+import { CircleCheck, Loader2 } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { Button } from '@/components/base'
+import { SkyEntryButton, SkyNotice } from '@/components/auth/SkyEntryParts'
+import { skyLinkClass } from '@/components/auth/skyFields'
+import { Button } from '@/components/base/Button'
 import { ICON } from '@/components/base/sizes'
-import { AuthLayout } from '@/layouts/AuthLayout'
+import { SkyEntrySplit } from '@/layouts/SkyEntryLayout'
 import { getPostLoginPath } from '@/lib/authRoutes'
 import { ApiError } from '@/services/api/httpClient'
 import { resubscribeToEmail, unsubscribeFromEmail } from '@/services/notifications/notificationApi'
@@ -92,69 +94,82 @@ export function UnsubscribePage() {
   // While a press is out, the button says what is happening (#791).
   const pendingLabel = pending === 'resubscribe' ? t('emailUnsubscribe.undoing') : t('emailUnsubscribe.working')
 
-  return (
-    <AuthLayout>
-      <section
-        aria-labelledby="unsubscribe-title"
-        aria-busy={pending !== null}
-        className="mx-auto flex w-full max-w-md flex-col gap-4 rounded-[20px] border border-[color:var(--card-border)] bg-surface p-6"
-      >
-        <h1 id="unsubscribe-title" className="m-0 text-[22px] font-semibold leading-tight text-ink">
-          {t('emailUnsubscribe.title')}
-        </h1>
+  const button = {
+    disabled: pending !== null,
+    'aria-busy': pending !== null || undefined,
+    onClick: () => void run(next),
+    children: (
+      <>
+        {pending && (
+          <Loader2 aria-hidden="true" size={ICON.rowLeading} strokeWidth={ICON.stroke} className="animate-spin motion-reduce:animate-none" />
+        )}
+        {pending ? pendingLabel : label}
+      </>
+    ),
+  }
 
-        {/* One live region, always there, so the outcome is read out: first the
-          * wait, then what the link did, then what Undo did. */}
-        <div role="status" className="flex flex-col gap-1" data-email-subscription={result ? (result.subscribed ? 'subscribed' : 'unsubscribed') : undefined}>
-          {pending && !result && <p className="m-0 text-[15px] text-caption">{t('emailUnsubscribe.working')}</p>}
-          {result && !result.subscribed && (
-            <>
-              <p className="m-0 text-[17px] font-semibold text-ink">{t('emailUnsubscribe.unsubscribed.title')}</p>
-              <p className="m-0 text-[15px] text-ink">{t(`emailUnsubscribe.unsubscribed.kinds.${kindKey}`)}</p>
-            </>
-          )}
-          {result?.subscribed && (
-            <>
-              <p className="m-0 text-[17px] font-semibold text-ink">{t('emailUnsubscribe.resubscribed.title')}</p>
-              <p className="m-0 text-[15px] text-ink">{t('emailUnsubscribe.resubscribed.body')}</p>
-            </>
+  return (
+    <SkyEntrySplit title={t('emailUnsubscribe.title')}>
+      {/* One live region, always there, so the outcome is read out: first the
+        * wait, then what the link did, then what Undo did. */}
+      <div
+        role="status"
+        aria-busy={pending !== null}
+        className="text-[17px] leading-[1.45] text-[color:var(--on-sky-text-body)]"
+        data-email-subscription={result ? (result.subscribed ? 'subscribed' : 'unsubscribed') : undefined}
+      >
+        {pending && !result && <p className="mt-3 mb-0">{t('emailUnsubscribe.working')}</p>}
+        {result && (
+          <>
+            <p className="mt-5 mb-0 flex items-start gap-2.5 font-semibold text-[color:var(--on-sky-text)]">
+              <CircleCheck aria-hidden="true" size={22} strokeWidth={1.8} className="mt-px shrink-0 text-[color:var(--lit)]" />
+              <span>{t(result.subscribed ? 'emailUnsubscribe.resubscribed.title' : 'emailUnsubscribe.unsubscribed.title')}</span>
+            </p>
+            <p className="mt-2 mb-0">
+              {result.subscribed
+                ? t('emailUnsubscribe.resubscribed.body')
+                : t(`emailUnsubscribe.unsubscribed.kinds.${kindKey}`)}
+            </p>
+          </>
+        )}
+      </div>
+
+      {problem && (
+        <SkyNotice role="alert">
+          {t(problem === 'invalid' ? 'emailUnsubscribe.invalid' : 'emailUnsubscribe.failed')}
+        </SkyNotice>
+      )}
+
+      {/* No button for a refused link: nothing it could do would help. Trying
+        * again is the page's one filled button; undoing what the link did is a
+        * quieter, outlined one. */}
+      {problem !== 'invalid' && (result || problem === 'failed') && (
+        <div className="mt-7">
+          {result ? (
+            <Button
+              {...button}
+              variant="onSkyText"
+              size="large"
+              fullWidth
+              className="border border-[color:var(--on-sky-field-rule)]"
+            />
+          ) : (
+            <SkyEntryButton {...button} />
           )}
         </div>
+      )}
 
-        {problem && (
-          <p role="alert" className="m-0 text-[15px] text-red">
-            {t(problem === 'invalid' ? 'emailUnsubscribe.invalid' : 'emailUnsubscribe.failed')}
-          </p>
-        )}
-
-        {/* No button for a refused link: nothing it could do would help. */}
-        {problem !== 'invalid' && (result || problem === 'failed') && (
-          <Button
-            fullWidth
-            variant={result ? 'tinted' : undefined}
-            disabled={pending !== null}
-            aria-busy={pending !== null || undefined}
-            onClick={() => void run(next)}
-          >
-            {pending && (
-              <Loader2 aria-hidden="true" size={ICON.rowLeading} strokeWidth={ICON.stroke} className="animate-spin motion-reduce:animate-none" />
-            )}
-            {pending ? pendingLabel : label}
-          </Button>
-        )}
-
-        {/* The other email settings are in the app: a way there, signed in or
-          * not (#791). */}
-        <p className="m-0 text-[15px]">
-          <Link
-            to={user ? getPostLoginPath(user, { search: '' }) : '/login'}
-            data-unsubscribe-app-link
-            className="font-semibold text-accent underline decoration-1 underline-offset-4"
-          >
-            {user ? t('emailUnsubscribe.openApp') : t('emailUnsubscribe.signIn')}
-          </Link>
-        </p>
-      </section>
-    </AuthLayout>
+      {/* The other email settings are in the app: a way there, signed in or
+        * not (#791). */}
+      <p className="mt-5 mb-0 text-[15px] leading-[1.45]">
+        <Link
+          to={user ? getPostLoginPath(user, { search: '' }) : '/login'}
+          data-unsubscribe-app-link
+          className={`${skyLinkClass} inline-flex min-h-11 items-center`}
+        >
+          {user ? t('emailUnsubscribe.openApp') : t('emailUnsubscribe.signIn')}
+        </Link>
+      </p>
+    </SkyEntrySplit>
   )
 }

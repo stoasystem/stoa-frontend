@@ -542,3 +542,29 @@ describe('卡 137：首页动效与提醒', () => {
     expect(home.hasAttribute('data-attn-paused')).toBe(false)
   })
 })
+
+describe("the planets over Murmi's bubble on a phone", () => {
+  const rows = [43, 43, 43, 43]
+  const foot = (layout: ReturnType<typeof placePhone>) => Math.max(...layout.planets.map((planet) => planet.y + planet.size / 2))
+
+  it('end above it, each on the side it has without it', () => {
+    const free = placePhone([1, 2, 3], 375, 623, 0, rows)
+    const over = placePhone([1, 2, 3], 375, 623, 0, rows, 297)
+    expect(foot(free)).toBeGreaterThan(623 - 297)
+    expect(foot(over)).toBeLessThanOrEqual(623 - 297)
+    expect(over.height).toBe(623)
+    expect(over.planets.map((planet) => planet.x)).toEqual(free.planets.map((planet) => planet.x))
+  })
+
+  it('put the count beside the name only where two lines do not fit', () => {
+    expect(placePhone([0, 1, 2, 3], 375, 623, 0, rows, 297).oneLine).toBe(false)
+    const short = placePhone([0, 1, 2, 3], 360, 596, 0, [24, 24, 24, 24], 297)
+    expect(short.oneLine).toBe(true)
+    expect(short.height).toBe(596)
+    expect(foot(short)).toBeLessThanOrEqual(596 - 297)
+  })
+
+  it('stand as ever while the bubble takes no more than the cards do', () => {
+    expect(placePhone([0, 1, 2, 3], 390, 800, 0, rows, 150)).toEqual(placePhone([0, 1, 2, 3], 390, 800, 0, rows))
+  })
+})

@@ -97,6 +97,7 @@ traveller.home(star, done)                   // 收回 star 里；给 null 就�
 - **位置由组件算，一次移动只调一次 `to`。** 目标还在动（镜头在飞、列表在滚、卡片正打开）时先不调，浮层停在原处；停稳了再走。逐帧调就成了追着跑。要一起动的（让位的按钮、圈住目标的环、腾出空间的画面）和 `to` 写在同一刻。
 - **内容马上换**：`MotionSwap` 换 `id` 时，旧的淡出、新的淡入，位置和大小都不变，旧的立刻点不到也读不到。`id` 不变就是同一份内容在更新：每一步都有的按钮不要换 `id`，焦点才留得住。
 - **高度跟着变**：新内容更高时当场长高，`up` 表示下沿不动、往上长；更矮时等下次出发再收。不缩放：底色是两块 `data-motion-plate` 错开，按钮那行（`end`）跟着下沿走。
+- **底色可以从浮层中间开始**：Murmi 的头和肩探出气泡上沿，浮层上方留出这段空（`murmi-room` 的上内边距），两块 `data-motion-plate` 的 `top` 从它下面起。这段空算在浮层的大小和位置里，所以放位置、避让、`settledBox` 都不用另外算它；动效层自己量 `top`，不用传参数。写法见 `src/components/brand/MurmiStands.tsx`。
 - 跨路由也要同一个元素，就把它挂在路由外面，由各页面告诉它说什么（例：`src/features/guide/GuideLayer.tsx`，挂在 `AppProviders`）。
 - `traveller.place` 是它所在或正要去的位置，`traveller.size` 是排好版的大小。别处要量它，用 `settledBox`：走动途中得到的是要去的位置，正在离开的得到 null。
 
@@ -116,7 +117,7 @@ traveller.home(star, onDismiss)                // 挥走：收回星里，然后
 - **跟手用 `follow`，不用 `to`。** `by` 是它依靠的东西这一帧移动了多少：位置移得不比这更远，就是跟着走，没有弹簧，出场途中也一样；更远就是换了一处（换到星的另一边、换了停靠边），自动走过去。已经在回家路上时，用 `shift` 把整段路一起平移。
 - **说的东西不见了用 `vanish`，不用 `home`。** 没有地方可收，又可能马上回来。
 - **父组件一下子拿掉它**（换了状态、点了链接）：写 `linger: 'copy'`，留一份点不到、读不到的副本收回来源；来源也没了就淡出。整页都换掉时没有副本，跳转不等它。装着它的浮层自己有副本时，也不会多出一份。
-- **站在内容中间的**（手机星卡里的提示）：外面包一个 `<div data-motion-room className="relative">`，浮层 `absolute` 放在它左上角。这块地方的高度跟着浮层一起张开、合上，下面的内容平着让开，不跳。父级有 `gap` 时给它同样大的负 margin（`-mb-3`），合上时就一点不占。
+- **站在内容中间的**（手机星卡里的提示）：外面包一个 `<div data-motion-room className="relative">`，浮层 `absolute` 放在它左上角。这块地方的高度跟着浮层一起张开、合上，下面的内容平着让开，不跳。父级有 `gap` 时给它同样大的负 margin（`-mb-3`），合上时就一点不占。浮层的 `top` 写成负的，伸到这块地方上面的那段不算在它的高度里（`StageAskTip` 里 Murmi 的头）。
 
 ## 原地换内容的卡片
 
@@ -234,6 +235,17 @@ mark.share(stop)                // 这一站从别的站里突出多少，退暗
 - 减弱动效时不调 `step`，松手直接放到位。
 
 例子：`src/features/starmap/engine/starMapEngine.ts` 的 `beginPull`、`endPull`。
+
+## 能滚的一片，用鼠标拖
+
+上下滚动的一片，鼠标按住也能拖：`useDragScroll(scroller, { except, reducedMotion })`（`src/motion/useDragScroll.ts`），参数在 `SCROLL_ROLES`。滚动仍是原生的，滚轮、键盘、滚动条和手指照旧。
+
+- 把 `onPointerDown` 挂在滚动的元素上；没有东西可滚时不挂。`except` 是一个选择器，按在那些东西上不算拖。
+- 挪动不到 `tapSlop` 仍是点击；拖过之后，松手带出的那一下点击不作数，之后的照常。
+- 松手时还在动，就顺势滑一小段；按下、滚轮、按键、别处改了 `scrollTop` 都会让它停。自己调平滑的 `scrollTo` 之前先调 `stop()`。
+- 拖着时元素上有 `data-drag-scrolling`，光标是 `grabbing`；能拖时的 `cursor-grab` 由用的人写。
+
+例子：`src/features/starmap/components/ConstellationTree.tsx`。
 
 ## 沿路线走的光
 

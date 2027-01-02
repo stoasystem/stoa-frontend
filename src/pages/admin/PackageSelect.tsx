@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import { PACKAGE_IDS, type PackageId } from '@/services/admin/usagePeriodApi'
+import { Select } from '@/components/ui/select'
 
 /** Which package a parent's first payment was for. Nothing is chosen for the administrator. */
 export function PackageSelect({
@@ -15,9 +16,8 @@ export function PackageSelect({
 }) {
   const { t } = useTranslation('admin')
   return (
-    <select
+    <Select
       id={id}
-      className="h-9 rounded-md border px-2"
       value={value}
       aria-required
       onChange={(event) => onChange(event.target.value as PackageId | '')}
@@ -29,6 +29,6 @@ export function PackageSelect({
           {t(`accountOperations.codes.plan.${item}`)}
         </option>
       ))}
-    </select>
+    </Select>
   )
 }

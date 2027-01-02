@@ -15,7 +15,10 @@ import { clamp, DRIFT, mix, smoothstep, type Rect } from './shape'
  * The surface is laid out at its full size and carried by a transform. While
  * its box is smaller it is cut, with its top left corner leading; its height,
  * changing from one place to the next, is two halves of its ground
- * (`data-motion-plate`) sliding over each other. Nothing is scaled.
+ * (`data-motion-plate`) sliding over each other. Nothing is scaled. The ground
+ * may begin lower than the surface does (the plates' own `top`): what stands up
+ * out of it, as Murmi's head does, has its room there, and that is part of the
+ * surface's size and place.
  *
  * Every place is in the surface's own px: from where it is laid out. At the top
  * left of a layer that is the layer's px; put in its place by CSS, that place
@@ -40,7 +43,7 @@ const axis = (value = 0): Axis => ({ value, velocity: 0, goal: value })
 export type Point = { left: number; top: number }
 type Phase = 'gone' | 'open' | 'home'
 /** How far one was, for its copy to go on from. */
-type State = { box: Axis[]; shown: Axis; layout: { width: number; height: number }; fades: boolean; endRadius: number; ownRadius: number; phase: Phase }
+type State = { box: Axis[]; shown: Axis; layout: { width: number; height: number }; head: number; fades: boolean; endRadius: number; ownRadius: number; phase: Phase }
 
 /** What it comes out of or goes back into, where that is no element but drawn on a canvas: in the surface's own px. */
 export type Spot = Rect & { radius: number }
@@ -71,6 +74,8 @@ export function createTraveller(options: () => TravelOptions) {
   let sizes: ResizeObserver | null = null
   /** As laid out now. */
   let layout = { width: 0, height: 0 }
+  /** How far down it its ground begins. */
+  let head = 0
   /** The box that is seen, and `full`, the height the surface has reached on its way to the one it is laid out at. */
   const [x, y, width, height, full] = [axis(), axis(), axis(), axis(), axis()]
   /** How much of the room it takes among what stands round it (`data-motion-room`) is open. */
@@ -122,12 +127,12 @@ export function createTraveller(options: () => TravelOptions) {
     return { ...seen, left: seen.left - own.left, top: seen.top - own.top, radius: radiusOf(origin, seen.height) }
   }
 
-  /** The height of its room, with the gap round it that a negative margin of the room's takes back while it is shut. */
+  /** The height of its room, with the gap round it that a negative margin of the room's takes back while it is shut. What of it stands over the room (a negative `top`) is not the room's. */
   function roomNeeded() {
     const own = room()
     if (!own) return 0
     const { marginTop, marginBottom } = getComputedStyle(own)
-    return layout.height + Math.max(0, -(Number.parseFloat(marginTop) || 0) - (Number.parseFloat(marginBottom) || 0))
+    return layout.height + Math.min(0, surface?.offsetTop ?? 0) + Math.max(0, -(Number.parseFloat(marginTop) || 0) - (Number.parseFloat(marginBottom) || 0))
   }
   function openRoom() {
     const own = room()
@@ -190,15 +195,16 @@ export function createTraveller(options: () => TravelOptions) {
       painted.set(surface, 'clip-path', `inset(${-bleed}px ${right - bleed}px ${short + below - bleed}px ${-bleed}px round ${round}px)`)
     } else painted.set(surface, 'clip-path', 'none')
     // Its ground, as high as it is now: the upper half stays, the lower one slides.
-    const tall = Math.max(layout.height, full.value, full.goal)
+    const tall = Math.max(layout.height, full.value, full.goal) - head
+    const reached = full.value - head
     for (const plate of parts('[data-motion-plate]')) {
       const lower = plate.dataset.motionPlate === 'end'
       painted.set(plate, 'bottom', 'auto')
       painted.set(plate, 'height', `${tall}px`)
       painted.set(plate, 'visibility', 'inherit')
-      const seam = full.value - tall / 2
+      const seam = reached - tall / 2
       painted.set(plate, 'clip-path', lower ? `inset(${tall / 2}px -${BLEED}px -${BLEED}px)` : `inset(-${BLEED}px -${BLEED}px ${tall - seam}px)`)
-      if (lower) painted.set(plate, 'transform', `translateY(${full.value - tall}px)`)
+      if (lower) painted.set(plate, 'transform', `translateY(${reached - tall}px)`)
     }
     // What stands at its foot rides on that edge, and uncovers the words as it goes.
     for (const end of parts('[data-motion-part="end"]')) painted.set(end, 'transform', `translateY(${-short}px)`)
@@ -248,7 +254,9 @@ export function createTraveller(options: () => TravelOptions) {
     if (!surface) return
     const { width, height } = surface.getBoundingClientRect()
     layout = { width, height }
-    ownRadius = radiusOf(parts('[data-motion-plate]')[0] ?? surface, height)
+    const plate = parts('[data-motion-plate]')[0]
+    head = plate?.offsetTop ?? 0
+    ownRadius = radiusOf(plate ?? surface, height - head)
   }
 
   /** What it says may be longer or shorter now. */
@@ -340,7 +348,7 @@ export function createTraveller(options: () => TravelOptions) {
   /** Taken off the page while it is up: a copy goes the rest of the way, from here and at this speed. */
   function leaveCopy(own: HTMLElement) {
     const at = ground()
-    const state: State = { box: box.map((each) => ({ ...each })), shown: { ...shown }, layout, fades, endRadius, ownRadius, phase }
+    const state: State = { box: box.map((each) => ({ ...each })), shown: { ...shown }, layout, head, fades, endRadius, ownRadius, phase }
     const origin = cameFrom
     const above: HTMLElement[] = []
     for (let parent = own.parentElement; parent; parent = parent.parentElement) above.push(parent)
@@ -472,7 +480,7 @@ export function createTraveller(options: () => TravelOptions) {
       const base = element.getBoundingClientRect()
       box.forEach((each, index) => Object.assign(each, state.box[index]))
       Object.assign(shown, state.shown)
-      ;({ layout, fades, endRadius, ownRadius, phase } = state)
+      ;({ layout, head, fades, endRadius, ownRadius, phase } = state)
       shift(ground.left - base.left, ground.top - base.top)
       onHome = done
       if (phase === 'home') run(spec().close.pace)

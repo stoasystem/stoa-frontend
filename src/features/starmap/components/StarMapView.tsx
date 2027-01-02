@@ -31,7 +31,8 @@
  *
  * The zoom is continuous (#134): the wheel and trackpad scroll by how far
  * they scroll, the + / - keys and the overview's bottom right buttons by ×1.5, a pinch
- * and a double tap in the engine. In a constellation (#873) there are no zoom
+ * and a double tap in the engine. Under the constellation tree only the keys and the
+ * buttons zoom: the wheel scrolls the tree, and no gesture moves the canvas unseen. In a constellation (#873) there are no zoom
  * buttons: once zoomed in past the whole of it, one button goes back to it.
  * The route follows what is chosen, never the zoom.
  *
@@ -696,6 +697,8 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
 
   // Under the constellation tree or a constellation's ground (#983): set below, once it is known.
   const covered = useRef(false)
+  /** The same, from the first paint the tree is due in: the wheel and the hand are not the canvas's then. */
+  const outOfReach = useRef(false)
   const syncPausedRef = useRef<(() => void) | null>(null)
 
   // The engine lives as long as the canvas.
@@ -775,8 +778,8 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
     watchRatio()
 
     const onWheel = (event: WheelEvent) => {
-      // The ground of a constellation does not zoom, and nor does the page.
-      if (groundNow.current !== null) {
+      // The tree and the ground of a constellation scroll, or do nothing; they do not zoom, and nor does the page.
+      if (outOfReach.current) {
         if (event.ctrlKey) event.preventDefault()
         return
       }
@@ -918,7 +921,7 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
     if (engineRef.current?.zoomLevel !== 1) engineRef.current?.toOverview()
     engineRef.current?.carouselTo(groundId)
   }, [groundId])
-  // Come closer to a constellation on the canvas (the wheel, a pinch, + and the zoom pair): its ground opens. Not on a flight
+  // Come closer to a constellation on the canvas (the wheel or a pinch on the carousel, + and the zoom pair): its ground opens. Not on a flight
   // of the page's own, which frames what it is about.
   const zoomedTo =
     target.layer === 'map' && !target.frame && !path && !markCluster && !treeAside && canvasLevel !== null && canvasLevel > 1 && canvasRegion && hasGround(map, canvasRegion) ? canvasRegion : null
@@ -1073,7 +1076,7 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
     event.target instanceof Element && Boolean(event.target.closest('[data-starmap-overlay], [data-region-surface]'))
 
   const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
-    if (onOverlay(event) || (event.pointerType === 'mouse' && event.button !== 0)) return
+    if (outOfReach.current || onOverlay(event) || (event.pointerType === 'mouse' && event.button !== 0)) return
     event.currentTarget.setPointerCapture?.(event.pointerId)
     const [x, y] = stagePoint(event)
     // A mouse or pen grabs a star by pressing and moving it; a finger by holding it first (#136).
@@ -1366,6 +1369,9 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
   const treeBehind = guided?.tree || (!treeOff && !markCluster && !treeAside)
   const treeDue = overview && treeBehind
   const treeUp = treeDue && stars.length > 0
+  useLayoutEffect(() => {
+    outOfReach.current = treeDue || groundId !== null
+  }, [treeDue, groundId])
   // The tree has a planet to Tab to: then the sky's own links under it go (#976). A sky with none of the table's constellations keeps them.
   const treeHasPlanets = useMemo(() => progressInOrder(map, map.subject.subjectId).length > 0, [map])
   // The subjects stand side by side, in the order the switcher has them: the tree, the heading and the phone's switch all go
@@ -1576,6 +1582,8 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
           )}
         </MotionAside>
         {phoneWhole && subjects.length > 1 && <h1 className="sr-only">{map.subject.name}</h1>}
+        {/* A star off the region table lands on no ground: its heading is folded under the wide card, and a phone draws none (#994). The page keeps one. */}
+        {target.layer === 'star' && !surfaceUp && (!wide || Boolean(currentStar && currentNebula)) && <h1 className="sr-only">{shellNebula?.name ?? map.subject.name}</h1>}
         {!wide && subjects.length <= 1 && (
           <MotionAside away={!phoneWhole} role="heading" className="min-w-0">
             {phoneWhole && (
@@ -2241,8 +2249,8 @@ export function StarMapView({ map, demo = false, target, path, marked, markClust
           </MotionAside>
         )}
         {/*
-          The zoom pair, bottom right. The wheel, a pinch, a double
-          tap and + / - zoom too; these two are the way with one pointer or one
+          The zoom pair, bottom right. + / - zoom too, and on the carousel
+          the wheel, a pinch and a double tap; these two are the way with one pointer or one
           finger and no gesture (WCAG 2.5.1). Disabled at either end of the zoom.
           After the constellation tree in the DOM: the tree's box reaches the corner and would cover it.
           Not in a constellation (#873), nor beside an open card: it fits the screen as it is, and the way back once zoomed in is below.

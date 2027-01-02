@@ -24,10 +24,9 @@
  */
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { Murmi } from '@/components/brand/Murmi'
+import { MurmiStands, murmiFacing } from '@/components/brand/MurmiStands'
 import type { GuideBubbleProps, GuideTarget } from '@/features/guide/GuideBubble'
 import { around, boxesOf, cardsNow, comeOver, dockPlace, drawnAll, inTheWay, placeGuide, settleTree, standsClear, steppingAside, stillGood } from '@/features/guide/guidePlace'
-import { murmiFacing } from '@/features/starmap/components/MurmiBubble'
 import { usePrefersReducedMotion } from '@/features/starmap/motion/usePrefersReducedMotion'
 import { cn } from '@/lib/utils'
 import { MotionSwap, useTravellingSurface } from '@/motion'
@@ -398,14 +397,14 @@ function Bubble({ says, live, onGone }: { says: GuideBubbleProps; live: boolean;
         onClickCapture={() => {
           pressed.current = true
         }}
-        className={cn('absolute top-0 left-0 w-[360px] max-[559.98px]:w-[calc(100%-24px)]', up && live ? 'pointer-events-auto' : 'pointer-events-none')}
+        className="murmi-room absolute top-0 left-0 w-[360px] max-[559.98px]:w-[calc(100%-24px)]"
       >
         <div data-motion-plate="top" className="starmap-flat-bubble" />
         <div data-motion-plate="end" className="starmap-flat-bubble" />
-        <div className="relative flex flex-col gap-2 px-4 py-3 text-on-sky" data-shown={(up && live && placed === id) || undefined}>
-          <div className="flex items-start gap-3">
-            <Murmi mood="pointing" size={36} facing={facing} />
-            <div data-motion-part="words" className="relative min-w-0 flex-1">
+        <MurmiStands mood="pointing" facing={facing} />
+        <div className={cn('relative flex flex-col gap-2 border border-transparent px-4 py-3 text-on-sky', up && live ? 'pointer-events-auto' : 'pointer-events-none')} data-shown={(up && live && placed === id) || undefined}>
+          <div className="murmi-beside">
+            <div data-motion-part="words" className="relative">
               <MotionSwap id={id} className="flex flex-col gap-1">
                 <div className="flex items-start justify-between gap-3">
                   <h2 id={titleId} className="m-0 min-w-0 text-[15px] leading-5 font-semibold text-[color:var(--on-sky-text)]">

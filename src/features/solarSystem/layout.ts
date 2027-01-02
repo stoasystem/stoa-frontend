@@ -55,6 +55,11 @@ export const PHONE = {
   tight: { sun: 64, gap: 40, left: 16 },
   /** 卡 139：一列放不下时，行星图形不小于这么大，各行按量到的名字块高度往下排，页面变长可滚动；行与行之间再留这么多。 */
   overflow: { glyph: 40, gap: 4 },
+  /**
+   * Over Murmi's bubble on the galaxy: how far above it the planets end, the
+   * least a planet shrinks to, and the step that holds a name with its count under it.
+   */
+  overBubble: { gap: 8, glyph: 28, twoLines: 44 },
 } as const
 
 /** An orbit slot's radius, place and glyph on the board; slots past the planets' are the moons'. */
@@ -112,22 +117,35 @@ export function placeWide(orbits: readonly number[], width: number, height: numb
 /**
  * 卡 139：rows 是量到的每颗行星名字块的高度。等分的一格放不下某一行时，各行按实际高度往下排，
  * height 随之变长，首页在手机上滚动，继续卡与收藏卡跟着下移。
+ *
+ * `clear`: what Murmi's bubble on the galaxy takes at the foot, its head too.
+ * The planets then stand closer together above it, each on the side it has
+ * without the bubble, so that they only slide back once it is gone. Where a
+ * name with its count under it does not fit, the two stand on one line; the
+ * page scrolls only if that is not enough either.
  */
-export function placePhone(orbits: readonly number[], width: number, height: number, lift = 0, rows: readonly number[] = []) {
-  const band = (sunSize: number, gap: number) => {
+export function placePhone(orbits: readonly number[], width: number, height: number, lift = 0, rows: readonly number[] = [], clear = 0) {
+  const foot = PHONE.reserve + lift
+  const reserve = Math.max(foot, clear)
+  const band = (sunSize: number, gap: number, kept = reserve) => {
     const sun = { x: width / 2, y: PHONE.sunTop + sunSize / 2, size: sunSize }
     const top = sun.y + gap
-    const bottom = Math.max(top, height - PHONE.reserve - lift)
+    const bottom = Math.max(top, height - kept)
     return { sun, top, step: orbits.length > 0 ? (bottom - top) / orbits.length : 0 }
   }
   const roomy = band(PHONE.sun, PHONE.gap)
-  const column = roomy.step < PHONE.dense
-  const { sun, top, step } = column ? band(PHONE.tight.sun, PHONE.tight.gap) : roomy
+  const dense = roomy.step < PHONE.dense
+  const column = band(PHONE.sun, PHONE.gap, foot).step < PHONE.dense
+  const { sun, top, step } = dense ? band(PHONE.tight.sun, PHONE.tight.gap) : roomy
   // A short screen draws the planets smaller rather than on top of each other.
   const fit = Math.min(1, Math.max(PHONE.minFit, step / PHONE.roomy))
   // 一列时行星一样大：名字都从同一条竖线起，大行星的到期角标不会探进小行星那行的进度字上。
   const columnSize = Math.min(Math.max(...orbits.map((orbit) => slot(orbit).phoneGlyph * fit)), Math.max(step, PHONE.overflow.glyph))
-  const sizes = orbits.map((orbit) => (column ? columnSize : slot(orbit).phoneGlyph * fit))
+  // Over the bubble no planet is taller than its step, and where a step has no room for two lines the count stands beside the name.
+  const over = clear > foot
+  const oneLine = over && step < PHONE.overBubble.twoLines
+  const tallest = over ? Math.max(step, PHONE.overBubble.glyph) : Infinity
+  const sizes = orbits.map((orbit) => Math.min(tallest, column ? columnSize : slot(orbit).phoneGlyph * fit))
   const need = sizes.map((size, index) => Math.max(size, rows[index] ?? 0))
   const overflow = need.some((n) => n > step)
   const centres: number[] = []
@@ -143,8 +161,8 @@ export function placePhone(orbits: readonly number[], width: number, height: num
     size,
     front: true,
   }))
-  const tall = overflow ? Math.max(height, y + PHONE.reserve + lift) : height
-  return { sun, planets, dense: column, column, height: tall }
+  const tall = overflow ? Math.max(height, y + reserve) : height
+  return { sun, planets, dense, column, oneLine, height: tall }
 }
 
 /**

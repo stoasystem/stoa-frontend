@@ -11,6 +11,7 @@ import { normalTeacherSubjects } from '@/lib/subjects'
 import { cn } from '@/lib/utils'
 import { WEEKDAYS, weekdayName } from '@/lib/weekdays'
 import type { TeacherWeeklyAvailability, TeacherAvailabilitySlot } from '@/types/teacherAvailability'
+import { Select } from '@/components/ui/select'
 
 export function TeacherAvailabilityEditor({ availability }: { availability: TeacherWeeklyAvailability }) {
   const { t, i18n } = useTranslation('teacher')
@@ -87,9 +88,9 @@ export function TeacherAvailabilityEditor({ availability }: { availability: Teac
               <div className="grid gap-3 md:grid-cols-[1fr_1fr_1fr_auto] md:items-end">
                 <div className="space-y-2">
                   <Label htmlFor={`slot-${index}-day`}>{t('availability.editor.day')}</Label>
-                  <select id={`slot-${index}-day`} className="h-10 w-full rounded-md border bg-background px-3 text-sm" value={slot.dayOfWeek} onChange={(event) => updateSlot(index, { dayOfWeek: event.target.value as TeacherAvailabilitySlot['dayOfWeek'] })}>
+                  <Select id={`slot-${index}-day`} className="w-full" value={slot.dayOfWeek} onChange={(event) => updateSlot(index, { dayOfWeek: event.target.value as TeacherAvailabilitySlot['dayOfWeek'] })}>
                     {WEEKDAYS.map((weekday) => <option key={weekday} value={weekday}>{weekdayName(weekday, i18n.language)}</option>)}
-                  </select>
+                  </Select>
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor={`slot-${index}-start`}>{t('availability.editor.start')}</Label>

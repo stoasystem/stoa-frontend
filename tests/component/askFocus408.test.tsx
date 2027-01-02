@@ -193,7 +193,8 @@ describe('Ask at /ask', () => {
     await panel().findByRole('button', { name: /Fractions/ })
 
     await press(row('c2'))
-    expect(await panel().findByRole('heading', { level: 2, name: 'Fractions' })).toHaveFocus()
+    // At /ask, Ask is the page: its title is the page's h1 (#994).
+    expect(await panel().findByRole('heading', { level: 1, name: 'Fractions' })).toHaveFocus()
 
     await press(panel().getByRole('button', { name: 'All conversations' }))
     expect(row('c2')).toHaveFocus()

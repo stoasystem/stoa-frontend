@@ -231,3 +231,50 @@ describe('the star map with a card open says each thing once (card 136 follow-up
     })
   })
 })
+
+// An open knowledge point gave the page two h1: the map's and the card's
+// (#994). The card's title is an h2 under the map's heading.
+describe('an open knowledge point’s headings', () => {
+  it.each([
+    ['a wide card', 1280, 800, '[data-star-card]'],
+    ['a phone’s sheet', 390, 844, '[data-star-sheet]'],
+  ])('%s names the star in an h2, and the page keeps one h1', (_, width, height, selector) => {
+    const map = mathSky()
+    const star = map.stars.find((s) => s.nebulaId === 'math-counting-to-1000')!
+    const { container } = show(map, { layer: 'star', nebulaId: star.nebulaId, unitId: star.unitId }, width, height)
+    const title = container.querySelector<HTMLElement>(`${selector} #starmap-star-title`)!
+    expect(title.tagName).toBe('H2')
+    expect(container.querySelectorAll('h1')).toHaveLength(1)
+  })
+
+  // A star whose constellation is not in the region table lands on no ground,
+  // and had no h1 left: on a phone the map draws none at that level, and on a
+  // wide screen the stack that holds the constellation's folds away under the
+  // card. Only headings not folded away count.
+  const shownH1s = (container: HTMLElement) => [...container.querySelectorAll('h1')].filter((h1) => !h1.closest('[hidden]'))
+  const offTable = (sky: StarMap, topicId: string): StarMap => ({
+    ...sky,
+    nebulae: sky.nebulae.map((n) => (n.topicId === topicId ? { ...n, topicId: 'fractions' } : n)),
+    stars: sky.stars.map((s) => (s.nebulaId === topicId ? { ...s, nebulaId: 'fractions' } : s)),
+  })
+  it.each([
+    ['a wide card', 1280, 800],
+    ['a phone’s sheet', 390, 844],
+  ])('%s keeps one shown h1, also for a star off the region table', (_, width, height) => {
+    const sky = mathSky()
+    const star = sky.stars.find((s) => s.nebulaId === 'math-counting-to-1000')!
+    for (const map of [sky, offTable(sky, star.nebulaId)]) {
+      const { container, unmount } = show(map, { layer: 'star', nebulaId: map === sky ? star.nebulaId : 'fractions', unitId: star.unitId }, width, height)
+      expect(container.querySelector('#starmap-star-title')!.textContent).toBe(star.name)
+      expect(shownH1s(container)).toHaveLength(1)
+      unmount()
+    }
+  })
+
+  it('puts the card’s sections under its title, as h3', () => {
+    const map = mathSky()
+    const star = starWithPrerequisites(map)
+    const { container } = show(map, { layer: 'star', nebulaId: star.nebulaId, unitId: star.unitId }, 1280, 800)
+    expect(container.querySelector('#starmap-star-prerequisites')!.tagName).toBe('H3')
+  })
+})

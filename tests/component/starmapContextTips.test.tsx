@@ -126,7 +126,7 @@ function places() {
 /** The star's sheet pulled up (a phone: jsdom's stage has no width), where its columns are. */
 async function openSheet() {
   const name = await waitFor(() => {
-    const button = document.querySelector<HTMLButtonElement>('[data-star-sheet] h1 button')
+    const button = document.querySelector<HTMLButtonElement>('[data-star-sheet] h2 button')
     expect(button).not.toBeNull()
     return button!
   })
@@ -197,6 +197,17 @@ describe('where a tip stands', () => {
     expect(covers(place, star)).toBe(false)
     expect(covers(place, card)).toBe(false)
     expect(covers(place, order)).toBe(false)
+  })
+
+  it("past another island's name where there is room; over it rather than over a control", () => {
+    const column = { x0: 920, y0: 560, x1: 1236, y1: 700 }
+    const name = { x0: 600, y0: 580, x1: 700, y1: 620 }
+    expect(covers(placeTip(column, card, size, layer, ['left']), name)).toBe(true)
+    expect(covers(placeTip(column, card, size, layer, ['left'], [], [], [name]), name)).toBe(false)
+    const above = { x0: 560, y0: 90, x1: 880, y1: 560 }
+    const under = { x0: 560, y0: 690, x1: 880, y1: 780 }
+    const place = placeTip(column, card, size, layer, ['left'], [above, under], [], [name])
+    expect([above, under, name].map((rect) => covers(place, rect))).toEqual([false, false, true])
   })
 
   it('under a chip, further down past a control in the way rather than over it', () => {

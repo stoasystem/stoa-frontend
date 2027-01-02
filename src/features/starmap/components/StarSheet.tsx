@@ -203,7 +203,7 @@ function StarSheetBody({
             />
           </div>
           <div className="flex min-w-0 flex-1 flex-col">
-            <h1 id={STAR_TITLE_ID} className="m-0 min-w-0 text-[17px] font-semibold leading-tight tracking-[-0.3px] text-on-sky">
+            <h2 id={STAR_TITLE_ID} className="m-0 min-w-0 text-[17px] font-semibold leading-tight tracking-[-0.3px] text-on-sky">
               <button
                 type="button"
                 aria-expanded={state === 'expanded'}
@@ -222,7 +222,7 @@ function StarSheetBody({
                   style={{ transform: state === 'expanded' ? 'rotate(180deg)' : undefined, transition: reducedMotion ? undefined : 'transform var(--motion-sheet) var(--ease-standard)' }}
                 />
               </button>
-            </h1>
+            </h2>
             <p className="m-0 truncate text-[13px] text-[color:var(--on-sky-text-body)]">
               {t(`state.${star.state}`)}
             </p>

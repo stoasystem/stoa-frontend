@@ -157,7 +157,13 @@ function FullHome({ map, run, ownerId }: { map: StarMap; run: HomeFirstRun; owne
     })
   }, [])
   const sectionRef = useRef<HTMLElement>(null)
-  const layout = phone ? placePhone(orbits, box.width, box.height, lift + grown, rows) : placeWide(orbits, box.width, box.height, reserve)
+  // On a phone Murmi's bubble stands at the foot: while it is there the planets keep above it, its head too. Sent away,
+  // they slide back (`data-solar-settling`). One chosen instead, they stay where they are: the page is on its way out.
+  const [bubbleRoom, setBubbleRoom] = useState(0)
+  const [chosen, setChosen] = useState(false)
+  const madeWay = phone && bubbleRoom > 0
+  const makingWay = madeWay && (run.revealing || chosen)
+  const layout = phone ? placePhone(orbits, box.width, box.height, lift + grown, rows, makingWay ? bubbleRoom + PHONE.overBubble.gap : 0) : placeWide(orbits, box.width, box.height, reserve)
   const scale = 'scale' in layout ? layout.scale : 1
   const dense = 'dense' in layout && layout.dense
   const column = 'column' in layout && layout.column
@@ -165,10 +171,14 @@ function FullHome({ map, run, ownerId }: { map: StarMap; run: HomeFirstRun; owne
   // nor for a newcomer who has opened no subject yet, as there was no last time.
   const lastSubject = run.revealing || (newcomer && !last) ? null : (next?.subjectId ?? null)
   const lastOrbit = planets.find((planet) => planet.subjectId === lastSubject)?.orbit ?? null
-  const finishReveal = run.revealing ? run.finishReveal : undefined
+  const choose = () => {
+    setChosen(true)
+    run.finishReveal()
+  }
+  const finishReveal = run.revealing ? choose : undefined
 
   return (
-    <section ref={sectionRef} data-solar-home={phone ? 'phone' : 'wide'} data-solar-first-run={run.stage ?? undefined} data-attn-paused={paused || undefined} aria-labelledby="solar-title">
+    <section ref={sectionRef} data-solar-home={phone ? 'phone' : 'wide'} data-solar-first-run={run.stage ?? undefined} data-solar-settling={(madeWay && !makingWay) || undefined} data-attn-paused={paused || undefined} aria-labelledby="solar-title" onTransitionEnd={madeWay && !makingWay ? (event) => (event.target as Element).matches('.solar-body') && setBubbleRoom(0) : undefined}>
       {/* Drawn unmeasured too: the heading must be there when focus arrives (#406). */}
       <div ref={box.ref} data-solar-box className={phone ? 'absolute inset-0 overflow-y-auto overscroll-contain' : 'absolute inset-0'} data-solar-scroll={phone || undefined}>
         {/* Rings that go out past a planet at the edge are cut at the screen's side: never a page to push sideways (#983). */}
@@ -187,6 +197,7 @@ function FullHome({ map, run, ownerId }: { map: StarMap; run: HomeFirstRun; owne
               onChoose={finishReveal}
               due={due.get(planet.subjectId) ?? 0}
               dense={dense}
+              oneLine={'oneLine' in layout && layout.oneLine}
               centreY={layout.sun.y}
               sway={phone || still ? null : swayEnds(planet.orbit, scale)}
               still={still}
@@ -242,7 +253,7 @@ function FullHome({ map, run, ownerId }: { map: StarMap; run: HomeFirstRun; owne
         </div>
       </div>
       <HomeCards run={run} galaxies={map.subjects} />
-      {run.revealing && <GalaxyRevealBubble onDismiss={run.finishReveal} />}
+      {run.revealing && <GalaxyRevealBubble onDismiss={run.finishReveal} onRoom={setBubbleRoom} />}
     </section>
   )
 }
@@ -365,6 +376,7 @@ function PlanetLink({
   onChoose,
   due,
   dense,
+  oneLine,
   centreY,
   sway,
   still,
@@ -385,6 +397,8 @@ function PlanetLink({
   onChoose?: () => void
   due: number
   dense: boolean
+  /** The count beside the name, not under it: a phone with little room over Murmi's bubble. */
+  oneLine: boolean
   centreY: number
   sway: ReturnType<typeof swayEnds> | null
   still: boolean
@@ -462,7 +476,7 @@ function PlanetLink({
         <span className={sway ? 'solar-planet-inner solar-sway' : 'solar-planet-inner'} data-solar-sway={sway ? true : undefined}>
           <Lit body={planet.body} size={placed.size} share={litShare(planet)} last={last} still={still} badge={dueBadge} beacon={beacon} />
           {/* A --sky outline round the letters, so an orbit passing behind stops at the strokes. */}
-          <span ref={labelRef} data-solar-shift={shift ? Math.round(shift) : undefined} style={shift ? { transform: `translateX(${shift}px)` } : undefined} data-solar-dense={dense || undefined} className={`solar-label flex flex-col ${phone ? (side === 'left' ? 'items-start' : 'items-end text-right') : 'items-center text-center'}`}>
+          <span ref={labelRef} data-solar-shift={shift ? Math.round(shift) : undefined} style={shift ? { transform: `translateX(${shift}px)` } : undefined} data-solar-dense={dense || undefined} className={`solar-label flex ${oneLine ? 'flex-row gap-[var(--space-8)] !items-baseline' : 'flex-col'} ${phone ? (side === 'left' ? 'items-start' : 'items-end text-right') : 'items-center text-center'}`}>
             <h2 className="solar-name">{planet.name}</h2>
             {/* Its progress as on the star map, "9 / 36"; the words are in the link's name. */}
             <span className="solar-caption" data-solar-progress>

@@ -99,7 +99,7 @@ describe('the wide star card keeps clear of the floating controls (#638)', () =>
     expect(within(action!).getByRole('link')).toBeTruthy()
     // The name comes first, then the gold button; no way back of its own (the trail's crumb is that).
     const head = card.querySelector<HTMLElement>('[data-star-card-head]')!
-    expect(head.querySelector('h1')).not.toBeNull()
+    expect(head.querySelector('h2')).not.toBeNull()
     expect(card.querySelector('a[data-star-back]')).toBeNull()
     expect(head.compareDocumentPosition(action!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     view.unmount()

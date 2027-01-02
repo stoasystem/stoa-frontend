@@ -12,6 +12,7 @@ import {
   DialogTrigger,
 } from '@/components/ui/dialog'
 import { Textarea } from '@/components/ui/textarea'
+import { Select } from '@/components/ui/select'
 import { useReportModerationCaseMutation } from '@/hooks/moderation/useReportModerationCaseMutation'
 import type {
   ModerationReason,
@@ -65,31 +66,29 @@ export function ModerationReportDialog({
         <div className="grid gap-4">
           <label className="grid gap-2 text-sm font-medium">
             {t('moderationReport.reason')}
-            <select
+            <Select
               value={reason}
               onChange={(event) => setReason(event.target.value as ModerationReason)}
-              className="h-10 rounded-md border bg-background px-3 text-sm"
             >
               {reasonOptions.map((option) => (
                 <option key={option} value={option}>
                   {t(`moderationReport.reasons.${option}`)}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
           <label className="grid gap-2 text-sm font-medium">
             {t('moderationReport.severity')}
-            <select
+            <Select
               value={severity}
               onChange={(event) => setSeverity(event.target.value as ModerationSeverity)}
-              className="h-10 rounded-md border bg-background px-3 text-sm"
             >
               {severityOptions.map((option) => (
                 <option key={option} value={option}>
                   {t(`moderationReport.severities.${option}`)}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
           <label className="grid gap-2 text-sm font-medium">
             {t('moderationReport.note')}
