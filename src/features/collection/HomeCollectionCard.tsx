@@ -55,18 +55,19 @@ export function HomeCollectionCard({
           // 卡 141：徽章可点，去处与收藏册同一规则（badgeTarget）。
           const label = progress.state === 'done' ? t('collection137.badgeDone', { name }) : t('collection137.badge', { name, lit: progress.lit, total: progress.total })
           return (
-            <li key={progress.region.regionId} className="min-w-0 flex-1 basis-0">
+            <li key={progress.region.regionId} className="flex min-w-0 flex-1 basis-0">
               <Link
                 to={badgeTarget(progress)}
                 aria-label={label}
                 data-home-collection-badge={progress.region.regionId}
-                className="collection-cell min-w-0"
+                className="collection-cell min-w-0 flex-1"
               >
                 <PlanetBadge progress={progress} size={compact ? 'compact' : 'home'} fresh={fresh.has(progress.region.regionId)} />
                 {!compact && (
-                  <span aria-hidden="true" className="collection-cell-words">
-                    <span className="collection-name">
-                      <span className={`t-meta t-clamp-2 max-w-full font-bold ${progress.state === 'done' ? 'text-type-gold' : progress.state !== 'untouched' ? 'text-type-primary' : 'text-type-dim'}`} title={name}>
+                  // A long German name takes a third line rather than an ellipsis (#991); the numbers stay in one line at the foot.
+                  <span aria-hidden="true" className="collection-cell-words flex-1">
+                    <span className="collection-name flex-1">
+                      <span className={`t-meta max-w-full font-bold ${progress.state === 'done' ? 'text-type-gold' : progress.state !== 'untouched' ? 'text-type-primary' : 'text-type-dim'}`} title={name}>
                         {planetNameOf(sky, progress, t)}
                       </span>
                     </span>
