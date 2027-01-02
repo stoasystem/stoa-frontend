@@ -414,6 +414,8 @@ export function ConstellationTree({
   const [seenFrom, setSeenFrom] = useState(0)
   /** How far it was scrolled when the hints at its edge were last placed: again only when what is out of sight changes. */
   const [hintsFrom, setHintsFrom] = useState(0)
+  // Scrolled down from the top: there are planets above, and the top edge shows it (#991).
+  const [moreAbove, setMoreAbove] = useState(false)
   const scroller = useRef<HTMLDivElement>(null)
   const turning = useRef(false)
   /** How it scrolls to one picked: on its way in it simply stands there, or it would go two ways at once. */
@@ -1063,11 +1065,12 @@ export function ConstellationTree({
           onMoved?.()
           pose.look()
           const from = event.currentTarget.scrollTop
+          setMoreAbove(from > 1)
           if (picked && outKey(from) !== outKey(hintsFrom)) setHintsFrom(from)
         }}
         // A phone's card stands under the tree, not over it: what is further down is a scroll away, not behind the card.
         style={view < height ? { bottom: height - view - TREE.openBar.gap } : undefined}
-        className={cn('absolute inset-0 overscroll-contain', view < height && 'starmap-tree-scroll-over-card', wide && 'starmap-tree-scroll-wide', picked && 'starmap-tree-scroll-picked', scrolls && 'starmap-tree-scroll touch-pan-y overflow-x-hidden overflow-y-auto')}
+        className={cn('absolute inset-0 overscroll-contain', view < height && 'starmap-tree-scroll-over-card', wide && 'starmap-tree-scroll-wide', wide && moreAbove && 'starmap-tree-scroll-above', picked && 'starmap-tree-scroll-picked', scrolls && 'starmap-tree-scroll touch-pan-y overflow-x-hidden overflow-y-auto')}
       >
         {/* Never wider than what is seen beside a scrollbar: a focus would scroll the difference sideways. */}
         <div className="relative max-w-full overflow-x-clip" style={{ width, height: sky.height + (view < height ? TREE.openBar.gap : 0) }}>

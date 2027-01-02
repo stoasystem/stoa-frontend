@@ -329,6 +329,11 @@
   mask-image: linear-gradient(to bottom, transparent, black 24px);
 }
 
+/* 宽屏：上面还有星球时淡出得深一些，最上一排看得见在往暗处走（#991）；滚到顶就回到原来那样。 */
+.starmap-tree-scroll.starmap-tree-scroll-above {
+  mask-image: linear-gradient(to bottom, transparent, black 96px);
+}
+
 .starmap-tree-scroll.starmap-tree-scroll-picked {
   mask-image: linear-gradient(to bottom, transparent, black 8px);
 }
