@@ -36,7 +36,8 @@ import { useLightingStage } from '@/features/starmap/lighting/useLightingStage'
 import { FindStarBubble } from '@/features/starmap/findStar/FindStarBubble'
 import { useFindStar } from '@/features/starmap/findStar/useFindStar'
 import { chapterPath } from '@/features/chapter/useChapter'
-import { usePassageTo } from '@/motion'
+import { LANDING, SUBJECT_MAP, SUBJECT_OTHER } from '@/features/solarSystem/landing/names'
+import { usePassage, usePassageTo } from '@/motion'
 import { CarouselLandingBubble } from '@/features/starmap/onboarding/CarouselLanding'
 import { isNewcomer } from '@/features/starmap/onboarding/firstLanding'
 import { FirstLandingBubble } from '@/features/starmap/onboarding/FirstLandingBubble'
@@ -75,8 +76,10 @@ export type ClusterSceneState = { fromSky: true }
 
 export function StarMapRoute({ relations = false, longNames = false }: { relations?: boolean; longNames?: boolean } = {}) {
   const { t, i18n } = useTranslation('starmap')
-  // On the way back from a chapter: what the map plays on arrival waits until it is there.
-  const arriving = usePassageTo(0)
+  // On the way back from a chapter, or landing here from the home: what the map plays on arrival waits until it is there.
+  const landing = usePassageTo(1, LANDING)
+  const arriving = usePassageTo(0) || landing
+  const passage = usePassage()
   const params = useParams()
   const [search] = useSearchParams()
   const location = useLocation()
@@ -191,7 +194,16 @@ export function StarMapRoute({ relations = false, longNames = false }: { relatio
   // lands on the map now, so its first drawn frame ends the wait. The mark is
   // a no-op unless a sign-in started the clock, and clears it once made.
   const landedAt = useRef(location.pathname)
-  const onFirstFrame = useCallback(() => markLoginFirstScreenReady(landedAt.current), [])
+  const onFirstFrame = useCallback(() => {
+    markLoginFirstScreenReady(landedAt.current)
+    passage?.page(SUBJECT_MAP, document.body)
+  }, [passage])
+  useEffect(() => () => passage?.leaving(SUBJECT_MAP, document.body), [passage])
+  // Nothing of the map to come: a landing ends, and the page says so itself.
+  const noMap = status === 'error' || (status !== 'pending' && map.subjects.length === 0)
+  useEffect(() => {
+    if (noMap) passage?.page(SUBJECT_OTHER, document.body)
+  }, [noMap, passage])
 
   // A nebula or star lives under its own galaxy's route: one sky, so it may be another subject's.
   const onNavigate = useCallback(

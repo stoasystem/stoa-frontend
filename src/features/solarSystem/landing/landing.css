@@ -1,0 +1,14 @@
+/* A landing's copies stand still: whatever moves in them is the camera's, or goes on from where the page had it. */
+[data-landing] [data-solar-home],
+[data-landing] [data-solar-home] *,
+[data-landing] .starmap-tree-name {
+  animation: none !important;
+  transition: none !important;
+}
+
+/* White things and their flags, as on the planets' maps (`planetMap.css`). */
+.subject-land {
+  --isle-hull: #F2EAD8;
+  --isle-hull-dim: #CBBFA8;
+  --isle-fin: #B9562F;
+}

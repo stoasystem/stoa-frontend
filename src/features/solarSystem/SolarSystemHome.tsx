@@ -41,6 +41,8 @@ import {
   type Planet,
 } from '@/features/solarSystem/solarHome'
 import { BrighterLine, GalaxyRevealBubble, HomeCards } from '@/features/solarSystem/HomeFirstRun'
+import { HOME_PAGE } from '@/features/solarSystem/landing/names'
+import { useLanding } from '@/features/solarSystem/landing/useLanding'
 import { useHomeFirstRun, type HomeFirstRun } from '@/features/solarSystem/useHomeFirstRun'
 import { isNewcomer } from '@/features/starmap/onboarding/firstLanding'
 import { swayPeriod, useMotionPaused, useOnceInSession } from '@/lib/attention'
@@ -49,6 +51,7 @@ import { HomeCollectionCard } from '@/features/collection/HomeCollectionCard'
 import { useNewlyCollected } from '@/features/collection/useNewlyCollected'
 import { markLoginFirstScreenReady } from '@/lib/loginTiming'
 import type { InterfaceTier } from '@/features/interfaceTier/interfaceTier'
+import { usePassagePage } from '@/motion'
 import { useAuthStore } from '@/store/authStore'
 import { useStarMapStore } from '@/store/starMapStore'
 import '@/features/solarSystem/solarSystem.css'
@@ -157,6 +160,8 @@ function FullHome({ map, run, ownerId }: { map: StarMap; run: HomeFirstRun; owne
     })
   }, [])
   const sectionRef = useRef<HTMLElement>(null)
+  const landing = useLanding()
+  usePassagePage(HOME_PAGE, sectionRef)
   // On a phone Murmi's bubble stands at the foot: while it is there the planets keep above it, its head too. Sent away,
   // they slide back (`data-solar-settling`). One chosen instead, they stay where they are: the page is on its way out.
   const [bubbleRoom, setBubbleRoom] = useState(0)
@@ -178,7 +183,7 @@ function FullHome({ map, run, ownerId }: { map: StarMap; run: HomeFirstRun; owne
   const finishReveal = run.revealing ? choose : undefined
 
   return (
-    <section ref={sectionRef} data-solar-home={phone ? 'phone' : 'wide'} data-solar-first-run={run.stage ?? undefined} data-solar-settling={(madeWay && !makingWay) || undefined} data-attn-paused={paused || undefined} aria-labelledby="solar-title" onTransitionEnd={madeWay && !makingWay ? (event) => (event.target as Element).matches('.solar-body') && setBubbleRoom(0) : undefined}>
+    <section ref={sectionRef} data-solar-home={phone ? 'phone' : 'wide'} data-solar-first-run={run.stage ?? undefined} data-solar-settling={(madeWay && !makingWay) || undefined} data-landing-ready={landing.ready || undefined} data-attn-paused={paused || undefined} aria-labelledby="solar-title" onTransitionEnd={madeWay && !makingWay ? (event) => (event.target as Element).matches('.solar-body') && setBubbleRoom(0) : undefined}>
       {/* Drawn unmeasured too: the heading must be there when focus arrives (#406). */}
       <div ref={box.ref} data-solar-box className={phone ? 'absolute inset-0 overflow-y-auto overscroll-contain' : 'absolute inset-0'} data-solar-scroll={phone || undefined}>
         {/* Rings that go out past a planet at the edge are cut at the screen's side: never a page to push sideways (#983). */}
@@ -195,6 +200,7 @@ function FullHome({ map, run, ownerId }: { map: StarMap; run: HomeFirstRun; owne
               last={lastSubject === planet.subjectId}
               beacon={run.revealing && startSubject === planet.subjectId}
               onChoose={finishReveal}
+              landing={landing}
               due={due.get(planet.subjectId) ?? 0}
               dense={dense}
               oneLine={'oneLine' in layout && layout.oneLine}
@@ -374,6 +380,7 @@ function PlanetLink({
   last,
   beacon,
   onChoose,
+  landing,
   due,
   dense,
   oneLine,
@@ -395,6 +402,7 @@ function PlanetLink({
   beacon: boolean
   /** Chosen while the galaxy is shown to a new student: that step is over. */
   onChoose?: () => void
+  landing: ReturnType<typeof useLanding>
   due: number
   dense: boolean
   /** The count beside the name, not under it: a phone with little room over Murmi's bubble. */
@@ -436,9 +444,15 @@ function PlanetLink({
   const to = pathForTarget(planet.subjectId, { layer: 'map' })
   const wish: CarouselWish | undefined = start ? { carouselTo: start.regionId } : undefined
   const hot = {
-    onPointerEnter: () => onHot(planet.orbit),
+    onPointerEnter: () => {
+      onHot(planet.orbit)
+      landing.soon(planet.body)
+    },
     onPointerLeave: () => onHot(null),
-    onFocus: () => onHot(planet.orbit),
+    onFocus: () => {
+      onHot(planet.orbit)
+      landing.soon(planet.body)
+    },
     onBlur: () => onHot(null),
   }
   const swayStyle = sway
@@ -468,7 +482,10 @@ function PlanetLink({
         data-planet-body={planet.body}
         data-solar-taken={planet.taken}
         data-solar-recommended={beacon || undefined}
-        onClick={onChoose}
+        onClick={(event) => {
+          landing.press(event, planet, to, { state: wish })
+          onChoose?.()
+        }}
         className="solar-planet"
         style={{ flexDirection: beside, transform: offset, width: 'max-content', maxWidth: phone && dense ? room - 2 * PHONE.tight.left : undefined, ...swayStyle, ...(planet.taken ? null : ({ '--solar-dim': NOT_ENROLLED_DIM } as CSSProperties)) }}
       >
