@@ -1,0 +1,55 @@
+/*
+ * Murmi standing in a bubble, head over its top edge (`MurmiStands.tsx`).
+ *
+ * At 88 px the picture's 76 x 72 is 88 x 83, 2 px down in its box, and the
+ * figure takes only part of it (px from the box's left and top): body 28-74,
+ * a pointing arm to 86, feet at 84, the top of the head at 7 and of the
+ * highest ear or paw at 4. So:
+ *   - the box stands 41 px over the bubble's edge: about 35 px of the figure
+ *     over it, feet 43 px under it;
+ *   - its left end is hidden room: body 19-65 from the bubble's left edge, and
+ *     the words, 62 px in from padding of 17, start 14 px after it. An arm
+ *     reaches 77, into that gap and no further.
+ * Turned round, the same body is at 14-60 of the box: the box moves, not Murmi.
+ */
+.murmi-stands {
+  position: absolute;
+  top: calc(var(--murmi-head-room) - 41px);
+  left: -9px;
+  pointer-events: none;
+}
+.murmi-stands[data-murmi-facing='left'] {
+  left: 5px;
+}
+/* Its telescope's legs stand out at the feet, beside the words: all of it a little further left. */
+.murmi-stands[data-murmi='watching'] {
+  left: -14px;
+}
+
+/* The bubble: the head's room on top of it, through which what is behind is pressed. */
+.murmi-room {
+  padding-top: var(--murmi-head-room);
+  pointer-events: none;
+}
+.murmi-room > [data-motion-plate] {
+  top: var(--murmi-head-room);
+}
+
+/* The ground of a bubble whose height does not travel: one plate, behind its content. */
+.murmi-ground {
+  position: absolute;
+  z-index: -1;
+  inset: var(--murmi-head-room) 0 0;
+}
+
+/* Too narrow for words beside Murmi: they begin under its feet, and have the whole width. */
+.murmi-above {
+  padding-top: 36px;
+}
+
+/* What stands right of Murmi. As tall as Murmi reaches down, so the next row is under its feet. */
+.murmi-beside {
+  box-sizing: border-box;
+  min-height: 32px;
+  padding-left: var(--murmi-column);
+}

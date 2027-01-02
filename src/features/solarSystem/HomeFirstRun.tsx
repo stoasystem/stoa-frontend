@@ -9,7 +9,7 @@ import { X } from 'lucide-react'
 import { useId, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/base'
-import { Murmi } from '@/components/brand/Murmi'
+import { MurmiStands } from '@/components/brand/MurmiStands'
 import { WAY_FIRST } from '@/features/starmap/components/bubbleWays'
 import type { Galaxy } from '@/features/starmap/model/starMap'
 import { AboutYou } from '@/features/starmap/onboarding/AboutYou'
@@ -82,27 +82,28 @@ export function GalaxyRevealBubble({ onDismiss }: { onDismiss: () => void }) {
       <p role="status" className="sr-only">
         {leaving ? '' : `${title} ${body}`}
       </p>
-      <aside ref={surfaceRef} aria-labelledby={titleId} className={cn('solar-reveal-bubble', leaving ? 'pointer-events-none' : 'pointer-events-auto')}>
+      <aside ref={surfaceRef} aria-labelledby={titleId} className="murmi-room solar-reveal-bubble">
         <div data-motion-plate="top" className="starmap-flat-bubble" />
         <div data-motion-plate="end" className="starmap-flat-bubble" />
-        <div className="relative border border-transparent px-4 py-3 text-on-sky" data-shown data-leaving={leaving || undefined}>
-          <div className="flex items-start gap-3">
-            <Murmi mood="pointing" size={36} />
-            <div className="flex min-w-0 flex-1 flex-col gap-1">
-              <h2 id={titleId} className="m-0 text-[15px] font-semibold leading-snug text-[color:var(--on-sky-text)]">
+        <MurmiStands mood="pointing" />
+        <div className={cn('relative border border-transparent px-4 py-3 text-on-sky', leaving ? 'pointer-events-none' : 'pointer-events-auto')} data-shown data-leaving={leaving || undefined}>
+          <div className="murmi-beside flex flex-col gap-1">
+            <div className="flex items-start gap-3">
+              <h2 id={titleId} className="m-0 min-w-0 flex-1 text-[15px] font-semibold leading-snug text-[color:var(--on-sky-text)]">
                 {title}
               </h2>
-              <p className="m-0 text-[13px] leading-5 text-[color:var(--on-sky-text-body)]">{body}</p>
+              {/* Beside the title only: the line under it has the whole width, and on a phone the bubble stays clear of the planets. */}
+              <button
+                type="button"
+                aria-label={t('clusterGuide.close')}
+                title={t('clusterGuide.close')}
+                onClick={leave}
+                className="relative -mr-2 -mt-2.5 -mb-5 inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-[8px] border-0 bg-transparent p-0 text-[color:var(--on-sky-plain)] hover:bg-[color:var(--shell136-chip)] focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-ring"
+              >
+                <X size={18} strokeWidth={1.6} aria-hidden="true" />
+              </button>
             </div>
-            <button
-              type="button"
-              aria-label={t('clusterGuide.close')}
-              title={t('clusterGuide.close')}
-              onClick={leave}
-              className="-mr-2 -mt-1 inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-[8px] border-0 bg-transparent p-0 text-[color:var(--on-sky-plain)] hover:bg-[color:var(--shell136-chip)] focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-ring"
-            >
-              <X size={18} strokeWidth={1.6} aria-hidden="true" />
-            </button>
+            <p className="m-0 text-[13px] leading-5 text-[color:var(--on-sky-text-body)]">{body}</p>
           </div>
           <div className="mt-2 flex justify-end">
             <Button {...WAY_FIRST} onClick={leave}>

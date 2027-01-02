@@ -237,6 +237,9 @@
      tokens. */
   --murmi-inline: 28px;  /* beside a line of text */
   --murmi-state: 72px;    /* an empty or failed page, where it is the picture */
+  --murmi-stands: 88px;     /* in a bubble it speaks in (murmiStands.css) */
+  --murmi-head-room: 38px;  /* of that, over the bubble's top edge */
+  --murmi-column: 62px;     /* what the words beside it give up: the figure and a gap */
 
   /* ---- Empty, loading and failed pages (card 059) ---------------------
      An error gets a soft panel rather than red text on the page's own

@@ -3,6 +3,7 @@ import path from 'node:path'
 import { act, render } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { Murmi, MURMI_MOODS, type MurmiMood } from '@/components/brand/Murmi'
+import { MurmiStands } from '@/components/brand/MurmiStands'
 
 // Murmi is decorative: everything it is used to say is in text beside it, so a
 // reader who never sees the figure misses nothing. These tests hold that, and
@@ -96,6 +97,7 @@ describe('Murmi', () => {
         [40, 'full'],
         [72, 'full'],
         ['var(--murmi-state)', 'full'],
+        ['var(--murmi-stands)', 'full'],
         [160, 'large'],
         ['var(--murmi-says)', 'large'],
       ] as const) {
@@ -169,6 +171,9 @@ describe('Murmi', () => {
       const before = fetched.length
       render(<Murmi mood="waving" size={160} />)
       render(<Murmi mood="waving" size={32} animated />)
+      // Nor for one speaking in a bubble: it breathes and blinks.
+      const speaking = render(<MurmiStands mood="pointing" animated />).container.querySelector('svg')!
+      expect(speaking.querySelector('.murmi-figure .murmi-blink')).not.toBeNull()
       expect(fetched).toHaveLength(before)
     } finally {
       vi.unstubAllGlobals()

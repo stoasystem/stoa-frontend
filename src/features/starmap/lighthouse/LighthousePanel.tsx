@@ -20,6 +20,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import { Murmi } from '@/components/brand/Murmi'
+import { MurmiStands } from '@/components/brand/MurmiStands'
 import { HISTORY_MAX, LIGHTHOUSE_MAX, LINE_MAX, STUDENT_TEXT_MAX, type ChatLine, type LighthouseSuggestion } from '@/features/starmap/lighthouse/contract'
 import { useLighthouseServer } from '@/features/starmap/lighthouse/lighthouseServer'
 import { sparklePoints } from '@/features/starmap/components/StarGlyph'
@@ -449,11 +450,13 @@ export function LighthousePanel({ targets, lighthouses, onSaved, open, onOpenCha
           aria-busy={busy}
           onKeyDown={onKeyDown}
           className={cn(
-            'starmap-flat-bubble absolute z-20 flex flex-col gap-2.5 text-[color:var(--on-sky-text)]',
+            // Open, Murmi's head is over its edge; folded, it is a line (or Murmi alone), and Murmi small in it.
+            'absolute z-20 flex flex-col gap-2.5 rounded-[var(--corner-card)] border border-transparent text-[color:var(--on-sky-text)]',
+            !peek && 'pointer-events-none pt-[calc(var(--murmi-head-room)+14px)] *:pointer-events-auto',
             peek && aside && 'invisible',
             wide
               ? // wide: a narrow panel at the right, beside the map's own buttons
-                cn('right-24 bottom-14 max-h-[calc(100%-3.5rem)] px-4', peek ? 'w-auto py-2' : 'w-[min(360px,calc(100%-7.5rem))] py-3.5')
+                cn('right-24 bottom-14 max-h-[calc(100%-3.5rem)] px-4', peek ? 'w-auto py-2' : 'w-[min(360px,calc(100%-7.5rem))] pb-3.5')
               : // phone: a drawer from the bottom of the tree
                 // (folded, a bar that ends before the corner buttons, then Murmi alone)
                 tucked
@@ -463,7 +466,9 @@ export function LighthousePanel({ targets, lighthouses, onSaved, open, onOpenCha
                   : 'inset-x-0 bottom-0 max-h-full rounded-b-none px-3.5 pb-3 data-[motion-moving]:overflow-hidden',
           )}
         >
-          <div className="flex items-center gap-2.5">
+          <div className={cn('murmi-ground starmap-flat-bubble', peek && 'top-0!', !wide && (tucked ? 'rounded-full!' : !peek && 'rounded-b-none!'))} />
+          {!peek && <MurmiStands mood="waving" />}
+          <div className={cn('flex items-center gap-2.5', !peek && 'murmi-beside')}>
             {tucked ? (
               <button
                 ref={expand}
@@ -477,7 +482,7 @@ export function LighthousePanel({ targets, lighthouses, onSaved, open, onOpenCha
                 <Murmi mood="waving" size={36} />
               </button>
             ) : (
-              <Murmi mood="waving" size={40} />
+              peek && <Murmi mood="waving" size={40} />
             )}
             <h2 id="starmap-lighthouse-title" className={peek ? 'sr-only' : 'm-0 flex-1 text-[15px] leading-[1.35] font-semibold'}>
               {t('lighthouse.title')}
