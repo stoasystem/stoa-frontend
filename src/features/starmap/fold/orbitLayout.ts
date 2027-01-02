@@ -39,6 +39,16 @@ export type OrbitStage = {
   right: number
   /** The Foundations station over the middle of the ground, with its name: how high it reaches, its radius, how far it goes to each side. */
   station: { up: number; r: number; left: number; right: number } | null
+  /** Scrolled all the way up, no planet stands under these. */
+  corners?: TopCorners | null
+}
+
+/** The map's own title and way back, in the tree's top corners: how far each reaches in from its side, and down. */
+export type TopCorners = { left: number; right: number; depth: number }
+
+/** How far down a corner comes over what stands between `from` and `to` across; 0 in the free middle. */
+export function cornerOver(corners: TopCorners | null | undefined, width: number, from: number, to: number): number {
+  return corners && (from < corners.left || to > width - corners.right) ? corners.depth : 0
 }
 
 export type OrbitLayout = {
@@ -198,7 +208,8 @@ export function orbitLayout(nodes: readonly OrbitNode[], stage: OrbitStage): Orb
       }
       ups.push(up)
     })
-    const need = Math.max(0, ...all.flatMap((orbit, i) => orbit.map((node) => ups[i] - sag(x.get(node.id)!) + node.r))) + ORBIT.top
+    const over = (node: OrbitNode) => Math.max(ORBIT.top, cornerOver(stage.corners, stage.width, x.get(node.id)! - half(node), x.get(node.id)! + half(node)))
+    const need = Math.max(ORBIT.top, ...all.flatMap((orbit, i) => orbit.map((node) => ups[i] - sag(x.get(node.id)!) + node.r + over(node))))
     return { x, ups, need }
   }
   let stacked = stack(orbits)

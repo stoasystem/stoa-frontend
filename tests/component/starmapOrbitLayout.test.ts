@@ -135,6 +135,20 @@ describe('the orbits over a subject', () => {
     expect(orbitLayout(nodes('b'), low).orbits).toHaveLength(3)
   })
 
+  it('scrolled all the way up, no planet stands under the title and the way back in the top corners, and the middle stays in use', () => {
+    const row = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'].map((id) => node(id))
+    const middle = [node('a'), node('b', 'a'), node('c', 'b')]
+    const corners = { left: 120, right: 300, depth: 128 }
+    const low = stage({ height: 100 })
+    const { at } = orbitLayout(row, { ...low, corners })
+    const boxes = row.map((n) => boxOf(n, at.get(n.id)!))
+    const inCorner = boxes.filter((box) => box.left < corners.left || box.right > low.width - corners.right)
+    expect(inCorner.length).toBeGreaterThan(0)
+    for (const box of inCorner) expect(box.top).toBeGreaterThanOrEqual(corners.depth)
+    // Nothing near the corners: no room is taken for them.
+    expect(orbitLayout(middle, { ...low, corners }).height).toBe(orbitLayout(middle, low).height)
+  })
+
   it('has a place for every planet before the stage is measured: the tree is drawn at once (#859)', () => {
     const { at, height, orbits } = orbitLayout([node('a'), node('b', 'a'), node('c')], stage({ width: 0, height: 0 }))
     for (const { x, y } of at.values()) expect([x, y].every(Number.isFinite)).toBe(true)
