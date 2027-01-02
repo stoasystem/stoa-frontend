@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { Select } from '@/components/ui/select'
 import {
   useExtendUsagePeriodMutation,
   useReloadUsagePeriod,
@@ -292,8 +293,8 @@ export function UsagePeriodPanel({
         <div className="flex flex-wrap items-end gap-3">
           <label className="flex flex-col gap-1 text-sm">
             {t('usagePeriod.sourceLabel')}
-            <select
-              className="h-9 rounded-md border px-2 disabled:opacity-100"
+            <Select
+              className="disabled:opacity-100"
               value={adding ? extension.source : 'correction'}
               // A chosen end date is always a correction: there is nothing else to pick.
               disabled={!adding}
@@ -304,7 +305,7 @@ export function UsagePeriodPanel({
                   {t(`usagePeriod.source.${why}`)}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
           {adding ? (
             <>
@@ -320,8 +321,7 @@ export function UsagePeriodPanel({
               </label>
               <label className="flex flex-col gap-1 text-sm">
                 {t('usagePeriod.unitLabel')}
-                <select
-                  className="h-9 rounded-md border px-2"
+                <Select
                   value={extension.unit}
                   onChange={(event) => changeExtension({ unit: event.target.value as UsagePeriodUnit })}
                 >
@@ -329,7 +329,7 @@ export function UsagePeriodPanel({
                   <option value="days" disabled={extension.source === 'paid'}>
                     {t('usagePeriod.unit.days')}
                   </option>
-                </select>
+                </Select>
               </label>
               {extension.source === 'paid' ? (
                 <label className="flex flex-col gap-1 text-sm">

@@ -33,10 +33,11 @@ const GUTTER_PX = 16
  * Where the bubble points: the top of the carousel's card over the middle of
  * its primary button, in the stage's CSS px; with the button's left edge
  * (`left`) and its middle (`middle`), for the bubble beside it, and the stars'
- * legend in the map's corner (`legend`), which the bubble never covers. Null
- * while the carousel does not show `regionId`'s card.
+ * legend in the map's corner (`legend`) and the top of Ask's docked composer
+ * (`floor`), which the bubble never covers. Null while the carousel does not
+ * show `regionId`'s card.
  */
-export type CardSpot = StarOnScreen & { left?: number; middle?: number; legend?: { x0: number; y0: number; x1: number; y1: number } | null }
+export type CardSpot = StarOnScreen & { left?: number; middle?: number; legend?: { x0: number; y0: number; x1: number; y1: number } | null; floor?: number }
 
 export function carouselPrimarySpot(regionId: string): CardSpot | null {
   const card = document.querySelector<HTMLElement>(`[data-carousel-card][data-carousel-region="${CSS.escape(regionId)}"]`)
@@ -51,20 +52,23 @@ export function carouselPrimarySpot(regionId: string): CardSpot | null {
   const at = button.getBoundingClientRect()
   const key = stage.querySelector<HTMLElement>('[data-starmap-key]')?.getBoundingClientRect()
   const legend = key && key.width > 0 && key.height > 0 ? { x0: key.left - origin.left, y0: key.top - origin.top, x1: key.right - origin.left, y1: key.bottom - origin.top } : null
-  return { x: at.left + at.width / 2 - origin.left, y: box.top - origin.top, size: 0, left: at.left - origin.left, middle: at.top + at.height / 2 - origin.top, legend }
+  const composer = document.querySelector<HTMLElement>('[data-ask-docked] [data-composer]')?.getBoundingClientRect()
+  const floor = composer && composer.height > 0 ? composer.top - origin.top : undefined
+  return { x: at.left + at.width / 2 - origin.left, y: box.top - origin.top, size: 0, left: at.left - origin.left, middle: at.top + at.height / 2 - origin.top, legend, floor }
 }
 
 /**
  * Docked (a phone): across the map just above the card, which the constellation makes room for.
- * Wide: left of the button, level with it, clear of the constellation over the card and of the
- * stars' legend in the corner; only where that does not fit, just above the card, centred on the button.
+ * Wide: left of the button, level with it or as low as Ask's composer leaves it room, clear of the
+ * constellation over the card and of the stars' legend in the corner; only where that does not fit, just above the card, centred on the button.
  */
 export function placeOverCard(spot: CardSpot, size: { width: number; height: number }, layer: { width: number; height: number }, docked: boolean) {
   const y = Math.round(Math.max(GUTTER_PX, spot.y - GAP_PX - size.height))
   if (docked) return { x: GUTTER_PX, y, width: layer.width - 2 * GUTTER_PX, side: 'docked-bottom' }
   if (spot.left !== undefined && spot.middle !== undefined) {
     const x = Math.round(spot.left - GAP_PX - size.width)
-    const top = Math.round(Math.max(GUTTER_PX, Math.min(layer.height - GUTTER_PX - size.height, spot.middle - size.height / 2)))
+    const lowest = Math.min(layer.height - GUTTER_PX, (spot.floor ?? Infinity) - GAP_PX) - size.height
+    const top = Math.round(Math.max(GUTTER_PX, Math.min(lowest, spot.middle - size.height / 2)))
     const legend = spot.legend
     const coversLegend = legend != null && x < legend.x1 + GAP_PX && x + size.width > legend.x0 - GAP_PX && top < legend.y1 + GAP_PX && top + size.height > legend.y0 - GAP_PX
     if (x >= GUTTER_PX && !coversLegend) return { x, y: top, side: 'left' }

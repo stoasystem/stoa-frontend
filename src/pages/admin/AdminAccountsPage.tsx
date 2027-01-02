@@ -50,6 +50,7 @@ import { ApiError } from '@/services/api/httpClient'
 import type { AccountRole, AccountRow, AccountStatus } from '@/services/admin/accountsApi'
 import type { WelcomeEmail } from '@/services/admin/usagePeriodApi'
 import { formatDateTime } from '@/lib/formatDateTime'
+import { Select } from '@/components/ui/select'
 
 /**
  * The server sends these as ISO timestamps, and the table printed them as such
@@ -580,8 +581,7 @@ export function AdminAccountsPage() {
           <CardContent className="flex flex-wrap items-end gap-3">
             <label className="flex flex-col gap-1 text-sm">
               {t('accounts.roleLabel')}
-              <select
-                className="h-9 rounded-md border px-2"
+              <Select
                 value={role}
                 onChange={(event) => setRole(event.target.value)}
               >
@@ -591,12 +591,11 @@ export function AdminAccountsPage() {
                     {t(`accounts.role.${item}`)}
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
             <label className="flex flex-col gap-1 text-sm">
               {t('accounts.statusLabel')}
-              <select
-                className="h-9 rounded-md border px-2"
+              <Select
                 value={status}
                 onChange={(event) => setStatus(event.target.value)}
               >
@@ -606,7 +605,7 @@ export function AdminAccountsPage() {
                     {t(`accounts.status.${item}`)}
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
             <label className="flex flex-col gap-1 text-sm">
               {t('accounts.keywordLabel')}

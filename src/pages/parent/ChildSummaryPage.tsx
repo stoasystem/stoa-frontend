@@ -3,6 +3,8 @@ import { useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { Group, Row } from '@/components/base'
 import { LoadingState } from '@/components/common/LoadingState'
+import { ActivityRow } from '@/components/parent/ActivityRow'
+import { ChildProgressGroups } from '@/components/parent/ChildProgressGroups'
 import { ParentLoadError } from '@/components/parent/ParentLoadError'
 import { ParentPage } from '@/components/parent/ParentPage'
 import { GroupStats } from '@/components/parent/rowText'
@@ -14,9 +16,11 @@ import { formatDayAndMonth } from '@/lib/formatDateTime'
 import type { ChildLearningSummary } from '@/types/parent'
 
 /*
- * One child, for their parent (#790), on one screen: the week's figures and
- * the way to everything else, each on its own page. It reads the summary and
- * nothing more; the subjects' read is as slow and belongs to Topics and stars.
+ * One child, for their parent: the week's figures, then what the child's own
+ * home shows them (stars per subject, the last weeks, the latest stars), what
+ * they did last, and the way to everything else, each on its own page (#790).
+ * The progress is a read of its own, so the week never waits for it; the weak
+ * topics' read is as slow as the summary's and belongs to Topics and stars.
  */
 export function ChildSummaryPage() {
   const { t } = useTranslation('parent')
@@ -38,6 +42,8 @@ export function ChildSummaryPage() {
       {summary && (
         <>
           <WeekFigures summary={summary} />
+          <ChildProgressGroups childId={summary.student.id} />
+          <LatestActivity summary={summary} />
           <ChildPages summary={summary} />
         </>
       )}
@@ -63,6 +69,24 @@ function WeekFigures({ summary }: { summary: ChildLearningSummary }) {
   )
 }
 
+/** How many of the summary's entries stand here; the rest are the learning history's. */
+const LATEST_SHOWN = 3
+
+function LatestActivity({ summary }: { summary: ChildLearningSummary }) {
+  const { t } = useTranslation('parent')
+  const latest = summary.recentActivity.slice(0, LATEST_SHOWN)
+  if (latest.length === 0) return null
+  return (
+    <div data-latest-activity>
+      <Group title={t('learning.latestActivity')}>
+        {latest.map((activity) => (
+          <ActivityRow key={`${activity.type}-${activity.id}-${activity.createdAt}`} activity={activity} />
+        ))}
+      </Group>
+    </div>
+  )
+}
+
 /**
  * The child's other pages, each under the name it has there. The line under a
  * name comes from what this page has already read; with nothing to say, there
@@ -76,7 +100,6 @@ function ChildPages({ summary }: { summary: ChildLearningSummary }) {
   const page = (name: string) => keep(`/parent/children/${childId}/${name}`)
 
   const topics = summary.weakTopics.length
-  const stars = summary.starAnswers?.length ?? 0
   const latest = summary.recentActivity[0]?.createdAt
   // Read on the settings page only; known here once a parent has been there.
   const voice = useChildVoiceQuestionsQuery(childId, { enabled: false }).data
@@ -92,11 +115,7 @@ function ChildPages({ summary }: { summary: ChildLearningSummary }) {
         to={page('topics')}
         leading={{ kind: 'icon', icon: Star }}
         title={t('topics.title')}
-        subtitle={
-          [topics > 0 && t('topics.weakCount', { count: topics }), stars > 0 && t('topics.starCount', { count: stars })]
-            .filter(Boolean)
-            .join(' · ') || undefined
-        }
+        subtitle={topics > 0 ? t('topics.weakCount', { count: topics }) : undefined}
       />
       <Row
         to={page('history')}

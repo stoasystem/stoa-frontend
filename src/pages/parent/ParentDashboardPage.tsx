@@ -1,6 +1,7 @@
 import { UsersRound } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Group, Pill, Row } from '@/components/base'
+import { ChildWeekGlance } from '@/components/parent/ChildProgressGroups'
 import { NoLinkedChildrenNotice } from '@/components/parent/NoLinkedChildrenNotice'
 import { ParentLoadError } from '@/components/parent/ParentLoadError'
 import { ParentDashboardSkeleton } from '@/components/parent/ParentDashboardSkeleton'
@@ -18,7 +19,7 @@ import type { ParentChild } from '@/types/parent'
 
 /*
  * Parent board, Overview (#52): the children as a grouped list, each row the
- * way into that child's detail; then "More", where the account and family
+ * way into that child's detail with their week under it; then "More", where the account and family
  * row carries the account's state as its subtitle; between them the usage
  * periods, the parent's own and each child's (#616). Reports is the other
  * segment; billing and payments are in the avatar menu (#46), while frozen
@@ -41,7 +42,10 @@ export function ParentDashboardPage() {
       {children.length > 0 && (
         <Group title={t('overview.children')}>
           {children.map((child) => (
-            <ChildRow key={child.id} child={child} />
+            <div key={child.id} data-child>
+              <ChildRow child={child} />
+              <ChildWeekGlance childId={child.id} />
+            </div>
           ))}
         </Group>
       )}

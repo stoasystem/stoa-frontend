@@ -8,7 +8,8 @@
   transition: none !important;
 }
 /* Still over what opened it: a press there is not for what comes past under the pointer. */
-[data-motion-passing] {
+[data-motion-passing],
+[data-motion-passing] * {
   pointer-events: none !important;
 }
 [data-motion-moving="edge"] {

@@ -539,6 +539,8 @@ describe("the landing's bubble over the carousel's card (2026-12)", () => {
     expect(placeOverCard(spot, { width: 320, height: 96 }, { width: 1280, height: 800 }, false)).toEqual({ x: 520 - 12 - 320, y: 660 - 48, side: 'left' })
     // Kept above the map's bottom edge.
     expect(placeOverCard({ ...spot, middle: 780 }, { width: 320, height: 96 }, { width: 1280, height: 800 }, false).y).toBe(800 - 16 - 96)
+    // Ask's docked composer under it: the bubble ends above that, its ways on free to press.
+    expect(placeOverCard({ ...spot, middle: 660, floor: 700 }, { width: 320, height: 246 }, { width: 1280, height: 800 }, false)).toMatchObject({ y: 700 - 12 - 246, side: 'left' })
     // Clear of the stars' legend in the corner; a legend it would cover sends it above the card.
     expect(placeOverCard({ ...spot, legend: { x0: 16, y0: 580, x1: 170, y1: 700 } }, { width: 320, height: 96 }, { width: 1280, height: 800 }, false).side).toBe('left')
     expect(placeOverCard({ ...spot, legend: { x0: 16, y0: 580, x1: 220, y1: 700 } }, { width: 320, height: 96 }, { width: 1280, height: 800 }, false)).toEqual({ x: 400, y: 560 - 12 - 96, side: 'above' })

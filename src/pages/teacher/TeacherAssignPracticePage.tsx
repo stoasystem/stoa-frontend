@@ -35,6 +35,7 @@ import type { AutomationCandidate, AutomationPolicy, AutomationPolicyInput } fro
 import type { CurriculumCatalog } from '@/types/practice'
 import type { TeacherHelpRequestSummary } from '@/types/teacher'
 import type { ProfileChoice } from '@/types/student'
+import { Checkbox } from '@/components/ui/checkbox'
 
 /*
  * A teacher recommends practice to a student they helped (#703).
@@ -378,9 +379,7 @@ export function TeacherAssignPracticePage() {
                     <legend className="text-sm font-semibold">{t('assignPractice.more.sources')}</legend>
                     {SOURCE_TYPES.map((source) => (
                       <label key={source} className="flex min-h-11 items-center gap-3 text-sm">
-                        <input
-                          type="checkbox"
-                          className="h-5 w-5"
+                        <Checkbox
                           checked={sourceTypes.includes(source)}
                           onChange={() => toggleSource(source)}
                         />
@@ -444,9 +443,8 @@ export function TeacherAssignPracticePage() {
                       {preview.selected.map((candidate) => (
                         <li key={candidate.candidateId} className="rounded-md border p-3">
                           <label className="flex cursor-pointer items-start gap-3">
-                            <input
-                              type="checkbox"
-                              className="mt-0.5 h-5 w-5 shrink-0"
+                            <Checkbox
+                              className="mt-0.5"
                               checked={!unticked.has(candidate.candidateId)}
                               disabled={executed || executeMutation.isPending}
                               onChange={() => toggle(candidate)}

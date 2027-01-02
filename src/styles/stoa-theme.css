@@ -1,9 +1,0 @@
-:root {
-  --stoa-brand-primary: var(--stoa-brand-burgundy);
-  --stoa-brand-secondary: var(--stoa-brand-warm-grey);
-  --stoa-brand-accent: var(--stoa-brand-sage);
-  --stoa-surface: var(--stoa-brand-card);
-  --stoa-surface-muted: var(--platform-surface-app);
-  --stoa-text-main: var(--stoa-brand-ink);
-  --stoa-text-muted: var(--stoa-brand-muted-text);
-}

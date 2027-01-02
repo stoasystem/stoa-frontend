@@ -10,19 +10,17 @@ import { describe, expect, it } from 'vitest'
 
 const BRIDGE = 'src/styles/legacy-bridge.css'
 
+// What is left: the frozen billing pages and the subscription parts they withdrew
+// (PlanCard, StudentPlanAccessSection, ParentSubscriptionOperationsCard), and
+// index.css, which reads only `--radius`, a length.
 const STILL_READING = [
   'src/components/billing/PlanCard.tsx',
   'src/components/dashboard/StudentPlanAccessSection.tsx',
-  'src/components/notifications/NotificationCenter.tsx',
   'src/components/parent/ParentSubscriptionOperationsCard.tsx',
-  'src/components/parent/accountOperationsView.ts',
-  'src/components/ui/badge.tsx',
   'src/index.css',
   'src/pages/admin/AdminSubscriptionRequestsPage.tsx',
   'src/pages/billing/BillingPage.tsx',
   'src/pages/billing/PaymentSettingsPage.tsx',
-  'src/styles/platform-theme.css',
-  'src/styles/stoa-theme.css',
 ]
 
 /** The names the bridge defines, but the font family aliases, which are not colours. */

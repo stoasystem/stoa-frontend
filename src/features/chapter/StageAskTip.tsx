@@ -25,7 +25,7 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/base'
-import { Murmi } from '@/components/brand/Murmi'
+import { MurmiStands } from '@/components/brand/MurmiStands'
 import { forgetStuckTip, markStuckTipDone, stuckTipDone } from '@/features/ask/askGuide'
 import { ASK_CAST, ASK_REOPEN } from '@/features/ask/askLayout'
 import { WAY_FIRST } from '@/features/starmap/components/bubbleWays'
@@ -119,8 +119,8 @@ export function StageAskTipStatus({ shown }: { shown: boolean }) {
   )
 }
 
-/** Room the tip keeps on a wide stage: its widest, the narrowest it stands beside the tab at, its gaps. */
-export const EDGE_TIP = { max: 280, minBeside: 220, gap: 12, edge: 8 } as const
+/** Room the tip keeps on a wide stage: its widest, the narrowest it stands beside the tab at, the narrowest Murmi has the line beside it at, its gaps. */
+export const EDGE_TIP = { max: 280, minBeside: 220, lineBeside: 260, gap: 12, edge: 8 } as const
 
 /**
  * Where the tip stands by the edge tab, from where things are across the
@@ -217,7 +217,7 @@ export function StageAskTipBubble({ edge, place = null, onDismiss }: { edge: boo
 
   const above = edge && place?.side === 'above'
   // Narrow, Murmi stands over the line, so the line keeps the width.
-  const narrow = edge && place !== null && place.width < EDGE_TIP.minBeside
+  const narrow = edge && place !== null && place.width < EDGE_TIP.lineBeside
   const tip = (
     <aside
       ref={surfaceRef}
@@ -225,43 +225,49 @@ export function StageAskTipBubble({ edge, place = null, onDismiss }: { edge: boo
       data-stage-ask-tip-side={edge ? (place?.side ?? 'beside') : undefined}
       aria-labelledby={titleId}
       className={cn(
-        'z-10 space-y-2 rounded-[var(--corner-card)] border border-solid border-[color:var(--accent-on-sky)] px-4 py-3 text-on-sky',
-        !edge && 'absolute top-0 left-0 w-full',
-        leaving && 'pointer-events-none',
-        edge && !above && 'relative',
+        'murmi-room isolate z-10 rounded-[var(--corner-card)] text-on-sky',
+        // Murmi's head stands in the gap over it, beside Skip: a phone's question keeps its height.
+        !edge && 'absolute -top-[var(--murmi-head-room)] left-0 w-full',
+        // Its ground is what stands level with the tab, not that and the room for Murmi's head.
+        edge && !above && 'relative -mt-[var(--murmi-head-room)]',
         // Above the tab: out of the tab's row, its right edge EDGE_TIP.edge in from the stage's.
         above && 'absolute bottom-full mb-3',
       )}
       style={{
-        background: 'var(--sky-2)',
-        boxShadow: ASK_CAST,
         width: edge ? (place?.width ?? EDGE_TIP.max) : undefined,
         right: above ? EDGE_TIP.edge : undefined,
       }}
     >
-      {edge && (
-        // Pointing at the tab: on its right beside it, down at it from above.
-        <span
-          aria-hidden="true"
-          data-stage-ask-tip-pointer
-          className={cn(
-            'absolute size-3 rotate-45 border-solid border-[color:var(--accent-on-sky)]',
-            above ? '-bottom-[7px] border-r border-b' : 'top-1/2 -right-[7px] -translate-y-1/2 border-t border-r',
-          )}
-          // Above: over the tab's middle (the tab is ASK_REOPEN.size wide, at the stage's edge).
-          style={{ background: 'var(--sky-2)', right: above ? ASK_REOPEN.size / 2 - EDGE_TIP.edge - 6 : undefined }}
-        />
-      )}
-      <div className={cn('flex gap-2', narrow ? 'flex-col items-start' : 'items-center')}>
-        <Murmi mood="watching" size={32} />
-        <h2 id={titleId} className="m-0 min-w-0 flex-1 text-[15px] font-semibold text-[color:var(--on-sky-text)]">
-          {t('ask.stageTip.title')}
-        </h2>
+      <div
+        className="murmi-ground rounded-[var(--corner-card)] border border-solid border-[color:var(--accent-on-sky)]"
+        style={{ background: 'var(--sky-2)', boxShadow: ASK_CAST }}
+      >
+        {edge && (
+          // Pointing at the tab: on its right beside it, down at it from above.
+          <span
+            aria-hidden="true"
+            data-stage-ask-tip-pointer
+            className={cn(
+              'absolute size-3 rotate-45 border-solid border-[color:var(--accent-on-sky)]',
+              above ? '-bottom-[7px] border-r border-b' : 'top-1/2 -right-[7px] -translate-y-1/2 border-t border-r',
+            )}
+            // Above: over the tab's middle (the tab is ASK_REOPEN.size wide, at the stage's edge).
+            style={{ background: 'var(--sky-2)', right: above ? ASK_REOPEN.size / 2 - EDGE_TIP.edge - 6 : undefined }}
+          />
+        )}
       </div>
-      <div className="flex justify-end">
-        <Button {...WAY_FIRST} onClick={leave}>
-          {t('ask.stageTip.close')}
-        </Button>
+      <MurmiStands mood="watching" />
+      <div className={cn('space-y-2 border border-transparent px-4 py-3', leaving ? 'pointer-events-none' : 'pointer-events-auto')}>
+        <div className={narrow ? 'murmi-above' : 'murmi-beside flex items-center'}>
+          <h2 id={titleId} className="m-0 min-w-0 text-[15px] font-semibold text-[color:var(--on-sky-text)]">
+            {t('ask.stageTip.title')}
+          </h2>
+        </div>
+        <div className="flex justify-end">
+          <Button {...WAY_FIRST} onClick={leave}>
+            {t('ask.stageTip.close')}
+          </Button>
+        </div>
       </div>
     </aside>
   )
