@@ -236,6 +236,17 @@ mark.share(stop)                // 这一站从别的站里突出多少，退暗
 
 例子：`src/features/starmap/engine/starMapEngine.ts` 的 `beginPull`、`endPull`。
 
+## 能滚的一片，用鼠标拖
+
+上下滚动的一片，鼠标按住也能拖：`useDragScroll(scroller, { except, reducedMotion })`（`src/motion/useDragScroll.ts`），参数在 `SCROLL_ROLES`。滚动仍是原生的，滚轮、键盘、滚动条和手指照旧。
+
+- 把 `onPointerDown` 挂在滚动的元素上；没有东西可滚时不挂。`except` 是一个选择器，按在那些东西上不算拖。
+- 挪动不到 `tapSlop` 仍是点击；拖过之后，松手带出的那一下点击不作数，之后的照常。
+- 松手时还在动，就顺势滑一小段；按下、滚轮、按键、别处改了 `scrollTop` 都会让它停。自己调平滑的 `scrollTo` 之前先调 `stop()`。
+- 拖着时元素上有 `data-drag-scrolling`，光标是 `grabbing`；能拖时的 `cursor-grab` 由用的人写。
+
+例子：`src/features/starmap/components/ConstellationTree.tsx`。
+
 ## 沿路线走的光
 
 画布上一条有先后的路线，用光从一站递到下一站，说明先学哪个：`createLightFlow('guide')`（`src/motion/lightFlow.ts`）。组件只选角色名、给出路线；快慢、停留、光的大小都在 `roles.ts` 的 `LIGHT_ROLES`。

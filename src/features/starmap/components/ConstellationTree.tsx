@@ -54,7 +54,7 @@ import { GALAXY_COLOURS, type Rgb } from '@/features/starmap/view/semanticZoom'
 import type { SupportedLanguage } from '@/i18n/languages'
 import { normalSubjectId } from '@/lib/subjects'
 import { cn } from '@/lib/utils'
-import { MotionTurn, settledBox } from '@/motion'
+import { MotionTurn, settledBox, useDragScroll } from '@/motion'
 
 /** 布局参数，CSS px。 */
 export const TREE = {
@@ -454,9 +454,16 @@ export function ConstellationTree({
   /** How far it was scrolled when the hints at its edge were last placed: again only when what is out of sight changes. */
   const [hintsFrom, setHintsFrom] = useState(0)
   const scroller = useRef<HTMLDivElement>(null)
+  /** By the sky or a planet; the card and the other buttons keep their own press. */
+  const drag = useDragScroll(scroller, { except: '[data-tree-card], [role="dialog"], a, button:not([data-tree-node])', reducedMotion })
   const turning = useRef(false)
   /** How it scrolls to one picked: on its way in it simply stands there, or it would go two ways at once. */
   const glide = () => (reducedMotion || turning.current ? 'auto' : 'smooth')
+  /** What a hand has thrown gives way to it. */
+  const scrollOn = (top: number, behavior: ScrollBehavior = glide()) => {
+    drag.stop()
+    scroller.current?.scrollTo?.({ top, behavior })
+  }
   /** One to pick once it is drawn: it may still be folded away, or its subject's map not here yet. */
   const [goingTo, setGoingTo] = useState<{ id: string; focus: boolean } | null>(null)
   // The same tree is kept from one subject to the next: a pick is only the one's.
@@ -741,7 +748,7 @@ export function ConstellationTree({
       const seen = home !== null && both.includes(home) && off(home) < height - TREE.hit
       const kept = seen ? home : both.sort((a, b) => off(a) - off(b))[0]
       if (kept) element.scrollTop = Math.max(0, Math.min(sky.height - height, from + sky.at.get(kept)!.y - before.sky.at.get(kept)!.y))
-      if (lookAtScroll.current !== null) element.scrollTo?.({ top: lookAtScroll.current, behavior: glide() })
+      if (lookAtScroll.current !== null) scrollOn(lookAtScroll.current)
       return
     }
     // Once a lighthouse is set, it is what the tree keeps in sight when the stage changes size.
@@ -756,12 +763,12 @@ export function ConstellationTree({
     const to = lookAtScroll.current
     if (!element || lookAt === null || to === null) return
     if (reducedMotion || !element.scrollTo) element.scrollTop = to
-    else element.scrollTo({ top: to, behavior: 'smooth' })
+    else scrollOn(to, 'smooth')
   }, [lookAt, reducedMotion])
   /** Scrolls to where it is well in sight; says how far that is. */
   const scrollTo = (id: string): number => {
     const to = Math.max(0, Math.min(sky.height - height, centre(id).y - height * 0.45))
-    if (scroller.current?.scrollTo) scroller.current.scrollTo({ top: to, behavior: glide() })
+    scrollOn(to)
     return to
   }
   const focusNode = (id: string) => scroller.current?.querySelector<HTMLElement>(`[data-tree-node="${CSS.escape(id)}"]`)?.focus({ preventScroll: true })
@@ -969,7 +976,7 @@ export function ConstellationTree({
     const worth = (at: number) => inSight(tiedBoxes, at, view) - Math.abs(at - from) / 1000
     const to = [Math.min(from, last), ...scrollStops(sky.height, view)].reduce((best, at) => (worth(at) > worth(best) ? at : best))
     if (to === from) return
-    scroller.current.scrollTo?.({ top: to, behavior: glide() })
+    scrollOn(to)
     setHintsFrom(to)
   }, [picked, wide, view, sky])
   // Where a star's lighting moment plays: its planet, in the tree's own px. Its light ends above the tree's foot, which would cut it off.
@@ -1064,7 +1071,7 @@ export function ConstellationTree({
   const card = open && openAt && (
     <div
       data-tree-card={open.region.regionId}
-      className="starmap-flat absolute z-20 flex flex-col overflow-hidden rounded-[var(--corner-list)] px-2"
+      className="starmap-flat absolute z-20 cursor-auto flex flex-col overflow-hidden rounded-[var(--corner-list)] px-2"
       style={{ ...(wide ? { left: openPlace.left, top: openPlace.top } : { left: c.left, bottom: 0 }), width: openWidth, height: openHeight }}
     >
       <button
@@ -1113,6 +1120,7 @@ export function ConstellationTree({
       <div
         ref={scroller}
         data-tree-scroll
+        onPointerDown={scrolls ? drag.onPointerDown : undefined}
         onScroll={(event) => {
           onMoved?.()
           pose.look()
@@ -1121,7 +1129,7 @@ export function ConstellationTree({
         }}
         // A phone's card stands under the tree, not over it: what is further down is a scroll away, not behind the card.
         style={view < height ? { bottom: height - view - TREE.openBar.gap } : undefined}
-        className={cn('absolute inset-0 overscroll-contain', view < height && 'starmap-tree-scroll-over-card', wide && 'starmap-tree-scroll-wide', picked && 'starmap-tree-scroll-picked', scrolls && 'starmap-tree-scroll touch-pan-y overflow-x-hidden overflow-y-auto')}
+        className={cn('absolute inset-0 overscroll-contain', view < height && 'starmap-tree-scroll-over-card', wide && 'starmap-tree-scroll-wide', picked && 'starmap-tree-scroll-picked', scrolls && 'starmap-tree-scroll cursor-grab touch-pan-y overflow-x-hidden overflow-y-auto')}
       >
         {/* Never wider than what is seen beside a scrollbar: a focus would scroll the difference sideways. */}
         <div className="relative max-w-full overflow-x-clip" style={{ width, height: sky.height + (view < height ? TREE.openBar.gap : 0) }}>

@@ -58,3 +58,8 @@
 [data-motion-plate="end"] {
   visibility: hidden;
 }
+/* Dragged with the mouse (`useDragScroll`): the hand holds it, whatever it passes over. */
+[data-drag-scrolling],
+[data-drag-scrolling] * {
+  cursor: grabbing !important;
+}
