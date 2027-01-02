@@ -152,11 +152,21 @@ export function onPageVisibility(listener: (hidden: boolean) => void): () => voi
   return () => document.removeEventListener('visibilitychange', handle)
 }
 
-/** 常驻动效该不该停：页面不可见，或 target 离开视口。 */
+/** 常驻动效该不该停：页面不可见，target 离开视口，或被盖住（它或祖先 `inert`：Ask 升起盖住首页时，#983）。 */
 export function useMotionPaused(target: RefObject<Element | null>): boolean {
   const [hidden, setHidden] = useState(pageHidden)
   const [away, setAway] = useState(false)
+  const [covered, setCovered] = useState(false)
   useEffect(() => onPageVisibility(setHidden), [])
+  useEffect(() => {
+    const element = target.current
+    if (!element || typeof MutationObserver === 'undefined') return
+    const check = () => setCovered(element.closest('[inert]') !== null)
+    const watch = new MutationObserver(check)
+    for (let node: Element | null = element; node; node = node.parentElement) watch.observe(node, { attributes: true, attributeFilter: ['inert'] })
+    check()
+    return () => watch.disconnect()
+  }, [target])
   useEffect(() => {
     const element = target.current
     if (!element || typeof IntersectionObserver === 'undefined') return
@@ -164,5 +174,5 @@ export function useMotionPaused(target: RefObject<Element | null>): boolean {
     observer.observe(element)
     return () => observer.disconnect()
   }, [target])
-  return hidden || away
+  return hidden || away || covered
 }
