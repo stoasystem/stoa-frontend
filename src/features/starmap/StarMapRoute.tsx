@@ -20,7 +20,7 @@
  * five constellations instead (`junior/JuniorMap.tsx`), and `?whole=1` this
  * map; a constellation, a star and a path to a star are this map in both tiers.
  */
-import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent, type RefObject } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent, type RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/base'
 import { GuideMenu } from '@/features/guide/GuideMenu'
@@ -198,7 +198,8 @@ export function StarMapRoute({ relations = false, longNames = false }: { relatio
     markLoginFirstScreenReady(landedAt.current)
     passage?.page(SUBJECT_MAP, document.body)
   }, [passage])
-  useEffect(() => () => passage?.leaving(SUBJECT_MAP, document.body), [passage])
+  // Before the paint: while it is still in the document.
+  useLayoutEffect(() => () => passage?.leaving(SUBJECT_MAP, document.body), [passage])
   // Nothing of the map to come: a landing ends, and the page says so itself.
   const noMap = status === 'error' || (status !== 'pending' && map.subjects.length === 0)
   useEffect(() => {

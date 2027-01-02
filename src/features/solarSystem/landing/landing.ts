@@ -230,7 +230,7 @@ export function landing({ layers, giveUp, goBack }: PassageControls, { subjectId
     hurried = true
     go()
   }
-  // What is under it is not what is seen: nothing there is chosen by chance.
+  // What is under it is not what is seen: nothing there is chosen by chance, and the focus stays where it is.
   const onClick = (event: Event) => {
     if (!inPage(event.target) || (goal === 1 && wayBack(event.target))) return
     event.preventDefault()
@@ -243,6 +243,7 @@ export function landing({ layers, giveUp, goBack }: PassageControls, { subjectId
     listening = on
     const change = on ? 'addEventListener' : 'removeEventListener'
     for (const input of INPUTS) window[change](input, onInput, { capture: true, passive: input !== 'keydown' } as AddEventListenerOptions)
+    window[change]('mousedown', onClick, true)
     window[change]('click', onClick, true)
   }
 
