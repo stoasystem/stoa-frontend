@@ -67,6 +67,16 @@ jobs:
             https://raw.githubusercontent.com/stoasystem/stoa-backend/main/docs/security/route-authorization-inventory.json
           npm run check:api-contract -- --inventory /tmp/route-inventory.json
 
+      # The frontend's copy of the constellation regions against the backend's
+      # table, the authority (#835, ADR 0008 point 8). Here only: deploy-production
+      # does not run it, so a zone added in the backend stops the next frontend
+      # pull request, never a fix already on its way out.
+      - name: Zones guard
+        run: |
+          curl -fsSL -o /tmp/constellation-zones.json \
+            https://raw.githubusercontent.com/stoasystem/stoa-backend/main/src/stoa/services/constellation_zones.json
+          node scripts/check-zones.mjs --zones /tmp/constellation-zones.json
+
       - name: Translation guard
         run: npm run check:untranslated
 
