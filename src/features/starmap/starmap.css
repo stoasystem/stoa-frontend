@@ -230,6 +230,11 @@
   filter: saturate(0.3) brightness(0.8);
 }
 
+/* 选中一座时，它路线上的都是本来的颜色，没学过的也是；学没学过看外圈的进度。 */
+[data-tree-on-pick] .starmap-tree-planet-body {
+  filter: none;
+}
+
 .starmap-tree-planet-halo {
   fill: color-mix(in oklab, var(--lit) 18%, transparent);
 }
