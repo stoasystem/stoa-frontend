@@ -74,8 +74,9 @@ describe('Murmi', () => {
 
   it('keeps every picture light', () => {
     // A loop is a whole performance, loaded only where that mood is animated and large enough.
-    // A loop was about 0.9 MB (#900); now about 200 kB, the same performance at the size it is shown.
-    const limit = { bust: 12, full: 24, large: 80, blink: 80, loop: 240 } as const
+    // A loop was about 0.9 MB (#900); now about 330 kB: the same performance at the size it is shown, half its frames,
+    // every blink frame kept.
+    const limit = { bust: 12, full: 24, large: 80, blink: 80, loop: 350 } as const
     for (const file of readdirSync(PICTURES)) {
       const kind = file.split('.')[1] as keyof typeof limit
       expect(statSync(path.join(PICTURES, file)).size / 1024, file).toBeLessThan(limit[kind])

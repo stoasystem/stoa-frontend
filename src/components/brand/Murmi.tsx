@@ -15,8 +15,8 @@
  *     (`--murmi-says`).
  * `<mood>.blink` is `large` with the eyelids shut; moods whose eyes are shut
  * already have none. `<mood>.loop` is a four-second animated performance, for
- * `waving` and `pointing` (264 px, 32 frames kept where it moves most, about
- * 220 kB each; #900). Only the pictures a page shows are loaded; with data
+ * `waving` and `pointing` (264 px, 48 of the 96 frames: every blink frame, the
+ * rest where it moves most; about 330 kB each, #900). Only the pictures a page shows are loaded; with data
  * saver on, or on a slow connection, a loop is not loaded at all and the still
  * picture stays, with the CSS breathing below, which costs nothing to load; a
  * loop already downloaded plays on when the connection gets slower (#900).
