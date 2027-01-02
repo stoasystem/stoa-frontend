@@ -25,9 +25,9 @@ import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/base'
-import { Murmi } from '@/components/brand/Murmi'
+import { MurmiStands, murmiFacing } from '@/components/brand/MurmiStands'
 import { WAY_FIRST } from '@/features/starmap/components/bubbleWays'
-import { DOCK_BELOW_PX, murmiFacing } from '@/features/starmap/components/MurmiBubble'
+import { DOCK_BELOW_PX } from '@/features/starmap/components/MurmiBubble'
 import type { Rect } from '@/features/starmap/lighting/labelPlace'
 import { markShown, shownBefore, useTipsReset } from '@/features/starmap/onboarding/shownOnce'
 import { cn } from '@/lib/utils'
@@ -74,9 +74,10 @@ function overlaps(a: Rect, b: Rect): boolean {
 /**
  * Where a `size` tip stands in a `layer`, pointing at `anchor`: on the first
  * of `sides` of `around` (the card or bar the anchor is in) that is inside the
- * layer and clear of `around`, every `hard` (the chosen star) and every `keep`
- * -- slid along that side, or further out from it, past what is in the way, if
- * need be; else the first clear of `around` and `hard` alone; else (`clear`
+ * layer and clear of `around`, every `hard` (the chosen star), every `keep`
+ * and every `wish` (the names on a planet's other islands) -- slid along that side, or further out from it, past what is in the way, if
+ * need be; else the first that only covers a `wish`; else the first clear of
+ * `around` and `hard` alone; else (`clear`
  * false) the first side, pulled into the layer.
  */
 export function placeTip(
@@ -87,6 +88,7 @@ export function placeTip(
   sides: readonly TipSide[],
   keep: readonly Rect[] = [],
   hard: readonly Rect[] = [],
+  wish: readonly Rect[] = [],
 ): { x: number; y: number; side: TipSide; clear: boolean } {
   const { width: w, height: h } = size
   const clampX = (x: number) => Math.max(EDGE, Math.min(layer.width - EDGE - w, x))
@@ -102,7 +104,7 @@ export function placeTip(
   const box = (place: { x: number; y: number }): Rect => ({ x0: place.x, y0: place.y, x1: place.x + w, y1: place.y + h })
   const inside = (place: { x: number; y: number }) => place.x >= EDGE - 0.5 && place.y >= EDGE - 0.5 && place.x + w <= layer.width - EDGE + 0.5 && place.y + h <= layer.height - EDGE + 0.5
   const blocked = [around, ...hard]
-  const inWay = [...keep, ...hard]
+  const inWay = [...keep, ...hard, ...wish]
   // Each side as it comes, then slid just past each thing in the way, nearest first: along the side
   // (still beside `around`, so Murmi still points at it), or further out from it (above or below).
   const slid = (place: { side: TipSide; x: number; y: number }) => {
@@ -120,7 +122,10 @@ export function placeTip(
   }
   const candidates = sides.map(at).flatMap(slid)
   const clearOf = (place: { x: number; y: number }, rects: readonly Rect[]) => inside(place) && !rects.some((rect) => overlaps(box(place), rect))
-  const best = candidates.find((place) => clearOf(place, [...blocked, ...keep])) ?? candidates.find((place) => clearOf(place, blocked))
+  const best =
+    candidates.find((place) => clearOf(place, [...blocked, ...keep, ...wish])) ??
+    candidates.find((place) => clearOf(place, [...blocked, ...keep])) ??
+    candidates.find((place) => clearOf(place, blocked))
   if (best) return { ...best, x: Math.round(best.x), y: Math.round(best.y), clear: true }
   const first = at(sides[0] ?? 'above')
   return { side: first.side, x: Math.round(clampX(first.x)), y: Math.round(clampY(first.y)), clear: false }
@@ -149,6 +154,11 @@ function controlsBeside(stage: HTMLElement, own: HTMLElement, anchor: Element, a
     rects.push({ x0: box.left - origin.left, y0: box.top - origin.top, x1: box.right - origin.left, y1: box.bottom - origin.top })
   }
   return rects
+}
+
+/** The names on the planet's islands: each is its way in, and Murmi's head over one hides it. */
+function islandNames(stage: HTMLElement, origin: DOMRect): Rect[] {
+  return [...stage.querySelectorAll('.planet-map__label')].map((name) => relative(name, origin)).filter((name) => name.x1 > name.x0 && name.y1 > name.y0)
 }
 
 export type ContextTipBubbleProps = {
@@ -338,7 +348,7 @@ export function ContextTipBubble({ tip, anchor, around = [], sides, say, reveal 
       // Narrower than a bubble beside something fits, it spans the map, as Murmi's bubbles dock.
       box.style.width = layer.width < DOCK_BELOW_PX ? `${Math.max(0, layer.width - 2 * EDGE)}px` : ''
       const hard = avoidRef.current?.()
-      const place = placeTip(point, outerBox, { width: box.offsetWidth, height: box.offsetHeight }, layer, order, controlsBeside(stage, box, target, holder, origin), hard ? [hard] : [])
+      const place = placeTip(point, outerBox, { width: box.offsetWidth, height: box.offsetHeight }, layer, order, controlsBeside(stage, box, target, holder, origin), hard ? [hard] : [], islandNames(stage, origin))
       const spot = { left: place.x, top: place.y }
       const up = place.side === 'above'
       const moved = last ? { x: shown.x0 - last.x0, y: shown.y0 - last.y0 } : { x: 0, y: 0 }
@@ -432,19 +442,19 @@ export function ContextTipBubble({ tip, anchor, around = [], sides, say, reveal 
         data-context-tip-bubble={slot ? 'inline' : 'floating'}
         data-tip={tip}
         aria-labelledby={lineId}
-        className={cn(
-          'absolute left-0 top-0 z-10',
-          slot ? 'w-full' : 'w-[min(320px,calc(100%-32px))]',
-          leaving ? 'pointer-events-none' : 'pointer-events-auto',
-        )}
+        className={cn('murmi-room absolute left-0 top-0 z-10', slot ? 'w-full' : 'w-[min(320px,calc(100%-32px))]')}
       >
         <div data-motion-plate="top" className="starmap-flat-bubble" />
         <div data-motion-plate="end" className="starmap-flat-bubble" />
-        <div className="relative space-y-2 border border-transparent px-4 py-3 text-on-sky" data-shown={placed || undefined} data-leaving={leaving || undefined}>
-          <div className="flex items-start gap-2">
-            {/* Pointing at what it explains, whichever side of it the tip is on; still: a tip is no big moment (#592). */}
-            <Murmi mood="pointing" size={32} facing={facing} />
-            <div data-motion-part="words" className="relative min-w-0 flex-1">
+        {/* Pointing at what it explains, whichever side of it the tip is on; still: a tip is no big moment (#592). */}
+        <MurmiStands mood="pointing" facing={facing} />
+        <div
+          className={cn('relative space-y-2 border border-transparent px-4 py-3 text-on-sky', leaving ? 'pointer-events-none' : 'pointer-events-auto')}
+          data-shown={placed || undefined}
+          data-leaving={leaving || undefined}
+        >
+          <div className="murmi-beside">
+            <div data-motion-part="words" className="relative">
               {line !== null && (
                 <MotionSwap id={line}>
                   <p id={lineId} className="m-0 text-[13px] leading-5 text-[color:var(--on-sky-text)]">

@@ -14,7 +14,8 @@ import path from 'node:path'
 import { act, render } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { MurmiBubble, murmiFacing } from '@/features/starmap/components/MurmiBubble'
+import { MURMI_MIDDLE_PX, murmiFacing } from '@/components/brand/MurmiStands'
+import { MurmiBubble } from '@/features/starmap/components/MurmiBubble'
 import type { StarOnScreen } from '@/features/starmap/engine/starMapEngine'
 import { fakeClock } from './starmapHarness'
 
@@ -28,6 +29,16 @@ describe('which way Murmi points (#592)', () => {
     expect(murmiFacing(500, 500 - 40 - 320)).toBe('right')
     // Right of the star: the star is behind Murmi.
     expect(murmiFacing(500, 500 + 40)).toBe('left')
+  })
+
+  it('turns round at Murmi’s own middle, where the stylesheet stands it', () => {
+    expect(murmiFacing(100 + MURMI_MIDDLE_PX + 1, 100)).toBe('right')
+    expect(murmiFacing(100 + MURMI_MIDDLE_PX - 1, 100)).toBe('left')
+    // The body is 28-74 px into its box, 14-60 turned round (measured on the pictures).
+    const css = readFileSync(path.join(SRC, 'components/brand/murmiStands.css'), 'utf8')
+    const left = (selector: string) => Number(new RegExp(`\\n${selector.replace(/[[\]]/g, '\\$&')} \\{[^}]*?\\bleft: (-?\\d+)px`).exec(css)?.[1])
+    expect(left('.murmi-stands') + (28 + 74) / 2).toBe(MURMI_MIDDLE_PX)
+    expect(left(".murmi-stands[data-murmi-facing='left']") + (14 + 60) / 2).toBe(MURMI_MIDDLE_PX)
   })
 })
 
@@ -86,6 +97,18 @@ describe('the map bubble', () => {
     expect(murmi).toHaveAttribute('aria-hidden', 'true')
   })
 
+  it('has the whole figure, in a room over its ground that is the bubble’s own and that the map is pressed through', () => {
+    const { murmi } = bubbleBeside([])
+    expect(murmi).toHaveAttribute('data-murmi-picture', 'full')
+    const aside = murmi.closest('aside')!
+    expect(aside).toHaveClass('murmi-room')
+    expect(aside).not.toHaveClass('pointer-events-auto')
+    // Its words and ways take the pointer; the figure is a child of the bubble, not of what they stand in.
+    expect(murmi.parentElement).toBe(aside)
+    expect(aside.querySelector('h2')!.closest('.pointer-events-auto')).not.toBeNull()
+    expect(aside.querySelector('h2')!.closest('.murmi-beside')).not.toBeNull()
+  })
+
   it('faces the star from its right: Murmi turns round', () => {
     // Names above and below the star, and none to its right.
     const { side, murmi } = bubbleBeside([{ x0: 480, y0: 0, x1: 520, y1: 700 }])
@@ -116,11 +139,31 @@ describe('only the big moments move', () => {
       return entry.name.endsWith('.tsx') ? [full] : []
     })
   const murmis = files(SRC).flatMap((file) =>
-    (readFileSync(file, 'utf8').match(/<Murmi\b[^>]*\/>/g) ?? []).map((tag) => ({
+    (readFileSync(file, 'utf8').match(/<Murmi(?:Stands)?\b[^>]*\/>/g) ?? []).map((tag) => ({
       file: path.relative(SRC, file).replace(/\\/g, '/'),
       tag,
     })),
   )
+
+  // A close-up of the face is an icon: nobody speaks in a bubble as one.
+  it('speaks in every bubble as the whole figure', () => {
+    for (const file of [
+      'features/ask/AskTour.tsx',
+      'features/chapter/StageAskTip.tsx',
+      'features/guide/GuideLayer.tsx',
+      'features/solarSystem/HomeFirstRun.tsx',
+      'features/starmap/components/MurmiBubble.tsx',
+      'features/starmap/lighthouse/LighthousePanel.tsx',
+      'features/starmap/onboarding/AboutYou.tsx',
+      'features/starmap/onboarding/ContextTips.tsx',
+      'features/starmap/onboarding/LanguageFirst.tsx',
+    ]) {
+      const tags = murmis.filter((one) => one.file === file).map(({ tag }) => tag)
+      expect(tags.some((tag) => tag.startsWith('<MurmiStands')), file).toBe(true)
+      // The lighthouse chat folded to a line, or to Murmi alone, keeps its small one.
+      if (!file.includes('lighthouse')) expect(tags, file).toHaveLength(1)
+    }
+  })
 
   it('finds the figures it checks (a control for the scan)', () => {
     expect(murmis.length).toBeGreaterThan(10)

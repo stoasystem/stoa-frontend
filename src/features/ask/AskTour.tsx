@@ -23,7 +23,7 @@ import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, useSy
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/base'
 import { focusFieldAt } from '@/components/base/composerCursor'
-import { Murmi } from '@/components/brand/Murmi'
+import { MurmiStands } from '@/components/brand/MurmiStands'
 import {
   askTourProgress,
   setAskTourProgress,
@@ -165,6 +165,8 @@ const GAP = 10
 const EDGE = 8
 /** How far the bubble's pointer reaches out of it. */
 const POINTER = 6
+/** The first place along the bubble's upper edge that Murmi and its arm leave free (`murmiStands.css`). */
+const BESIDE_MURMI = 90
 
 /** Its ground. Solid, as the add menu is: over the thread, what is under it must not show through. */
 const PLATE = 'rounded-[var(--corner-card)] border border-solid border-[color:var(--float-border)] [background:linear-gradient(var(--surface),var(--surface)),var(--ground)]'
@@ -190,13 +192,17 @@ function placeFor(root: HTMLElement, target: HTMLElement, bubble: HTMLElement): 
   const belowLimit = Math.min(bottomLimit, composer ? composer.top - box.top - EDGE : bottomLimit)
 
   const above = spot.top - box.top - GAP - POINTER - height
-  const below = spot.bottom - box.top + GAP + POINTER
+  // Under it, clear of what "Ask a teacher" says below the button too: Murmi's head would stand in those words.
+  const words = target.closest('[data-help-action]')
+  const end = words ? Math.max(spot.bottom, spot.bottom + words.getBoundingClientRect().bottom - target.getBoundingClientRect().bottom) : spot.bottom
+  const below = end - box.top + GAP
   const side = below + height <= belowLimit ? 'below' : above >= EDGE ? 'above' : below + height <= bottomLimit ? 'below' : 'above'
   const rawTop = side === 'above' ? above : below
   const top = Math.max(EDGE, Math.min(rawTop, bottomLimit - height))
   const centre = spot.left + spot.width / 2 - box.left
   const left = Math.max(EDGE, Math.min(centre - width / 2, box.width - width - EDGE))
-  const pointer = Math.max(16, Math.min(centre - left, width - 16))
+  // Under it, Murmi stands left of the pointer, not over it.
+  const pointer = Math.max(side === 'below' ? BESIDE_MURMI : 16, Math.min(centre - left, width - 16))
   return { left, top, pointer, side }
 }
 
@@ -336,7 +342,7 @@ export function AskTourBubble({
       aria-describedby={lineId}
       data-ask-tour-bubble={step}
       data-ask-tour-side={place?.side}
-      className="absolute left-0 top-0 z-20 w-[min(320px,calc(100%-16px))] text-on-sky"
+      className="murmi-room absolute left-0 top-0 z-20 w-[min(320px,calc(100%-16px))] text-on-sky"
     >
       <div data-motion-plate="top" className={PLATE} style={{ boxShadow: 'var(--shadow-float)' }} />
       <div data-motion-plate="end" className={PLATE} style={{ boxShadow: 'var(--shadow-float)' }} />
@@ -349,14 +355,14 @@ export function AskTourBubble({
             left: place.pointer - 6,
             ...(place.side === 'above'
               ? { bottom: -POINTER - 1, borderWidth: '0 1px 1px 0' }
-              : { top: -POINTER - 1, borderWidth: '1px 0 0 1px' }),
+              : { top: `calc(var(--murmi-head-room) - ${POINTER + 1}px)`, borderWidth: '1px 0 0 1px' }),
           }}
         />
       )}
-      <div className="relative flex flex-col gap-2 border border-solid border-transparent px-3 py-2.5">
-        <div className="flex items-center gap-2">
-          <Murmi mood="guiding" size={32} facing={place && place.pointer < 80 ? 'left' : 'right'} />
-          <div data-motion-part="words" className="relative min-w-0 flex-1">
+      <MurmiStands mood="guiding" facing={place && place.pointer < 80 ? 'left' : 'right'} />
+      <div className="pointer-events-auto relative flex flex-col gap-2 border border-solid border-transparent px-4 py-3">
+        <div className="murmi-beside">
+          <div data-motion-part="words" className="relative">
             <MotionSwap id={step}>
               <p id={lineId} className="m-0 text-[14px] leading-5 text-[color:var(--on-sky-text)]">
                 {line}

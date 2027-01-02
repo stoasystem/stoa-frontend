@@ -10,16 +10,18 @@
  *   - `<mood>.bust`: the face close up with the pose's gesture or prop, for
  *     below 40px and `--murmi-inline`, where a whole figure's face is a few
  *     pixels wide;
- *   - `<mood>.full`: the whole figure, up to `--murmi-state`;
+ *   - `<mood>.full`: the whole figure, up to `--murmi-state`, and in a bubble
+ *     it speaks in (`MurmiStands`, `--murmi-stands`);
  *   - `<mood>.large`: the same, for the places where it is the picture
  *     (`--murmi-says`).
  * `<mood>.blink` is `large` with the eyelids shut; moods whose eyes are shut
  * already have none. `<mood>.loop` is a four-second animated performance, for
  * `waving` and `pointing`. Only the pictures a page shows are loaded.
  *
- * `animated` plays the pose's loop where it has one and is 40px or more;
- * otherwise a quiet idle loop in CSS (murmi.css): breathing, a blink, and a
- * movement of the whole figure for the lively ones. `entrance` is
+ * `animated` plays the pose's loop where it has one and is 40px or more
+ * (`MurmiStands` leaves it out); otherwise a quiet idle loop in CSS
+ * (murmi.css): breathing, a blink, and a movement of the whole figure for the
+ * lively ones. `entrance` is
  * the one-shot instead: the figure pops up into place, plays its movement
  * once, and rests (for a notice that appears, such as the usage period
  * banner, #616). Both are off by default, and under
@@ -122,7 +124,7 @@ function picture(mood: MurmiMood, kind: Picture): string | undefined {
 function pictureFor(size: number | string): 'bust' | 'full' | 'large' {
   if (typeof size === 'number') return size < 40 ? 'bust' : size <= 80 ? 'full' : 'large'
   if (size.includes('--murmi-inline')) return 'bust'
-  return size.includes('--murmi-state') ? 'full' : 'large'
+  return size.includes('--murmi-state') || size.includes('--murmi-stands') ? 'full' : 'large'
 }
 
 /**
@@ -176,7 +178,8 @@ export function Murmi({
   // The close-up is too small for a blink to be seen.
   const moves = animated && kind !== 'bust'
   // The pose's own performance, rendered from the rig; it carries its own breath and blink.
-  const loop = moves && !still ? picture(mood, 'loop') : undefined
+  // Not in a bubble (`MurmiStands`): nearly a megabyte for a figure beside two lines of text, which breathes and blinks as it is.
+  const loop = moves && !still && size !== 'var(--murmi-stands)' ? picture(mood, 'loop') : undefined
   const performing = useArrived(loop)
   const blink = moves && !loop ? picture(mood, 'blink') : undefined
 

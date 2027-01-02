@@ -24,7 +24,7 @@
  */
 import { X } from 'lucide-react'
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
-import { Murmi } from '@/components/brand/Murmi'
+import { MurmiStands, murmiFacing } from '@/components/brand/MurmiStands'
 import { cn } from '@/lib/utils'
 import { animationFrameScheduler, type FrameScheduler, type StarOnScreen } from '@/features/starmap/engine/starMapEngine'
 import { placeBesideStar, type LabelSide, type Rect } from '@/features/starmap/lighting/labelPlace'
@@ -40,17 +40,6 @@ export const DOCK_BELOW_PX = 560
 const GUTTER_PX = 16
 /** A press that moves less than this, CSS px, is a tap (the engine's own slop). */
 const TAP_SLOP_PX = 5
-/** Murmi's middle from the bubble's left edge, CSS px: the card's padding (`px-4`) and half its 32px. */
-const MURMI_MIDDLE_PX = 32
-
-/**
- * Which way Murmi points from the bubble at `bubbleX` (its left edge) to the
- * star at `starX`: Murmi is drawn pointing right, and stands at the bubble's
- * left end, so a bubble to the right of its star has Murmi turn round.
- */
-export function murmiFacing(starX: number, bubbleX: number): 'left' | 'right' {
-  return starX < bubbleX + MURMI_MIDDLE_PX ? 'left' : 'right'
-}
 
 /** Half the width a star's name takes under it, at least, CSS px: the name is wider than the glyph. */
 const NAME_HALF_WIDTH_PX = 56
@@ -476,19 +465,19 @@ export function MurmiBubble({
         // On its way out it is no control of the map's any more: nobody makes room for it.
         data-starmap-overlay={leaving ? undefined : ''}
         aria-labelledby={titleId}
-        className={cn('absolute left-0 top-0', widthClass, leaving ? 'pointer-events-none' : 'pointer-events-auto')}
+        className={cn('murmi-room absolute left-0 top-0', widthClass)}
       >
-        {/* Card 136: Murmi and one line, a flat bubble with a hard cast; no glass. */}
+        {/* Card 136: Murmi and one line, a flat bubble with a hard cast; no glass. Murmi's head is over its edge (`MurmiStands`). */}
         <div data-motion-plate="top" className="starmap-flat-bubble" />
         <div data-motion-plate="end" className="starmap-flat-bubble" />
+        {/* Pointing at the star it stands beside, whichever side of it the bubble is on. */}
+        <MurmiStands mood="pointing" facing={facing} animated />
         <div
-          className="relative space-y-2 border border-transparent px-4 py-3 text-on-sky"
+          className={cn('relative space-y-2 border border-transparent px-4 py-3 text-on-sky', leaving ? 'pointer-events-none' : 'pointer-events-auto')}
           data-shown={placed || undefined}
           data-leaving={leaving || undefined}
         >
-          <div className="flex items-center gap-2">
-            {/* Pointing at the star it stands beside, whichever side of it the bubble is on. */}
-            <Murmi mood="pointing" size={32} facing={facing} animated />
+          <div className="murmi-beside flex items-center gap-2">
             <h2 id={titleId} className={cn('m-0 min-w-0 text-[15px] font-semibold text-[color:var(--on-sky-text)]', closeLabel && 'flex-1')}>
               {title}
             </h2>
