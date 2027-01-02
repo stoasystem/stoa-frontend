@@ -82,6 +82,33 @@
     "teacherHelp": "Hilfe durch Lehrperson",
     "subjects": "Fächer"
   },
+  "learning": {
+    "stars": "Sterne nach Fach",
+    "loading": "Lernstand wird geladen...",
+    "loadFailed": "Der Lernstand konnte nicht geladen werden.",
+    "noSubjects": "Noch kein Fach begonnen.",
+    "starsHint": "Jeder Stern ist ein Thema auf der Karte Ihres Kindes. Er leuchtet, sobald Ihr Kind das Thema beherrscht.",
+    "litOfTotal": "{{lit}} von {{total}} leuchten",
+    "workingOn": "In Arbeit: {{name}}",
+    "next": "Als Nächstes: {{name}}",
+    "weeks": "Die letzten vier Wochen",
+    "streak_one": "Tag in Folge",
+    "streak_other": "Tage in Folge",
+    "reviewDue_one": "Aufgabe zum Wiederholen",
+    "reviewDue_other": "Aufgaben zum Wiederholen",
+    "weekOf": "Woche vom {{date}}",
+    "quietWeek": "In dieser Woche nicht geübt",
+    "days_one": "An {{count}} Tag geübt",
+    "days_other": "An {{count}} Tagen geübt",
+    "starsLit_one": "{{count}} neuer Stern",
+    "starsLit_other": "{{count}} neue Sterne",
+    "lessons_one": "{{count}} Lektion abgeschlossen",
+    "lessons_other": "{{count}} Lektionen abgeschlossen",
+    "latestStars": "Zuletzt zum Leuchten gebracht",
+    "latestActivity": "Letzte Aktivitäten",
+    "glanceDays": "Übungstage diese Woche",
+    "glanceStars": "Neue Sterne diese Woche"
+  },
   "accountOps": {
     "title": "Konto und Familie",
     "description": "Ihr Konto, die Konten Ihrer Kinder und Ihre E-Mail-Einstellungen.",
@@ -219,9 +246,7 @@
     "loading": "Themen werden geladen …",
     "loadFailed": "Die Themen konnten nicht geladen werden.",
     "weakCount_one": "{{count}} schwaches Thema",
-    "weakCount_other": "{{count}} schwache Themen",
-    "starCount_one": "{{count}} Stern",
-    "starCount_other": "{{count}} Sterne"
+    "weakCount_other": "{{count}} schwache Themen"
   },
   "settings": {
     "title": "Einstellungen",
